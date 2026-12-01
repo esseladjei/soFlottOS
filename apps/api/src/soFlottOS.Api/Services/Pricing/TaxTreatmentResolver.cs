@@ -98,6 +98,18 @@ public static class TaxTreatmentResolver
         return client.TaxTreatmentOverride ?? ResolveFromCountry(client.Country);
     }
 
+    public static TaxTreatment? ResolveForDisplay(Client? client)
+    {
+        try
+        {
+            return Resolve(client);
+        }
+        catch (ValidationException)
+        {
+            return null;
+        }
+    }
+
     public static TaxTreatment ResolveFromCountry(string? country)
     {
         var value = (country ?? string.Empty).Trim();

@@ -2,6 +2,7 @@ using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Domain.Entities.Pricing;
+using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.Pricing;
 using Xunit;
 
@@ -237,6 +238,16 @@ public sealed class TaxTreatmentResolverTests
     [InlineData(TaxTreatment.NonTaxableThirdCountry)]
     public void ExplicitOverride_CanResolveAnUnrecognisedCountry(TaxTreatment treatment) =>
         Assert.Equal(treatment, TaxTreatmentResolver.Resolve(new Client { Country = "Unrecognised", TaxTreatmentOverride = treatment }));
+
+    [Fact]
+    public void ClientAndInvoiceDetails_CanRepresentAnUnrecognisedCountry()
+    {
+        var client = new Client { CompanyName = "Test client", Country = "Deutchland" };
+        var invoice = new Invoice { Client = client, Order = new Order { Client = client } };
+
+        Assert.Null(client.ToDetail().EffectiveTaxTreatment);
+        Assert.Null(invoice.ToDetail(new InvoicingOptions()).Client.EffectiveTaxTreatment);
+    }
 
     [Fact]
     public void ClientOverride_WinsOverCountry()
