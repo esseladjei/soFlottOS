@@ -1,5 +1,6 @@
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data.Repositories;
+using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services.Email;
@@ -60,7 +61,7 @@ public sealed class ClientService(IClientRepository clientRepository, IEmailComm
     public async Task<ClientDetailResponse> CreateAsync(SaveClientRequest request, CancellationToken cancellationToken = default)
     {
         var client = new Client();
-        Apply(request, client);
+        Apply(request, client, request.TaxTreatmentOverride);
 
         emails.ClientOnboarded(client);
         await _clientRepository.AddAsync(client, cancellationToken);
@@ -84,8 +85,11 @@ public sealed class ClientService(IClientRepository clientRepository, IEmailComm
         var currentBaseFee = client.DefaultBaseFee;
         var currentRatePerKilometer = client.DefaultRatePerKilometer;
         var currentTaxTreatment = client.TaxTreatmentOverride;
+        var effectiveTaxTreatmentOverride = currentUser.IsAdmin
+            ? request.TaxTreatmentOverride
+            : currentTaxTreatment;
 
-        Apply(request, client);
+        Apply(request, client, effectiveTaxTreatmentOverride);
 
         if (!currentUser.IsAdmin)
         {
@@ -99,9 +103,16 @@ public sealed class ClientService(IClientRepository clientRepository, IEmailComm
         return client.ToDetail();
     }
 
-    private static void Apply(SaveClientRequest request, Client client)
+    private static void Apply(
+        SaveClientRequest request,
+        Client client,
+        TaxTreatment? effectiveTaxTreatmentOverride)
     {
-        TaxTreatmentResolver.ResolveFromCountry(request.Country);
+        TaxTreatmentResolver.Resolve(new Client
+        {
+            Country = request.Country,
+            TaxTreatmentOverride = effectiveTaxTreatmentOverride,
+        });
         client.CompanyName = request.CompanyName.Trim();
         client.ContactPerson = request.ContactPerson.Trim();
         client.Email = request.Email.Trim().ToLowerInvariant();

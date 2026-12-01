@@ -69,8 +69,57 @@ public sealed class PricingIntegrationTests
         database.Context.Clients.Add(Client("Germany"));
         await database.Context.SaveChangesAsync();
         var caller = new CurrentUser(3, UserRole.Client, "owner@example.com");
-        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateAsync(7, request, caller));
+        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateAsync(
+            7, request with { TaxTreatmentOverride = TaxTreatment.NonTaxableThirdCountry }, caller));
         Assert.Equal("Germany", (await database.Context.Clients.SingleAsync()).Country);
+    }
+
+    [Fact]
+    public async Task ClientSaves_AllowUnknownCountryWithAdminTaxOverride()
+    {
+        using var database = new EmailTestDatabase();
+        var repository = new ClientRepository(database.Context);
+        var service = new ClientService(repository, new FakeEmailCommunications());
+        var request = new SaveClientRequest
+        {
+            Country = "Deutchland",
+            TaxTreatmentOverride = TaxTreatment.NonTaxableThirdCountry,
+        };
+
+        var created = await service.CreateAsync(request);
+        var updated = await service.UpdateAsync(
+            created.Id,
+            request with { Country = "Unrecognised country", TaxTreatmentOverride = TaxTreatment.ReverseChargeEu },
+            Admin);
+
+        Assert.Equal("Deutchland", created.Country);
+        Assert.Equal(TaxTreatment.NonTaxableThirdCountry, created.EffectiveTaxTreatment);
+        Assert.Equal("Unrecognised country", updated.Country);
+        Assert.Equal(TaxTreatment.ReverseChargeEu, updated.EffectiveTaxTreatment);
+    }
+
+    [Fact]
+    public async Task ClientSaves_AllowUnrelatedEditWhenExistingTaxOverrideCoversUnknownCountry()
+    {
+        using var database = new EmailTestDatabase();
+        var client = Client("Deutchland");
+        client.TaxTreatmentOverride = TaxTreatment.NonTaxableThirdCountry;
+        database.Context.Clients.Add(client);
+        await database.Context.SaveChangesAsync();
+        var service = new ClientService(new ClientRepository(database.Context), new FakeEmailCommunications());
+        var request = new SaveClientRequest
+        {
+            CompanyName = "Updated company",
+            Country = "Deutchland",
+        };
+        var caller = new CurrentUser(3, UserRole.Client, "owner@example.com");
+
+        var updated = await service.UpdateAsync(client.Id, request, caller);
+
+        Assert.Equal("Updated company", updated.CompanyName);
+        Assert.Equal("Deutchland", updated.Country);
+        Assert.Equal(TaxTreatment.NonTaxableThirdCountry, updated.EffectiveTaxTreatment);
+        Assert.Equal(TaxTreatment.NonTaxableThirdCountry, updated.TaxTreatmentOverride);
     }
 
     [Theory]
