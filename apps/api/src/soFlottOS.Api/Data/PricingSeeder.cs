@@ -93,14 +93,14 @@ public sealed class PricingSeeder(AppDbContext db, PricingOptions pricingOptions
         var expressOverhead = new CostItem
         {
             Name = "Express overhead (office, accounting, dispatch software)",
-            Description = "Monthly fixed overhead of the Express unit, spread over ~3,300 km per month.",
+            Description = "Monthly fixed overhead of the Express unit, spread over ~39,600 km per year.",
             Category = categories["Office & admin"],
             BusinessUnit = BusinessUnit.Express,
             CostType = CostType.Fixed,
             Amount = 1500m,
             Frequency = CostFrequency.Monthly,
             AllocationMethod = AllocationMethod.PerKilometre,
-            AllocationDenominator = 3300m,
+            AllocationDenominator = 39600m,
         };
         var cargoInsurance = new CostItem
         {
@@ -116,14 +116,14 @@ public sealed class PricingSeeder(AppDbContext db, PricingOptions pricingOptions
         var digitalOverhead = new CostItem
         {
             Name = "Digital overhead (tooling, hosting, licences)",
-            Description = "Monthly fixed overhead of the Digital unit, spread over ~120 billable hours per month.",
+            Description = "Monthly fixed overhead of the Digital unit, spread over ~1,440 billable hours per year.",
             Category = categories["Software & tools"],
             BusinessUnit = BusinessUnit.Digital,
             CostType = CostType.Fixed,
             Amount = 900m,
             Frequency = CostFrequency.Monthly,
             AllocationMethod = AllocationMethod.PerHour,
-            AllocationDenominator = 120m,
+            AllocationDenominator = 1440m,
         };
         var subcontractorRate = new CostItem
         {

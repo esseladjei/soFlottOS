@@ -1,3 +1,4 @@
+using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Domain.Entities.Pricing;
@@ -189,9 +190,22 @@ public sealed class TaxTreatmentResolverTests
     [InlineData("United Kingdom", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("UK", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("United Arab Emirates", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("United States", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("US", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("UAE", TaxTreatment.NonTaxableThirdCountry)]
     public void Country_DrivesTheTaxTreatment(string country, TaxTreatment expected) =>
         Assert.Equal(expected, TaxTreatmentResolver.ResolveFromCountry(country));
+
+    [Fact]
+    public void UnknownCountry_IsRejectedInsteadOfTreatedAsThirdCountry() =>
+        Assert.Throws<ValidationException>(() => TaxTreatmentResolver.ResolveFromCountry("Deutchland"));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MissingCountry_IsRejectedInsteadOfTreatedAsGermany(string? country) =>
+        Assert.Throws<ValidationException>(() => TaxTreatmentResolver.ResolveFromCountry(country));
 
     [Fact]
     public void ClientOverride_WinsOverCountry()

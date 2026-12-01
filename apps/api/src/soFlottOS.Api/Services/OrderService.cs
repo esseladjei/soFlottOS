@@ -84,7 +84,7 @@ public sealed class OrderService(
 
         var resolved = await ResolveRouteAsync(request.PickupAddress, request.DropoffAddress, null, null, null, null, cancellationToken);
 
-        var price = await PriceDeliveryAsync(resolved.Route.DistanceKm, client, cancellationToken);
+        var price = await PriceDeliveryAsync(resolved.Route.DistanceKm, resolved.Route.EstimatedDurationMinutes, client, cancellationToken);
 
         return new OrderQuoteResponse(
             resolved.Route.DistanceKm,
@@ -118,9 +118,9 @@ public sealed class OrderService(
         TaxTreatment TaxTreatment,
         OrderQuote? EngineQuote);
 
-    private async Task<DeliveryPrice> PriceDeliveryAsync(decimal distanceKm, Client? client, CancellationToken cancellationToken)
+    private async Task<DeliveryPrice> PriceDeliveryAsync(decimal distanceKm, int estimatedDurationMinutes, Client? client, CancellationToken cancellationToken)
     {
-        var engine = await pricingEngine.QuoteDeliveryAsync(distanceKm, client, cancellationToken);
+        var engine = await pricingEngine.QuoteDeliveryAsync(distanceKm, estimatedDurationMinutes, client, cancellationToken);
         if (engine is not null)
         {
             var lines = engine.Result.PriceLines;
@@ -192,7 +192,7 @@ public sealed class OrderService(
             cancellationToken);
         var route = resolved.Route;
 
-        var price = await PriceDeliveryAsync(route.DistanceKm, client, cancellationToken);
+        var price = await PriceDeliveryAsync(route.DistanceKm, route.EstimatedDurationMinutes, client, cancellationToken);
 
         await availability.EnsureCanBookAsync(currentUser, cancellationToken);
 

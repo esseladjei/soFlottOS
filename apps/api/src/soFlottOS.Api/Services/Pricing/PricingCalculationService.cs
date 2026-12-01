@@ -17,7 +17,8 @@ public sealed record OrderQuote(
     decimal GrossPrice,
     TaxTreatment TaxTreatment,
     decimal VatRate,
-    PricingResult Result);
+    PricingResult Result,
+    PricingRequest Request);
 
 /// <summary>
 /// Facade over the engine (spec 10): loads configuration, resolves the profile and tax treatment,
@@ -36,7 +37,7 @@ public interface IPricingCalculationService
     Task<IReadOnlyList<PricingCalculationSummaryResponse>> ListAsync(bool? simulations, int take, CancellationToken ct);
 
     /// <summary>Prices an on-demand delivery through the engine; null when no profile is configured (caller falls back).</summary>
-    Task<OrderQuote?> QuoteDeliveryAsync(decimal distanceKm, Client? client, CancellationToken ct);
+    Task<OrderQuote?> QuoteDeliveryAsync(decimal distanceKm, int estimatedDurationMinutes, Client? client, CancellationToken ct);
 
     /// <summary>Persists the snapshot of a booked order and returns its id.</summary>
     Task<int> SaveOrderSnapshotAsync(OrderQuote quote, int orderId, int? clientId, int? userId, CancellationToken ct);
@@ -111,7 +112,7 @@ public sealed class PricingCalculationService(
             c.ExpectedMarginPercent, c.Status, c.CreatedAt)).ToListAsync(ct);
     }
 
-    public async Task<OrderQuote?> QuoteDeliveryAsync(decimal distanceKm, Client? client, CancellationToken ct)
+    public async Task<OrderQuote?> QuoteDeliveryAsync(decimal distanceKm, int estimatedDurationMinutes, Client? client, CancellationToken ct)
     {
         var today = Today();
         var profile = await profiles.ResolveAsync(ServiceType.OnDemandDelivery, client?.Id, null, today, ct);
@@ -137,20 +138,20 @@ public sealed class PricingCalculationService(
         }
 
         var treatment = TaxTreatmentResolver.Resolve(client);
-        var request = new PricingRequest(ServiceType.OnDemandDelivery, client?.Id, new PricingQuantities(Kilometres: distanceKm, Deliveries: 1));
+        var request = new PricingRequest(ServiceType.OnDemandDelivery, client?.Id,
+            new PricingQuantities(Kilometres: distanceKm, Hours: estimatedDurationMinutes / 60m, Deliveries: 1));
         var result = PricingCalculator.Calculate(request, profile, treatment, pricingOptions.VatRate, today, TaxTreatmentResolver.Warnings(client, treatment));
         if (result.Status == CalculationStatus.Error)
         {
             throw new ValidationException("Pricing configuration error: " + string.Join(" ", result.Errors));
         }
 
-        return new OrderQuote(result.FinalNetSellingPrice, result.VatAmount, result.FinalGrossSellingPrice, treatment, result.VatRate, result);
+        return new OrderQuote(result.FinalNetSellingPrice, result.VatAmount, result.FinalGrossSellingPrice, treatment, result.VatRate, result, request);
     }
 
     public async Task<int> SaveOrderSnapshotAsync(OrderQuote quote, int orderId, int? clientId, int? userId, CancellationToken ct)
     {
-        var request = new PricingRequest(ServiceType.OnDemandDelivery, clientId);
-        var snapshot = ToSnapshot(quote.Result, request, isSimulation: false, name: null, orderId, clientId, userId);
+        var snapshot = ToSnapshot(quote.Result, quote.Request, isSimulation: false, name: null, orderId, clientId, userId);
         db.PricingCalculations.Add(snapshot);
         await db.SaveChangesAsync(ct);
         return snapshot.Id;

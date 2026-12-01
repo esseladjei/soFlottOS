@@ -1,3 +1,5 @@
+using System.Globalization;
+using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 
@@ -56,6 +58,13 @@ public static class TaxTreatmentResolver
         "SE", "Sweden", "Schweden",
     };
 
+    private static readonly HashSet<string> OtherCountryNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "UK", "United Kingdom", "UAE", "United Arab Emirates",
+    };
+
+    private static readonly HashSet<string> RecognizedCountryNames = BuildRecognizedCountryNames();
+
     public static TaxTreatment Resolve(Client? client)
     {
         if (client is null)
@@ -69,12 +78,27 @@ public static class TaxTreatmentResolver
     public static TaxTreatment ResolveFromCountry(string? country)
     {
         var value = (country ?? string.Empty).Trim();
-        if (value.Length == 0 || GermanyNames.Contains(value))
+        if (value.Length == 0)
+        {
+            throw new ValidationException(nameof(Client.Country), "Country is required.");
+        }
+
+        if (GermanyNames.Contains(value))
         {
             return TaxTreatment.StandardGermanVat;
         }
 
-        return EuNames.Contains(value) ? TaxTreatment.ReverseChargeEu : TaxTreatment.NonTaxableThirdCountry;
+        if (EuNames.Contains(value))
+        {
+            return TaxTreatment.ReverseChargeEu;
+        }
+
+        if (RecognizedCountryNames.Contains(value))
+        {
+            return TaxTreatment.NonTaxableThirdCountry;
+        }
+
+        throw new ValidationException(nameof(Client.Country), $"'{value}' is not a recognized country.");
     }
 
     /// <summary>Returns the VAT rate to apply: the configured German rate for domestic, otherwise 0.</summary>
@@ -96,5 +120,29 @@ public static class TaxTreatmentResolver
         {
             yield return "EU customer without VAT identification number: reverse charge requires the customer's VAT ID on the invoice.";
         }
+    }
+
+    private static HashSet<string> BuildRecognizedCountryNames()
+    {
+        var countries = new HashSet<string>(GermanyNames, StringComparer.OrdinalIgnoreCase);
+        countries.UnionWith(EuNames);
+        countries.UnionWith(OtherCountryNames);
+
+        foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+        {
+            try
+            {
+                var region = new RegionInfo(culture.Name);
+                countries.Add(region.TwoLetterISORegionName);
+                countries.Add(region.ThreeLetterISORegionName);
+                countries.Add(region.EnglishName);
+                countries.Add(region.NativeName);
+            }
+            catch (ArgumentException)
+            {
+            }
+        }
+
+        return countries;
     }
 }

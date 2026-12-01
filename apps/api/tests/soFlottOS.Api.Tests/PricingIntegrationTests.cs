@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data;
 using soFlottOS.Api.Data.Repositories;
@@ -119,6 +121,25 @@ public sealed class PricingIntegrationTests
         {
             Name = "Tariff", BusinessUnit = BusinessUnit.Express, ServiceType = ServiceType.OnDemandDelivery,
             Strategy = PricingStrategyType.RateCard, IsDefault = true, MinimumPrice = 40m,
+            CostProfile = new CostProfile
+            {
+                Name = "Driver labour",
+                BusinessUnit = BusinessUnit.Express,
+                LabourProfile = new LabourProfile
+                {
+                    Name = "Driver",
+                    BusinessUnit = BusinessUnit.Express,
+                    ResourceType = "Driver",
+                    AnnualGrossSalary = 34000m,
+                    EmployerContributionPercent = 21m,
+                    AnnualAdditionalCosts = 1200m,
+                    PaidHoursPerWeek = 40m,
+                    AnnualLeaveDays = 28,
+                    PublicHolidayDays = 10,
+                    TrainingAndSickDays = 10,
+                    BillableUtilisationPercent = 85m,
+                },
+            },
         };
         profile.Rates.Add(new PricingProfileRate { Label = "Base fee", Unit = PricingUnit.Fixed, Rate = 10m });
         profile.Rates.Add(new PricingProfileRate { Label = "Per km", Unit = PricingUnit.Kilometre, Rate = 2m });
@@ -135,7 +156,61 @@ public sealed class PricingIntegrationTests
         Assert.Equal(order.Id, snapshot.OrderId);
         Assert.Equal(booked.NetPrice, snapshot.FinalNetSellingPrice);
         Assert.True(booked.NetPrice >= 40m, "minimum price from the profile must apply");
+        Assert.True(snapshot.LabourCosts > 0m);
         Assert.Contains("Base fee", snapshot.BreakdownJson);
+        using var input = JsonDocument.Parse(snapshot.InputJson);
+        var quantities = input.RootElement.GetProperty("quantities");
+        Assert.Equal(3.28m, quantities.GetProperty("kilometres").GetDecimal());
+        Assert.Equal(4m / 60m, quantities.GetProperty("hours").GetDecimal());
+        Assert.Equal(1m, quantities.GetProperty("deliveries").GetDecimal());
+    }
+
+    [Fact]
+    public async Task ClientBusinessUnitFallback_PrecedesGeneralServiceProfile()
+    {
+        using var database = new EmailTestDatabase();
+        var client = EmailSamples.Order().Client;
+        client.User = null;
+        client.UserId = null;
+        database.Context.Clients.Add(client);
+        var clientFallback = new PricingProfile
+        {
+            Name = "Client fallback",
+            BusinessUnit = BusinessUnit.Express,
+            ClientId = client.Id,
+            Strategy = PricingStrategyType.FixedPrice,
+            FixedPrice = 120m,
+        };
+        var serviceProfile = new PricingProfile
+        {
+            Name = "General service",
+            BusinessUnit = BusinessUnit.Express,
+            ServiceType = ServiceType.OnDemandDelivery,
+            Strategy = PricingStrategyType.FixedPrice,
+            FixedPrice = 80m,
+            IsDefault = true,
+        };
+        database.Context.PricingProfiles.AddRange(clientFallback, serviceProfile);
+        await database.Context.SaveChangesAsync();
+        var profiles = new PricingProfileService(database.Context, new PricingAuditService(database.Context));
+
+        var resolved = await profiles.ResolveAsync(ServiceType.OnDemandDelivery, client.Id, null, new DateOnly(2026, 1, 1), CancellationToken.None);
+
+        Assert.Equal(clientFallback.Id, resolved?.Id);
+    }
+
+    [Fact]
+    public async Task Seeder_UsesAnnualAllocationDenominatorsForMonthlyCosts()
+    {
+        using var database = new EmailTestDatabase();
+        var seeder = new PricingSeeder(database.Context, new PricingOptions(), NullLogger<PricingSeeder>.Instance);
+
+        await seeder.SeedAsync();
+
+        var expressOverhead = await database.Context.CostItems.SingleAsync(item => item.Name.StartsWith("Express overhead"));
+        var digitalOverhead = await database.Context.CostItems.SingleAsync(item => item.Name.StartsWith("Digital overhead"));
+        Assert.Equal(39600m, expressOverhead.AllocationDenominator);
+        Assert.Equal(1440m, digitalOverhead.AllocationDenominator);
     }
 
     [Fact]

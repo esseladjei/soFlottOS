@@ -276,6 +276,7 @@ export interface UpdateAvailabilityRequest {
 export interface Invoice {
   id: number;
   invoiceNumber: string;
+  taxNote?: string | null;
   clientId: number;
   clientCompanyName: string;
   orderId: number;

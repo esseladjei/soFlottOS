@@ -81,6 +81,9 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
 
         var unit = serviceType.BusinessUnit();
         return candidates.FirstOrDefault(p => p.ServiceType == serviceType && p.ClientId != null && p.ClientId == clientId)
+               ?? (clientId is null ? null : candidates
+                   .Where(p => p.ServiceType == null && p.ClientId == clientId && p.BusinessUnit == unit)
+                   .OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault())
                ?? candidates.Where(p => p.ServiceType == serviceType && p.ClientId == null).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault()
                ?? candidates.Where(p => p.ServiceType == null && p.ClientId == null && p.BusinessUnit == unit).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault();
     }

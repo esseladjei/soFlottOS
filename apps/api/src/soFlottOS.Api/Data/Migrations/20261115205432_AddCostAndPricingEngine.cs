@@ -24,7 +24,7 @@ namespace soFlottOS.Api.Data.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "OnDemandDelivery");
 
             migrationBuilder.AddColumn<string>(
                 name: "TaxTreatment",
@@ -32,7 +32,7 @@ namespace soFlottOS.Api.Data.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "StandardGermanVat");
 
             migrationBuilder.AddColumn<decimal>(
                 name: "VatRate",
@@ -41,7 +41,7 @@ namespace soFlottOS.Api.Data.Migrations
                 precision: 5,
                 scale: 4,
                 nullable: false,
-                defaultValue: 0m);
+                defaultValue: 0.19m);
 
             migrationBuilder.AddColumn<string>(
                 name: "ServiceType",
@@ -49,7 +49,7 @@ namespace soFlottOS.Api.Data.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "OnDemandDelivery");
 
             migrationBuilder.AddColumn<string>(
                 name: "TaxNote",
@@ -64,7 +64,7 @@ namespace soFlottOS.Api.Data.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "StandardGermanVat");
 
             migrationBuilder.AddColumn<string>(
                 name: "TaxTreatmentOverride",
@@ -72,6 +72,13 @@ namespace soFlottOS.Api.Data.Migrations
                 type: "character varying(32)",
                 maxLength: 32,
                 nullable: true);
+
+            migrationBuilder.Sql("""
+                UPDATE "Orders" AS o
+                SET "VatRate" = i."VatRate"
+                FROM "Invoices" AS i
+                WHERE i."OrderId" = o."Id";
+                """);
 
             migrationBuilder.CreateTable(
                 name: "CostCategories",

@@ -68,7 +68,7 @@ export default function LabourPage() {
               <Field copy={t.fields.resourceType} htmlFor="rt"><Input id="rt" required value={form.resourceType} onChange={(e) => set("resourceType", e.target.value)} /></Field>
               {numericFields.map((key) => (
                 <Field key={key} copy={t.fields[key]} htmlFor={key}>
-                  <NumberInput id={key} min={0} step={key.includes("Percent") || key === "annualGrossSalary" || key === "annualAdditionalCosts" ? "0.01" : "0.5"} value={form[key]} onChange={(v) => set(key, v ?? 0)} />
+                  <NumberInput id={key} min={0} step={key.endsWith("Days") ? "1" : key.includes("Percent") || key === "annualGrossSalary" || key === "annualAdditionalCosts" ? "0.01" : "0.5"} value={form[key]} onChange={(v) => set(key, v ?? 0)} />
                 </Field>
               ))}
             </div>
