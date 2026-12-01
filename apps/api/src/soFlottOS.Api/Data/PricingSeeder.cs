@@ -100,7 +100,7 @@ public sealed class PricingSeeder(AppDbContext db, PricingOptions pricingOptions
             Amount = 1500m,
             Frequency = CostFrequency.Monthly,
             AllocationMethod = AllocationMethod.PerKilometre,
-            AllocationDenominator = 3300m,
+            AllocationDenominator = 3300m * 12m,
         };
         var cargoInsurance = new CostItem
         {
@@ -123,7 +123,7 @@ public sealed class PricingSeeder(AppDbContext db, PricingOptions pricingOptions
             Amount = 900m,
             Frequency = CostFrequency.Monthly,
             AllocationMethod = AllocationMethod.PerHour,
-            AllocationDenominator = 120m,
+            AllocationDenominator = 120m * 12m,
         };
         var subcontractorRate = new CostItem
         {

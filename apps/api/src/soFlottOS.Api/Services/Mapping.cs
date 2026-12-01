@@ -46,7 +46,7 @@ public static class Mapping
             client.DefaultBaseFee,
             client.DefaultRatePerKilometer,
             client.TaxTreatmentOverride,
-            TaxTreatmentResolver.Resolve(client));
+            TaxTreatmentResolver.ResolveForDisplay(client));
 
     public static OrderResponse ToResponse(this Order order) =>
         new(

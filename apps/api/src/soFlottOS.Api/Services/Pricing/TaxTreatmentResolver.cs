@@ -1,3 +1,5 @@
+using System.Globalization;
+using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 
@@ -10,6 +12,7 @@ namespace soFlottOS.Api.Services.Pricing;
 ///   <item>Other EU country with a business customer → 0%, reverse charge §13b UStG / Art. 196 EU VAT Directive.</item>
 ///   <item>Outside the EU (UK, UAE, Switzerland...) → 0%, service not taxable in Germany §3a Abs. 2 UStG.</item>
 /// </list>
+/// Unknown countries require correction or an explicit tax override; they never imply zero VAT.
 /// A client may carry a manual override which always wins.
 /// </summary>
 public static class TaxTreatmentResolver
@@ -56,6 +59,35 @@ public static class TaxTreatmentResolver
         "SE", "Sweden", "Schweden",
     };
 
+    private static readonly Dictionary<string, string> CountryCodes = BuildCountryCodes();
+
+    private static Dictionary<string, string> BuildCountryCodes()
+    {
+        var codes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["UK"] = "GB",
+            ["Great Britain"] = "GB",
+            ["Vereinigtes Königreich"] = "GB",
+            ["UAE"] = "AE",
+            ["Vereinigte Arabische Emirate"] = "AE",
+        };
+        foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+        {
+            var region = new RegionInfo(culture.Name);
+            if (region.TwoLetterISORegionName.Length != 2)
+            {
+                continue;
+            }
+
+            codes.TryAdd(region.TwoLetterISORegionName, region.TwoLetterISORegionName);
+            codes.TryAdd(region.ThreeLetterISORegionName, region.TwoLetterISORegionName);
+            codes.TryAdd(region.EnglishName, region.TwoLetterISORegionName);
+            codes.TryAdd(region.NativeName, region.TwoLetterISORegionName);
+        }
+
+        return codes;
+    }
+
     public static TaxTreatment Resolve(Client? client)
     {
         if (client is null)
@@ -66,6 +98,18 @@ public static class TaxTreatmentResolver
         return client.TaxTreatmentOverride ?? ResolveFromCountry(client.Country);
     }
 
+    public static TaxTreatment? ResolveForDisplay(Client? client)
+    {
+        try
+        {
+            return Resolve(client);
+        }
+        catch (ValidationException)
+        {
+            return null;
+        }
+    }
+
     public static TaxTreatment ResolveFromCountry(string? country)
     {
         var value = (country ?? string.Empty).Trim();
@@ -74,7 +118,20 @@ public static class TaxTreatmentResolver
             return TaxTreatment.StandardGermanVat;
         }
 
-        return EuNames.Contains(value) ? TaxTreatment.ReverseChargeEu : TaxTreatment.NonTaxableThirdCountry;
+        if (EuNames.Contains(value))
+        {
+            return TaxTreatment.ReverseChargeEu;
+        }
+
+        if (!CountryCodes.TryGetValue(value, out var code))
+        {
+            throw new ValidationException("Country",
+                "Country is not recognised. Use a recognised country name or ISO country code before calculating VAT.");
+        }
+
+        return GermanyNames.Contains(code) ? TaxTreatment.StandardGermanVat
+            : EuNames.Contains(code) ? TaxTreatment.ReverseChargeEu
+            : TaxTreatment.NonTaxableThirdCountry;
     }
 
     /// <summary>Returns the VAT rate to apply: the configured German rate for domestic, otherwise 0.</summary>

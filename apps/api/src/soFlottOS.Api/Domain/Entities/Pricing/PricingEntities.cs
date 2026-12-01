@@ -8,8 +8,9 @@ namespace soFlottOS.Api.Domain.Entities.Pricing;
 /// How a service type is priced: which cost profile feeds the cost, which strategy turns cost into
 /// price, and which guard rails apply (minimum price, minimum margin, risk).
 /// <para>
-/// Resolution order when a price is requested (spec 9): client-specific profile for the service →
-/// default profile for the service → default profile of the business unit (ServiceType null).
+/// Resolution order when a price is requested: client-specific profile for the service →
+/// client-specific profile for the business unit → general profile for the service →
+/// general profile of the business unit (ServiceType null). General defaults are preferred.
 /// If none exists the engine returns a configuration error instead of inventing a price.
 /// </para>
 /// Editing a profile that has been used by a calculation bumps <see cref="Version"/>; snapshots

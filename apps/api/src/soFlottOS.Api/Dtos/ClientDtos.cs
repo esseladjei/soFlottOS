@@ -86,5 +86,5 @@ public sealed record ClientDetailResponse(
     decimal? DefaultBaseFee,
     decimal? DefaultRatePerKilometer,
     TaxTreatment? TaxTreatmentOverride,
-    TaxTreatment EffectiveTaxTreatment)
+    TaxTreatment? EffectiveTaxTreatment)
     : ClientSummaryResponse(Id, CompanyName, ContactPerson, Email, Phone, City, PostalCode, ActiveOrders, TotalOrders, CreatedAt);
