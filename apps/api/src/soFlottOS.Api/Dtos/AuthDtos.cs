@@ -45,7 +45,7 @@ public sealed record RegisterClientRequest
     [Required, MaxLength(20)]
     public string PostalCode { get; init; } = string.Empty;
 
-    [MaxLength(100)]
+    [Required, MaxLength(100)]
     public string Country { get; init; } = "Germany";
 
     [MaxLength(50)]

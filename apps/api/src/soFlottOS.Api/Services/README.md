@@ -1,6 +1,6 @@
 # Services — "the business rules"
 
-The layer that decides *what may happen*. Controllers call these; these call repositories.
+The layer that decides *what may happen*. Minimal API endpoint handlers call these; these call repositories.
 
 * `AuthService` — login and self-service signup.
 * `ClientService` — the CRM (customer records and negotiated rates).

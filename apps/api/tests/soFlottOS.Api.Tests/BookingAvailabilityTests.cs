@@ -1,12 +1,16 @@
+using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using soFlottOS.Api.Common;
-using soFlottOS.Api.Controllers;
 using soFlottOS.Api.Data;
 using soFlottOS.Api.Data.Repositories;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Dtos;
+using soFlottOS.Api.Endpoints;
 using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.Email;
 using Xunit;
@@ -156,7 +160,8 @@ public sealed class BookingAvailabilityTests
         var orders = Orders(database, service);
         var caller = new CurrentUser(3, UserRole.Client, "client@example.com");
         var quoteError = await Assert.ThrowsAsync<ConflictException>(() =>
-            orders.QuoteAsync(new QuoteOrderRequest { ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff" }, caller));
+            orders.QuoteAsync(
+                new QuoteOrderRequest { ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff" }, caller));
         Assert.Contains(message, quoteError.Message);
         var bookingError = await Assert.ThrowsAsync<ConflictException>(() =>
             orders.CreateAsync(new CreateOrderRequest { ClientId = 7 }, caller));
@@ -174,7 +179,8 @@ public sealed class BookingAvailabilityTests
         database.Context.Clients.Add(EmailSamples.Order().Client);
         await database.Context.SaveChangesAsync();
         var clock = new FixedEmailClock(DateTimeOffset.Parse("2026-10-19T08:00:00Z"));
-        var service = new BookingAvailabilityService(database.Context, clock, new MessageLocale(new HttpContextAccessor()));
+        var service =
+            new BookingAvailabilityService(database.Context, clock, new MessageLocale(new HttpContextAccessor()));
         await service.SaveAsync(new() { ScheduleEnabled = true, Windows = [new(1, "09:00", "11:00")] });
         var orders = Orders(database, service, new ClosingTimeRoutingService(clock));
         await Assert.ThrowsAsync<ConflictException>(() => orders.CreateAsync(new CreateOrderRequest { ClientId = 7 },
@@ -195,7 +201,8 @@ public sealed class BookingAvailabilityTests
         await service.SaveAsync(new() { ScheduleEnabled = true, IsBusy = true });
         var orders = Orders(database, service);
         var caller = new CurrentUser(1, UserRole.Admin, "admin@example.com");
-        Assert.NotNull(await orders.QuoteAsync(new QuoteOrderRequest { ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff" }, caller));
+        Assert.NotNull(await orders.QuoteAsync(
+            new QuoteOrderRequest { ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff" }, caller));
         var booked = await orders.CreateAsync(new CreateOrderRequest
         {
             ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff",
@@ -207,13 +214,15 @@ public sealed class BookingAvailabilityTests
         Assert.Single(await database.Context.Invoices.ToListAsync());
     }
 
-    private static OrderService Orders(EmailTestDatabase database, BookingAvailabilityService availability, IRoutingService? routing = null)
+    private static OrderService Orders(EmailTestDatabase database, BookingAvailabilityService availability,
+        IRoutingService? routing = null)
     {
         var context = database.Context;
         var clients = new ClientRepository(context);
         var emails = new EmailCommunications(EmailSamples.Queue(context));
         var pricing = new PricingOptions();
-        var invoices = new InvoiceService(new EmailTestInvoiceRepository(context), clients, EmailSamples.Seller(), emails);
+        var invoices = new InvoiceService(new EmailTestInvoiceRepository(context), clients, EmailSamples.Seller(),
+            emails);
         return new(new OrderRepository(context), clients, new UserRepository(context),
             routing ?? new FakeRoutingService(), new FakeGeocodingService(), new PricingService(pricing),
             PricingEngineFactory.Create(context, pricing), invoices, new FakeNotificationQueue(),
@@ -230,13 +239,35 @@ public sealed class BookingAvailabilityTests
     }
 
     [Fact]
-    public void OnlyAdminsCanChangeAvailability()
+    public async Task OnlyAdminsCanChangeAvailability()
     {
-        var controller = typeof(BookingAvailabilityController);
-        var readAccess = Assert.Single(controller.GetCustomAttributes(typeof(AuthorizeAttribute), false).Cast<AuthorizeAttribute>());
-        Assert.Equal(Roles.AdminOrClient, readAccess.Roles);
-        var writeAccess = Assert.Single(controller.GetMethod(nameof(BookingAvailabilityController.Save))!
-            .GetCustomAttributes(typeof(AuthorizeAttribute), false).Cast<AuthorizeAttribute>());
-        Assert.Equal(Roles.Admin, writeAccess.Roles);
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddScoped<BookingAvailabilityService>(_ => null!);
+        await using var app = builder.Build();
+        app.MapBookingAvailabilityEndpoints();
+
+        var routes = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToArray();
+        var read = Assert.Single(routes, endpoint =>
+            endpoint.RoutePattern.RawText == "/api/booking-availability/" &&
+            endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("GET") == true);
+        var update = Assert.Single(routes, endpoint =>
+            endpoint.RoutePattern.RawText == "/api/booking-availability/" &&
+            endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("PUT") == true);
+
+        Assert.Equal(["Admin", "Client"], AllowedRoles(read));
+        Assert.Equal(["Admin", "Client"], AllowedRoles(update));
+        Assert.Contains(update.Metadata.GetOrderedMetadata<AuthorizationPolicy>(),
+            policy => policy.Requirements.OfType<RolesAuthorizationRequirement>()
+                .Any(requirement => requirement.AllowedRoles.SequenceEqual(["Admin"])));
     }
+
+    private static string[] AllowedRoles(RouteEndpoint endpoint) =>
+        endpoint.Metadata.GetOrderedMetadata<AuthorizationPolicy>()
+            .SelectMany(policy => policy.Requirements.OfType<RolesAuthorizationRequirement>())
+            .SelectMany(requirement => requirement.AllowedRoles)
+            .Distinct()
+            .Order()
+            .ToArray();
 }

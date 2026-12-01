@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Services.Pricing;
 
@@ -156,7 +157,7 @@ public sealed record SaveCostProfileRequest(
     int? LabourProfileId,
     RiskAllowanceMethod RiskAllowanceMethod,
     decimal RiskAllowanceValue,
-    IReadOnlyList<int> CostItemIds,
+    [property: Required] IReadOnlyList<int> CostItemIds,
     bool IsActive = true);
 
 public sealed record CostProfileResponse(
@@ -198,7 +199,7 @@ public sealed record SavePricingProfileRequest(
     bool IsDefault,
     DateOnly? EffectiveFrom,
     DateOnly? EffectiveTo,
-    IReadOnlyList<SavePricingRateRequest> Rates,
+    [property: Required] IReadOnlyList<SavePricingRateRequest> Rates,
     bool IsActive = true,
     string Currency = "EUR");
 

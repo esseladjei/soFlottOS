@@ -27,6 +27,10 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             NotFoundException notFound => CreateProblem(httpContext, StatusCodes.Status404NotFound, notFound.Message),
             ConflictException conflict => CreateProblem(httpContext, StatusCodes.Status409Conflict, conflict.Message),
             ExternalServiceException external => CreateProblem(httpContext, StatusCodes.Status502BadGateway, external.Message),
+            BadHttpRequestException badRequest => CreateProblem(
+                httpContext,
+                badRequest.StatusCode,
+                "The request could not be read."),
 
             // Anything else is a bug: never leak the exception message to the caller.
             _ => CreateProblem(httpContext, StatusCodes.Status500InternalServerError, "An unexpected server error occurred.")
