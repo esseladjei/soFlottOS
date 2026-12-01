@@ -4,16 +4,15 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using soFlottOS.Api.Common;
-using soFlottOS.Api.Controllers;
 using soFlottOS.Api.Data;
 using soFlottOS.Api.Data.Repositories;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
+using soFlottOS.Api.Endpoints;
 using soFlottOS.Api.Services.Email;
 using soFlottOS.Api.Services.Security;
 using soFlottOS.Api.Services;
@@ -47,9 +46,12 @@ public sealed class PasswordResetTests
 
     private async Task<string> IssueAsync(AppDbContext context, string locale = "en")
     {
-        await Service(context).ForgotAsync(new ForgotPasswordRequest { Email = " ACCOUNT@Example.com ", Locale = locale });
+        await Service(context).ForgotAsync(new ForgotPasswordRequest
+            { Email = " ACCOUNT@Example.com ", Locale = locale });
         var message = await context.EmailMessages.AsNoTracking().OrderByDescending(e => e.Id).FirstAsync();
-        var content = JsonSerializer.Deserialize<EmailContent>(PasswordResetEmailOutbox.Unprotect(_protection, message.ContentJson))!;
+        var content =
+            JsonSerializer.Deserialize<EmailContent>(
+                PasswordResetEmailOutbox.Unprotect(_protection, message.ContentJson))!;
         return Regex.Match(content.Text, "#token=([A-F0-9]{64})").Groups[1].Value;
     }
 
@@ -77,20 +79,19 @@ public sealed class PasswordResetTests
     }
 
     [Fact]
-    public async Task ForgotControllerReturnsIdenticalEmptyResponsesWithMinimumTiming()
+    public async Task ForgotPasswordEndpointReturnsIdenticalEmptyResponsesWithMinimumTiming()
     {
         using var database = new EmailTestDatabase();
         await AddUserAsync(database.Context);
-        var auth = new AuthService(new FakeUserRepository(), new FakeClientRepository(),
-            new FakePasswordHasher(), new FakeTokenService(), new FakeEmailCommunications());
-        var controller = new AuthController(auth, Service(database.Context));
         foreach (var email in new[] { "account@example.com", "unknown@example.com" })
         {
             var started = Stopwatch.GetTimestamp();
-            var response = await controller.ForgotPassword(new ForgotPasswordRequest { Email = email }, default);
-            Assert.IsType<NoContentResult>(response);
+            var response = await AuthEndpoints.ForgotPasswordAsync(
+                new ForgotPasswordRequest { Email = email }, Service(database.Context), CancellationToken.None);
+            Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.NoContent>(response);
             Assert.True(Stopwatch.GetElapsedTime(started) >= TimeSpan.FromMilliseconds(450));
         }
+
         Assert.Single(await database.Context.EmailMessages.ToListAsync());
     }
 
@@ -155,7 +156,8 @@ public sealed class PasswordResetTests
         _clock.Now = _clock.Now.AddMinutes(30);
         foreach (var invalid in new[] { token, new string('A', 64), "", "not-a-token", token + "\n" })
             await Assert.ThrowsAsync<ValidationException>(() =>
-                Service(database.Context).ResetAsync(new ResetPasswordRequest { Token = invalid, Password = NewPassword }));
+                Service(database.Context).ResetAsync(new ResetPasswordRequest
+                    { Token = invalid, Password = NewPassword }));
         var stored = await database.Context.Users.AsNoTracking().SingleAsync();
         Assert.True(new BCryptPasswordHasher().Verify(OldPassword, stored.PasswordHash));
         Assert.Equal(0, stored.PasswordVersion);
@@ -209,7 +211,8 @@ public sealed class PasswordResetTests
         Assert.Contains("&lt;Anna &amp; Max&gt;", content.Html);
         Assert.Contains($"lang=\"{locale}\"", content.Html);
         Assert.DoesNotContain("<Anna & Max>", content.Html);
-        Assert.Equal(EmailMessageStatus.Sent, (await database.Context.EmailMessages.AsNoTracking().SingleAsync()).Status);
+        Assert.Equal(EmailMessageStatus.Sent,
+            (await database.Context.EmailMessages.AsNoTracking().SingleAsync()).Status);
     }
 
     [Fact]
@@ -242,7 +245,11 @@ public sealed class PasswordResetTests
     [Fact]
     public void JwtContainsPasswordVersionWithoutExposingRecoveryToken()
     {
-        var user = new User { Id = 1, Email = "account@example.com", FullName = "Anna", PasswordVersion = 3, PasswordResetTokenHash = "private" };
+        var user = new User
+        {
+            Id = 1, Email = "account@example.com", FullName = "Anna", PasswordVersion = 3,
+            PasswordResetTokenHash = "private"
+        };
         var token = new JwtTokenService(new JwtOptions
         {
             Issuer = "test", Audience = "test", SigningKey = new string('x', 64), ExpirationMinutes = 60
@@ -262,7 +269,9 @@ public sealed class PasswordResetTests
     private sealed class RecordingSender : IEmailSender
     {
         public List<EmailContent> Sent { get; } = [];
-        public Task<string> SendAsync(EmailContent content, string recipient, string idempotencyKey, CancellationToken cancellationToken = default)
+
+        public Task<string> SendAsync(EmailContent content, string recipient, string idempotencyKey,
+            CancellationToken cancellationToken = default)
         {
             Sent.Add(content);
             return Task.FromResult("provider-id");

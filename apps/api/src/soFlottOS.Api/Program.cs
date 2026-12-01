@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data;
 using soFlottOS.Api.Data.Repositories;
+using soFlottOS.Api.Endpoints;
 using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.Pricing;
 using soFlottOS.Api.Services.Notifications;
@@ -154,10 +155,10 @@ builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<DataRetentionService>();
 
 // 2d. Web layer.
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-        // Send enums as readable strings ("Pending") instead of numbers.
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options =>
+    // Send enums as readable strings ("Pending") instead of numbers.
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddValidation();
 
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -281,7 +282,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapHealthChecks("/healthz").AllowAnonymous();
-app.MapControllers();
+app.MapAuthEndpoints();
+app.MapClientEndpoints();
+app.MapOrderEndpoints();
+app.MapInvoiceEndpoints();
+app.MapDriverEndpoints();
+app.MapAdminEndpoints();
+app.MapBookingAvailabilityEndpoints();
+app.MapPrivacyEndpoints();
 
 // --- 4. Database preparation ----------------------------------------------
 await InitializeDatabaseAsync(app);
@@ -320,7 +328,8 @@ static T ReadOptions<T>(IConfiguration configuration, string sectionName)
         throw new InvalidOperationException($"Configuration section '{sectionName}' is missing.");
     }
 
-    return section.Get<T>() ?? throw new InvalidOperationException($"Configuration section '{sectionName}' is invalid.");
+    return section.Get<T>() ??
+           throw new InvalidOperationException($"Configuration section '{sectionName}' is invalid.");
 }
 
 /// <summary>Applies pending migrations and seeds development data.</summary>

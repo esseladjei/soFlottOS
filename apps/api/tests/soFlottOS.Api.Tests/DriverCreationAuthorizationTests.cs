@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using soFlottOS.Api.Common;
-using soFlottOS.Api.Controllers;
-using soFlottOS.Api.Dtos;
+using soFlottOS.Api.Endpoints;
+using soFlottOS.Api.Services;
+using soFlottOS.Api.Services.Pricing;
+using soFlottOS.Api.Services.Security;
 using Xunit;
 
 namespace soFlottOS.Api.Tests;
@@ -15,31 +17,46 @@ public sealed class DriverCreationAuthorizationTests
     [Fact]
     public async Task DriverCreationRequiresAdminAndNoPublicDriverRegistrationExists()
     {
-        var method = typeof(AdminController).GetMethod(nameof(AdminController.CreateDriver))!;
-        var route = Assert.Single(method.GetCustomAttributes(typeof(HttpPostAttribute), false).Cast<HttpPostAttribute>());
-        Assert.Equal("drivers", route.Template);
-        Assert.DoesNotContain(method.GetCustomAttributes(true), attribute => attribute is IAllowAnonymous);
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddAuthorization();
+        builder.Services.AddScoped<IAdminService>(_ => null!);
+        builder.Services.AddScoped<IDriverService>(_ => null!);
+        builder.Services.AddScoped<IAuthService>(_ => null!);
+        builder.Services.AddScoped<ICostConfigurationService>(_ => null!);
+        builder.Services.AddScoped<IPricingProfileService>(_ => null!);
+        builder.Services.AddScoped<IPricingCalculationService>(_ => null!);
+        builder.Services.AddScoped<IPricingAuditService>(_ => null!);
+        builder.Services.AddScoped<PasswordResetService>(_ => null!);
+        await using var app = builder.Build();
+        app.MapAdminEndpoints();
+        app.MapAuthEndpoints();
 
-        var authorize = Assert.Single(typeof(AdminController)
-            .GetCustomAttributes(typeof(AuthorizeAttribute), false).Cast<AuthorizeAttribute>());
-        Assert.Equal(Roles.Admin, authorize.Roles);
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints).OfType<RouteEndpoint>().ToArray();
+        var createDriver = Assert.Single(endpoints, endpoint =>
+            endpoint.RoutePattern.RawText == "/api/admin/drivers" &&
+            endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("POST") == true);
+        var requiredRoles = createDriver.Metadata.GetOrderedMetadata<AuthorizationPolicy>()
+            .SelectMany(policy => policy.Requirements.OfType<RolesAuthorizationRequirement>())
+            .SelectMany(requirement => requirement.AllowedRoles)
+            .Distinct()
+            .ToArray();
+        Assert.Equal(["Admin"], requiredRoles);
+        Assert.DoesNotContain(endpoints, endpoint =>
+            endpoint.RoutePattern.RawText?.Contains("/register/driver", StringComparison.OrdinalIgnoreCase) == true);
 
         var services = new ServiceCollection().AddLogging().AddAuthorization().BuildServiceProvider();
-        var policy = await AuthorizationPolicy.CombineAsync(
-            services.GetRequiredService<IAuthorizationPolicyProvider>(), [authorize]);
+        var policy = AuthorizationPolicy.Combine(
+            createDriver.Metadata.GetOrderedMetadata<AuthorizationPolicy>());
         var authorization = services.GetRequiredService<IAuthorizationService>();
         foreach (var role in new[] { "Admin", "Client", "Driver" })
         {
             var user = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(ClaimTypes.NameIdentifier, "1"), new Claim(ClaimTypes.Role, role)], "test"));
-            var result = await authorization.AuthorizeAsync(user, null, policy!);
+            var result = await authorization.AuthorizeAsync(user, null, policy);
             Assert.Equal(role == "Admin", result.Succeeded);
         }
-        Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(), null, policy!)).Succeeded);
 
-        var publicActions = typeof(AuthController).GetMethods()
-            .Where(action => action.GetCustomAttributes(typeof(HttpMethodAttribute), true).Length > 0);
-        Assert.DoesNotContain(publicActions, action =>
-            action.GetParameters().Any(parameter => parameter.ParameterType == typeof(RegisterDriverRequest)));
+        Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(), null, policy)).Succeeded);
     }
 }

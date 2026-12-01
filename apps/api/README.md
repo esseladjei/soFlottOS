@@ -6,7 +6,7 @@ One project, four folder layers. Requests flow **downwards** and never jump back
 HTTP request
    |
    v
-Controllers/   url + role check only
+Endpoints/     route mapping + role check only
    |
    v
 Services/      the business rules (pricing, VAT, dispatch, invoicing)
@@ -26,15 +26,15 @@ starts with a comment explaining what it does.
 
 A solo developer gains nothing from four assemblies that must be kept in sync.
 Folders give you the same separation of concerns with far less ceremony, and the
-compiler still stops you from putting SQL in a controller as long as you follow
-the arrow above.
+compiler still stops you from putting SQL in a route handler as long as you
+follow the arrow above.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `src/soFlottOS.Api/Program.cs` | startup: configuration, DI, HTTP pipeline, migrate + seed |
-| `src/soFlottOS.Api/Controllers/` | `auth`, `clients`, `orders`, `driver`, `invoices`, `admin` endpoints |
+| `src/soFlottOS.Api/Endpoints/` | Minimal API route groups for auth, clients, orders, driver, invoices, admin, pricing and privacy |
 | `src/soFlottOS.Api/Services/` | business rules, pricing/VAT, routing, security, notifications |
 | `src/soFlottOS.Api/Data/` | `AppDbContext`, repositories, seeder, EF migrations |
 | `src/soFlottOS.Api/Domain/` | entities and enums |

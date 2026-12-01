@@ -1,8 +1,8 @@
 # soFlottOS API contract (v1 MVP)
 
 This document is the single source of truth shared by the C# backend (`apps/api`) and the
-Next.js frontend (`apps/web`). Every endpoint below is implemented by a controller in
-`apps/api/src/soFlottOS.Api/Controllers` and consumed by a typed client in
+Next.js frontend (`apps/web`). Every endpoint below is implemented by a Minimal API route group in
+`apps/api/src/soFlottOS.Api/Endpoints` and consumed by a typed client in
 `apps/web/src/lib/api`.
 
 * Base URL: `http://localhost:5235` (configured through `SOFLOTT_API_BASE_URL`).
