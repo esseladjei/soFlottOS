@@ -3,6 +3,7 @@ using soFlottOS.Api.Data.Repositories;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services.Email;
+using soFlottOS.Api.Services.Pricing;
 
 namespace soFlottOS.Api.Services;
 
@@ -100,6 +101,7 @@ public sealed class ClientService(IClientRepository clientRepository, IEmailComm
 
     private static void Apply(SaveClientRequest request, Client client)
     {
+        TaxTreatmentResolver.ResolveFromCountry(request.Country);
         client.CompanyName = request.CompanyName.Trim();
         client.ContactPerson = request.ContactPerson.Trim();
         client.Email = request.Email.Trim().ToLowerInvariant();

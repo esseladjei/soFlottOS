@@ -276,6 +276,8 @@ export interface UpdateAvailabilityRequest {
 export interface Invoice {
   id: number;
   invoiceNumber: string;
+  /** Legal wording for reverse-charge or non-taxable invoices. */
+  taxNote?: string | null;
   clientId: number;
   clientCompanyName: string;
   orderId: number;

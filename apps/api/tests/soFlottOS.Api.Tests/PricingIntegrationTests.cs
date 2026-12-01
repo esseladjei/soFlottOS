@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using soFlottOS.Api.Common;
@@ -51,6 +52,52 @@ public sealed class PricingIntegrationTests
     };
 
     private static readonly CurrentUser Admin = new(1, UserRole.Admin, "admin@example.com");
+
+    [Fact]
+    public async Task ClientSaves_RejectUnknownCountryBeforePersistenceOrNotifications()
+    {
+        using var database = new EmailTestDatabase();
+        var repository = new ClientRepository(database.Context);
+        var emails = new FakeEmailCommunications();
+        var service = new ClientService(repository, emails);
+        var request = new SaveClientRequest { Country = "Deutchland" };
+
+        await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(request));
+        Assert.Empty(await database.Context.Clients.ToListAsync());
+        Assert.Empty(emails.OnboardedClients);
+
+        database.Context.Clients.Add(Client("Germany"));
+        await database.Context.SaveChangesAsync();
+        var caller = new CurrentUser(3, UserRole.Client, "owner@example.com");
+        await Assert.ThrowsAsync<ValidationException>(() => service.UpdateAsync(7, request, caller));
+        Assert.Equal("Germany", (await database.Context.Clients.SingleAsync()).Country);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnknownCountry_BlocksQuotesAndBookings_WithOrWithoutEngineProfile(bool withProfile)
+    {
+        using var database = new EmailTestDatabase();
+        database.Context.Clients.Add(Client("Deutchland"));
+        if (withProfile)
+        {
+            database.Context.PricingProfiles.Add(new PricingProfile
+            {
+                Name = "Delivery", BusinessUnit = BusinessUnit.Express, ServiceType = ServiceType.OnDemandDelivery,
+                Strategy = PricingStrategyType.FixedPrice, FixedPrice = 100m, IsDefault = true,
+            });
+        }
+        await database.Context.SaveChangesAsync();
+        var (orders, _) = Build(database);
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            orders.QuoteAsync(new QuoteOrderRequest { ClientId = 7, PickupAddress = "Pickup", DropoffAddress = "Dropoff" }, Admin));
+        await Assert.ThrowsAsync<ValidationException>(() => orders.CreateAsync(Booking(7), Admin));
+        Assert.Empty(await database.Context.Orders.ToListAsync());
+        Assert.Empty(await database.Context.Invoices.ToListAsync());
+        Assert.Empty(await database.Context.PricingCalculations.ToListAsync());
+    }
 
     [Fact]
     public async Task WithoutAnyProfile_LegacyTariffIsUsed_AndInvoiceCarriesServiceCode()
@@ -134,8 +181,45 @@ public sealed class PricingIntegrationTests
         Assert.False(snapshot.IsSimulation);
         Assert.Equal(order.Id, snapshot.OrderId);
         Assert.Equal(booked.NetPrice, snapshot.FinalNetSellingPrice);
+        using var input = JsonDocument.Parse(snapshot.InputJson);
+        Assert.Equal("OnDemandDelivery", input.RootElement.GetProperty("serviceType").GetString());
+        Assert.Equal(order.ClientId, input.RootElement.GetProperty("clientId").GetInt32());
+        var quantities = input.RootElement.GetProperty("quantities");
+        Assert.Equal(order.DistanceKm, quantities.GetProperty("kilometres").GetDecimal());
+        Assert.Equal(1m, quantities.GetProperty("deliveries").GetDecimal());
         Assert.True(booked.NetPrice >= 40m, "minimum price from the profile must apply");
         Assert.Contains("Base fee", snapshot.BreakdownJson);
+    }
+
+    [Fact]
+    public async Task Booking_UsesClientWideProfileOverGeneralServiceProfile()
+    {
+        using var database = new EmailTestDatabase();
+        var client = Client("Deutschland", "DE123");
+        client.DefaultBaseFee = 200m;
+        database.Context.Clients.Add(client);
+        database.Context.PricingProfiles.AddRange(
+            new PricingProfile
+            {
+                Name = "General", BusinessUnit = BusinessUnit.Express, ServiceType = ServiceType.OnDemandDelivery,
+                Strategy = PricingStrategyType.FixedPrice, FixedPrice = 100m, IsDefault = true,
+            },
+            new PricingProfile
+            {
+                Name = "Client agreement", BusinessUnit = BusinessUnit.Express, ClientId = 7,
+                Strategy = PricingStrategyType.RateCard,
+                Rates = { new PricingProfileRate { Label = "Fixed", Unit = PricingUnit.Fixed, Rate = 50m } },
+            });
+        await database.Context.SaveChangesAsync();
+        var (orders, _) = Build(database);
+
+        var booked = await orders.CreateAsync(Booking(7), Admin);
+
+        Assert.Equal(50m, booked.NetPrice);
+        Assert.Equal(50m, (await database.Context.Invoices.SingleAsync()).NetTotal);
+        var snapshot = await database.Context.PricingCalculations.SingleAsync();
+        Assert.Equal(50m, snapshot.FinalNetSellingPrice);
+        Assert.Equal((await database.Context.PricingProfiles.SingleAsync(p => p.Name == "Client agreement")).Id, snapshot.PricingProfileId);
     }
 
     [Fact]

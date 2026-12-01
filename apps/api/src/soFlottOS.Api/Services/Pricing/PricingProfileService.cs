@@ -19,8 +19,9 @@ public interface IPricingProfileService
     Task<PricingProfileResponse> UpdateAsync(int id, SavePricingProfileRequest request, CurrentUser user, CancellationToken ct);
 
     /// <summary>
-    /// Finds the profile to use: client-specific for the service → default for the service →
-    /// default for the business unit. Returns null when nothing is configured.
+    /// Finds the profile to use: client-specific for the service → client-specific for the
+    /// business unit → general profile for the service → general profile for the business unit.
+    /// Returns null when nothing is configured.
     /// </summary>
     Task<PricingProfile?> ResolveAsync(ServiceType serviceType, int? clientId, int? explicitProfileId, DateOnly today, CancellationToken ct);
 }
@@ -81,6 +82,7 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
 
         var unit = serviceType.BusinessUnit();
         return candidates.FirstOrDefault(p => p.ServiceType == serviceType && p.ClientId != null && p.ClientId == clientId)
+               ?? candidates.Where(p => p.ServiceType == null && p.ClientId != null && p.ClientId == clientId && p.BusinessUnit == unit).OrderBy(p => p.Id).FirstOrDefault()
                ?? candidates.Where(p => p.ServiceType == serviceType && p.ClientId == null).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault()
                ?? candidates.Where(p => p.ServiceType == null && p.ClientId == null && p.BusinessUnit == unit).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault();
     }

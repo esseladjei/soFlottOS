@@ -1,3 +1,4 @@
+using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Domain.Entities.Pricing;
@@ -183,15 +184,59 @@ public sealed class TaxTreatmentResolverTests
     [InlineData("Deutschland", TaxTreatment.StandardGermanVat)]
     [InlineData("Germany", TaxTreatment.StandardGermanVat)]
     [InlineData("DE", TaxTreatment.StandardGermanVat)]
+    [InlineData(" deu ", TaxTreatment.StandardGermanVat)]
     [InlineData("Ireland", TaxTreatment.ReverseChargeEu)]
     [InlineData("Irland", TaxTreatment.ReverseChargeEu)]
     [InlineData("France", TaxTreatment.ReverseChargeEu)]
+    [InlineData(" fra ", TaxTreatment.ReverseChargeEu)]
+    [InlineData("IRL", TaxTreatment.ReverseChargeEu)]
+    [InlineData("ESP", TaxTreatment.ReverseChargeEu)]
     [InlineData("United Kingdom", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("UK", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("United Arab Emirates", TaxTreatment.NonTaxableThirdCountry)]
     [InlineData("UAE", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("ARE", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData(" gb ", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("GBR", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("Vereinigtes Königreich", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("Vereinigte Arabische Emirate", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("Switzerland", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("CHE", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("United States", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("USA", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("Canada", TaxTreatment.NonTaxableThirdCountry)]
+    [InlineData("Japan", TaxTreatment.NonTaxableThirdCountry)]
     public void Country_DrivesTheTaxTreatment(string country, TaxTreatment expected) =>
         Assert.Equal(expected, TaxTreatmentResolver.ResolveFromCountry(country));
+
+    [Theory]
+    [InlineData("Deutchland")]
+    [InlineData("Germnay")]
+    [InlineData("Irelandd")]
+    [InlineData("Narnia")]
+    [InlineData("ZZ")]
+    [InlineData("123")]
+    public void UnknownCountry_RequiresCorrectionInsteadOfZeroVat(string country)
+    {
+        var exception = Assert.Throws<ValidationException>(() => TaxTreatmentResolver.ResolveFromCountry(country));
+
+        Assert.Contains("Country", exception.Errors.Keys);
+        Assert.Throws<ValidationException>(() => TaxTreatmentResolver.Resolve(new Client { Country = country }));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void MissingCountry_RetainsStandardVat(string? country) =>
+        Assert.Equal(TaxTreatment.StandardGermanVat, TaxTreatmentResolver.ResolveFromCountry(country));
+
+    [Theory]
+    [InlineData(TaxTreatment.StandardGermanVat)]
+    [InlineData(TaxTreatment.ReverseChargeEu)]
+    [InlineData(TaxTreatment.NonTaxableThirdCountry)]
+    public void ExplicitOverride_CanResolveAnUnrecognisedCountry(TaxTreatment treatment) =>
+        Assert.Equal(treatment, TaxTreatmentResolver.Resolve(new Client { Country = "Unrecognised", TaxTreatmentOverride = treatment }));
 
     [Fact]
     public void ClientOverride_WinsOverCountry()

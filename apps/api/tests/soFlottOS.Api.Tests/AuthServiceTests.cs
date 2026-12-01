@@ -18,6 +18,18 @@ public sealed class AuthServiceTests
     private AuthService CreateService() => new(_users, _clients, _passwordHasher, new FakeTokenService(), _emails);
 
     [Fact]
+    public async Task RegistrationRejectsUnknownCountryBeforeCreatingAccountsOrEmails()
+    {
+        var error = await Assert.ThrowsAsync<ValidationException>(() => CreateService().RegisterClientAsync(
+            new RegisterClientRequest { Email = "client@example.com", Password = "Secret123!Strong", Country = "Deutchland" }));
+
+        Assert.Contains("Country", error.Errors.Keys);
+        Assert.Empty(_users.Users);
+        Assert.Empty(_clients.Clients);
+        Assert.Empty(_emails.Accounts);
+    }
+
+    [Fact]
     public async Task RegistrationRejectsWeakPasswordsBeforeCreatingAccountsOrEmails()
     {
         await Assert.ThrowsAsync<ValidationException>(() => CreateService().RegisterClientAsync(

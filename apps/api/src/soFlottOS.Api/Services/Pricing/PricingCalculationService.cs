@@ -17,7 +17,8 @@ public sealed record OrderQuote(
     decimal GrossPrice,
     TaxTreatment TaxTreatment,
     decimal VatRate,
-    PricingResult Result);
+    PricingResult Result,
+    PricingRequest Request);
 
 /// <summary>
 /// Facade over the engine (spec 10): loads configuration, resolves the profile and tax treatment,
@@ -144,13 +145,12 @@ public sealed class PricingCalculationService(
             throw new ValidationException("Pricing configuration error: " + string.Join(" ", result.Errors));
         }
 
-        return new OrderQuote(result.FinalNetSellingPrice, result.VatAmount, result.FinalGrossSellingPrice, treatment, result.VatRate, result);
+        return new OrderQuote(result.FinalNetSellingPrice, result.VatAmount, result.FinalGrossSellingPrice, treatment, result.VatRate, result, request);
     }
 
     public async Task<int> SaveOrderSnapshotAsync(OrderQuote quote, int orderId, int? clientId, int? userId, CancellationToken ct)
     {
-        var request = new PricingRequest(ServiceType.OnDemandDelivery, clientId);
-        var snapshot = ToSnapshot(quote.Result, request, isSimulation: false, name: null, orderId, clientId, userId);
+        var snapshot = ToSnapshot(quote.Result, quote.Request, isSimulation: false, name: null, orderId, clientId, userId);
         db.PricingCalculations.Add(snapshot);
         await db.SaveChangesAsync(ct);
         return snapshot.Id;

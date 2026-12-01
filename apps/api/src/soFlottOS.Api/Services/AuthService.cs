@@ -5,6 +5,7 @@ using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services.Security;
 using soFlottOS.Api.Services.Email;
+using soFlottOS.Api.Services.Pricing;
 
 namespace soFlottOS.Api.Services;
 
@@ -62,6 +63,7 @@ public sealed class AuthService(
         CancellationToken cancellationToken = default)
     {
         PasswordPolicy.Validate(request.Password);
+        TaxTreatmentResolver.ResolveFromCountry(request.Country);
         var email = Normalize(request.Email);
         await EnsureEmailIsFreeAsync(email, cancellationToken);
 
