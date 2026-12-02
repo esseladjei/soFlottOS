@@ -595,6 +595,45 @@ export interface PricingProfile extends Omit<SavePricingProfileRequest, "rates">
   rates: PricingRate[];
 }
 
+export type ExpressContractService = "ContractedRoute" | "Subcontracting";
+export type ExpressContractStatus = "Draft" | "PendingSignature" | "Active" | "Suspended" | "Expired" | "Terminated";
+export interface SaveExpressContractRequest {
+  reference: string;
+  clientId: number;
+  serviceType: ExpressContractService;
+  agreementType: string;
+  title: string;
+  contractDate: string | null;
+  startDate: string;
+  endDate: string | null;
+  renewalConditions: string | null;
+  noticePeriod: string | null;
+  paymentTerms: string | null;
+  billingFrequency: string | null;
+  status: ExpressContractStatus;
+  physicalReference: string | null;
+  storageLocation: string | null;
+  notes: string | null;
+}
+export interface ExpressContract extends SaveExpressContractRequest {
+  id: number;
+  clientName: string;
+  amendments: { id: number; reference: string; description: string; effectiveDate: string; signedDate: string | null; physicalReference: string | null }[];
+  rates: { id: number; pricingProfileId: number; pricingProfileVersion: number; effectiveFrom: string; effectiveTo: string | null; profile: PricingProfile;
+    reviewQuantities: PricingQuantities | null; reviewResult: PricingResult | null; pricingSource: ExpressPricingSource | null;
+    approvalReason: string | null; approvedByUserId: number | null; approvedAt: string | null }[];
+}
+
+export type ExpressPricingSource = "SoFlottProfile" | "CustomerProposed";
+export interface ExpressRateReviewRequest {
+  pricingProfileId: number;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  quantities: PricingQuantities;
+  pricingSource: ExpressPricingSource;
+}
+export interface ExpressRateReview { result: PricingResult; reviewToken: string; requiresReason: boolean }
+
 export interface PricingQuantities {
   kilometres?: number | null;
   hours?: number | null;

@@ -23,6 +23,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<Client> Clients => Set<Client>();
 
+    public DbSet<ExpressContract> ExpressContracts => Set<ExpressContract>();
+    public DbSet<ExpressContractAmendment> ExpressContractAmendments => Set<ExpressContractAmendment>();
+    public DbSet<ExpressContractRate> ExpressContractRates => Set<ExpressContractRate>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<ProofOfDelivery> ProofOfDeliveries => Set<ProofOfDelivery>();
@@ -65,6 +69,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     {
         ConfigureUsers(modelBuilder);
         ConfigureClients(modelBuilder);
+        ConfigureExpressContracts(modelBuilder);
         ConfigureOrders(modelBuilder);
         ConfigureProofOfDeliveries(modelBuilder);
         ConfigureInvoices(modelBuilder);
@@ -81,6 +86,36 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         availability.HasData(new BookingAvailability());
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    private static void ConfigureExpressContracts(ModelBuilder modelBuilder)
+    {
+        var contract = modelBuilder.Entity<ExpressContract>();
+        contract.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        contract.HasIndex(x => x.Reference).IsUnique();
+        contract.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        contract.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(32);
+        contract.Property(x => x.AgreementType).HasMaxLength(150).IsRequired();
+        contract.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        contract.Property(x => x.Status).HasMaxLength(32).IsRequired();
+        contract.Property(x => x.RenewalConditions).HasMaxLength(1000);
+        contract.Property(x => x.NoticePeriod).HasMaxLength(250);
+        contract.Property(x => x.PaymentTerms).HasMaxLength(250);
+        contract.Property(x => x.BillingFrequency).HasMaxLength(100);
+        contract.Property(x => x.PhysicalReference).HasMaxLength(250);
+        contract.Property(x => x.StorageLocation).HasMaxLength(250);
+        contract.Property(x => x.Notes).HasMaxLength(2000);
+        contract.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        var amendment = modelBuilder.Entity<ExpressContractAmendment>();
+        amendment.HasIndex(x => new { x.ExpressContractId, x.Reference }).IsUnique();
+        amendment.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        amendment.Property(x => x.Description).HasMaxLength(2000).IsRequired();
+        amendment.Property(x => x.PhysicalReference).HasMaxLength(250);
+        amendment.HasOne(x => x.Contract).WithMany(x => x.Amendments).HasForeignKey(x => x.ExpressContractId).OnDelete(DeleteBehavior.Restrict);
+        var rate = modelBuilder.Entity<ExpressContractRate>();
+        rate.Property(x => x.ProfileSnapshotJson).HasColumnType("text").IsRequired();
+        rate.HasOne(x => x.Contract).WithMany(x => x.Rates).HasForeignKey(x => x.ExpressContractId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<Domain.Entities.Pricing.PricingProfile>().WithMany().HasForeignKey(x => x.PricingProfileId).OnDelete(DeleteBehavior.Restrict);
     }
 
     /// <summary>Keeps CreatedAt/UpdatedAt correct without every service remembering to do it.</summary>

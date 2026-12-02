@@ -26,7 +26,7 @@ export async function apiFetch<T>(input: RequestInfo | URL, init?: RequestInit):
   }
 
   const contentType = response.headers.get("content-type") ?? "";
-  const body = contentType.includes("application/json")
+  const body = contentType.includes("application/json") || contentType.includes("application/problem+json")
     ? ((await response.json()) as unknown)
     : await response.text();
 

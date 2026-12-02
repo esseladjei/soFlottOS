@@ -145,6 +145,9 @@ export interface AppContent {
         label: string;
         menu: string;
         operations: string;
+        express: string;
+        digital: string;
+        digitalEmpty: string;
         people: string;
         billing: string;
         dashboard: string;
@@ -164,6 +167,10 @@ export interface AppContent {
         pricingAudit: string;
         help: string;
         pricingGuide: string;
+        contractedRoutes: string;
+        subcontracting: string;
+        directDeliveries: string;
+        contracts: string;
       };
     };
   };

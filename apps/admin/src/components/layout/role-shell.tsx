@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, BriefcaseBusiness, Calculator, ChevronDown, LogOut, Menu, ReceiptText, Users } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, Calculator, ChevronDown, Code2, LogOut, Menu, Package, ReceiptText, Route, Truck, Users } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { activeGroup, activeItem, type NavGroup } from "@/components/layout/navigation";
+import { activeGroups, activeItem, type NavGroup } from "@/components/layout/navigation";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/ui/logo-mark";
 import { BrandTagline } from "@/components/ui/brand-tagline";
@@ -17,10 +17,15 @@ import type { Session } from "@/types/api";
 
 const groupIcons = {
   operations: BriefcaseBusiness,
+  express: Truck,
+  digital: Code2,
   people: Users,
   billing: ReceiptText,
   pricing: Calculator,
   help: BookOpen,
+  routes: Route,
+  subcontracting: Truck,
+  deliveries: Package,
 };
 
 function Navigation({ nav, pathname, label, onNavigate }: {
@@ -29,55 +34,57 @@ function Navigation({ nav, pathname, label, onNavigate }: {
   label: string;
   onNavigate?: () => void;
 }) {
-  const currentGroup = activeGroup(nav, pathname);
-  const [expanded, setExpanded] = useState<string[]>(currentGroup ? [currentGroup] : []);
+  const currentGroups = activeGroups(nav, pathname);
+  const [expanded, setExpanded] = useState<string[]>(currentGroups);
+
+  const renderGroup = (group: NavGroup, depth: number): React.ReactNode => {
+    const Icon = groupIcons[group.id];
+    const isOpen = expanded.includes(group.id);
+    const isCurrent = currentGroups.includes(group.id);
+    const currentItem = activeItem(group.items, pathname);
+
+    return (
+      <div key={group.id}>
+        <button
+          aria-expanded={isOpen}
+          className={cn(
+            "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
+            isCurrent ? "text-stone-950" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950",
+          )}
+          onClick={() => setExpanded((open) => isOpen ? open.filter((id) => id !== group.id) : [...open, group.id])}
+          type="button"
+        >
+          <Icon aria-hidden className={cn("size-[18px] shrink-0", isCurrent ? "text-orange-600" : "text-stone-500")} />
+          <span className="min-w-0 flex-1">{group.label}</span>
+          <ChevronDown aria-hidden className={cn("size-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
+        </button>
+        {isOpen ? (
+          <div className={cn("space-y-1 border-l border-stone-200 py-1", depth === 0 ? "ml-[21px] pl-3" : "ml-3 pl-2")}>
+            {group.items.map((item) => (
+              <Link
+                aria-current={currentItem === item.href ? "page" : undefined}
+                className={cn(
+                  "block rounded-lg px-3 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
+                  currentItem === item.href ? "bg-orange-50 text-orange-800" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950",
+                )}
+                href={item.href}
+                key={item.href}
+                onClick={onNavigate}
+              >
+                {item.label}
+              </Link>
+            ))}
+            {group.groups?.map((child) => renderGroup(child, depth + 1))}
+            {group.emptyMessage ? <p className="px-3 py-2 text-sm text-stone-500">{group.emptyMessage}</p> : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  };
 
   return (
     <nav aria-label={label} className="space-y-1">
-      {nav.map((group) => {
-        const Icon = groupIcons[group.id];
-        const isOpen = expanded.includes(group.id);
-        const isCurrent = currentGroup === group.id;
-
-        return (
-          <div key={group.id}>
-            <button
-              aria-expanded={isOpen}
-              className={cn(
-                "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
-                isCurrent ? "text-stone-950" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950",
-              )}
-              onClick={() => setExpanded((open) => isOpen ? open.filter((id) => id !== group.id) : [...open, group.id])}
-              type="button"
-            >
-              <Icon aria-hidden className={cn("size-[18px] shrink-0", isCurrent ? "text-orange-600" : "text-stone-500")} />
-              <span className="flex-1">{group.label}</span>
-              <ChevronDown aria-hidden className={cn("size-4 transition-transform", isOpen && "rotate-180")} />
-            </button>
-            {isOpen ? (
-              <div className="ml-[21px] space-y-1 border-l border-stone-200 py-1 pl-4">
-                {group.items.map((item) => {
-                  const isActive = activeItem(group.items, pathname) === item.href;
-                  return (
-                    <Link
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "block rounded-lg px-3 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
-                        isActive ? "bg-orange-50 text-orange-800" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950",
-                      )}
-                      href={item.href}
-                      key={item.href}
-                      onClick={onNavigate}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
+      {nav.map((group) => renderGroup(group, 0))}
     </nav>
   );
 }

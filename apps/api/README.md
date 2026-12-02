@@ -161,6 +161,39 @@ profile per service type on first run. Invoice numbers embed the service code
 (`SOFLOTT-DLV-2026-0007`) and VAT follows the client's billing country: Germany 19 %, EU reverse
 charge, UK/UAE non-taxable. See `docs/API-CONTRACT.md` for details.
 
+For overlapping effective-dated customer profiles at the same scope, automatic
+selection uses the latest effective start date; an undated profile is less
+specific. General profiles still prefer the configured default. Stored
+calculation snapshots retain the price and breakdown used at booking. Profiles
+are not contract records, and editing a profile does not create an immutable
+rate-card history; use separate profiles for scheduled customer price changes.
+
+### Express contract register
+
+The admin console has separate B2B delivery, contracted-route and subcontracting
+menus. B2B deliveries use the existing customer or admin booking flow and do not
+require a contract. The contract register is for contracted routes and
+subcontracting. Each contract references an existing client (business partner), stores its
+terms and physical filing location, and supports append-only amendments. Assign
+an active pricing profile for the same service and partner to record an
+effective-dated snapshot. Before assignment, admins identify whether the price
+comes from soFlott or the partner and review a representative quantity scenario
+using the pricing engine. Partner-proposed prices must first be entered as a
+pricing profile. An explicit approval reason is required for a loss, missing
+calculated costs, below-minimum margin or any calculation warning. The saved
+review includes its assumptions, calculation breakdown, approver and date; it is
+an estimate, not actual revenue. The server recalculates before approval and
+rejects a stale review. Periods may not overlap; an open period can be closed
+today or in the future before adding another. Changes are recorded in the pricing
+change log. The profile snapshot and saved estimate do not capture all underlying
+cost configuration and cannot yet price future work. Contract pricing is not used
+to calculate orders or invoices. Routes, schedules, manifests and reconciliation
+are not yet implemented. Apply the `AddExpressContracts` and `AddExpressRateReview`
+migrations before using the register.
+Any B2B contract records created by the earlier implementation are retained and
+can be read through the API, but new B2B contracts and additions to existing ones
+are rejected.
+
 In the admin's **Pricing profiles** page, **Customer pays** shows the fixed net
 price (including any minimum), customer unit rates, or the cost-based pricing rule.
 The same indicator updates as the profile is edited. Save changes, then use

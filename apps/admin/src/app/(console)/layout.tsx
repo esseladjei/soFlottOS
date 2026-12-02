@@ -20,11 +20,37 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     {
       id: "operations",
       label: shell.admin.nav.operations,
-      paths: ["/orders"],
       items: [
         { href: "/", label: shell.admin.nav.dashboard },
-        { href: "/orders/new", label: shell.admin.nav.newOrder },
-        { href: "/availability", label: shell.admin.nav.bookingAvailability },
+      ],
+      groups: [
+        {
+          id: "express",
+          label: shell.admin.nav.express,
+          items: [],
+          groups: [
+            {
+              id: "deliveries",
+              label: shell.admin.nav.directDeliveries,
+              paths: ["/orders"],
+              items: [
+                { href: "/orders/new", label: shell.admin.nav.newOrder },
+                { href: "/availability", label: shell.admin.nav.bookingAvailability },
+              ],
+            },
+            {
+              id: "routes",
+              label: shell.admin.nav.contractedRoutes,
+              items: [{ href: "/express/contracted-routes", label: shell.admin.nav.contracts }],
+            },
+            {
+              id: "subcontracting",
+              label: shell.admin.nav.subcontracting,
+              items: [{ href: "/express/subcontracting", label: shell.admin.nav.contracts }],
+            },
+          ],
+        },
+        { id: "digital", label: shell.admin.nav.digital, items: [], emptyMessage: shell.admin.nav.digitalEmpty },
       ],
     },
     {

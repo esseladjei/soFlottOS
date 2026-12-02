@@ -46,6 +46,36 @@ Next.js frontend (`apps/web`). Every endpoint below is implemented by a controll
 Driver accounts are created by administrators through `POST /api/admin/drivers`;
 drivers cannot register themselves.
 
+## Express contracts - `/api/admin/express/contracts` (Admin only)
+
+| Method | Route | Body / query | Response |
+| --- | --- | --- | --- |
+| GET | `/api/admin/express/contracts` | `?serviceType=ContractedRoute` or `Subcontracting` | `ExpressContract[]` |
+| POST | `/api/admin/express/contracts` | `SaveExpressContractRequest` | `ExpressContract` |
+| PUT | `/api/admin/express/contracts/{id}` | `SaveExpressContractRequest` | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/amendments` | reference, description, effectiveDate, signedDate, physicalReference | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/rates/review` | pricingProfileId, effectiveFrom, effectiveTo, quantities, pricingSource | `ExpressRateReviewResponse` |
+| POST | `/api/admin/express/contracts/{id}/rates` | review request fields, reviewToken, approvalReason | `ExpressContract` |
+| PUT | `/api/admin/express/contracts/{id}/rates/{rateId}/end` | effectiveTo | `ExpressContract` |
+
+Rates are non-overlapping, effective-dated snapshots of existing pricing profiles
+and their rate lines. `pricingSource` is `SoFlottProfile` or `CustomerProposed`;
+partner prices must be configured in a compatible pricing profile first. A review
+calculates the scenario with costs effective on the rate's start date. At least
+one positive quantity is required. Assigning a rate requires its review token;
+the server recalculates and rejects it if the profile or result changed. Approval
+requires a reason when costs are zero, the estimate is loss-making or below the
+profile's minimum margin, or the calculation has warnings. Saved reviews preserve
+the quantities, result, price source, approver, date and reason. Older rates have
+no review. The calculation is an estimate, not a billing calculation; editing a
+profile does not alter a stored snapshot. Open-ended periods may be
+closed only from today onward, in Berlin time. The contract's partner and
+service cannot be changed after pricing is assigned.
+Direct B2B deliveries use the existing order booking endpoints, not contracts.
+For recovery, GET also accepts `OnDemandDelivery` to read any records created by
+the earlier implementation, but creating B2B contracts and adding amendments or
+pricing to them is rejected. Existing records are not deleted.
+
 ## Clients (CRM) - `/api/clients`
 
 | Method | Route | Roles | Response |
