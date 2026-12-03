@@ -1,4 +1,6 @@
+using System.Text.Json;
 using soFlottOS.Api.Common;
+using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Services;
 using Xunit;
@@ -38,6 +40,32 @@ public sealed class DigitalOpportunityTests
         await Assert.ThrowsAsync<ConflictException>(() => service.Create(Request(), default));
         await Assert.ThrowsAsync<soFlottOS.Api.Common.ValidationException>(() =>
             service.Create(Request() with { Reference = "D-002", IntermediaryId = 999 }, default));
+    }
+
+    [Fact]
+    public async Task OwnerCredentialsAreExcludedFromSerializedOpportunity()
+    {
+        using var database = new EmailTestDatabase();
+        var owner = new User
+        {
+            Email = "admin@example.com",
+            FullName = "Admin",
+            PasswordHash = "password-hash",
+            PasswordResetTokenHash = "reset-token-hash",
+            Role = UserRole.Admin,
+        };
+        database.Context.Users.Add(owner);
+        await database.Context.SaveChangesAsync();
+
+        var opportunity = await new DigitalOpportunityService(database.Context)
+            .Create(Request() with { OwnerId = owner.Id }, default);
+        var json = JsonSerializer.Serialize(opportunity);
+
+        Assert.Equal(owner.Id, opportunity.OwnerId);
+        Assert.Same(owner, opportunity.Owner);
+        Assert.DoesNotContain("password-hash", json);
+        Assert.DoesNotContain("reset-token-hash", json);
+        Assert.DoesNotContain("\"owner\"", json);
     }
 
     private static SaveDigitalOpportunityRequest Request() => new(

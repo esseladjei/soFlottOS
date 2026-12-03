@@ -32,7 +32,9 @@ export default function DigitalContractsPage() {
   const locale = useLocale();
   const de = locale === "de";
   const labels = digitalLabels[locale];
-  const pricingLabels = useAppContent().pricing.enums;
+  const content = useAppContent().pricing;
+  const pricingLabels = content.enums;
+  const pricingCopy = content.profiles.customerPrice;
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Contract | null | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -149,8 +151,17 @@ export default function DigitalContractsPage() {
             <div><p className="font-bold">{rate.snapshot.profile.name} (v{rate.pricingProfileVersion})</p>
               <p className="text-stone-600">{rate.effectiveFrom} — {rate.effectiveTo ?? "…"}</p>
               {rate.snapshot.profile.fixedPrice != null && <p>{de ? "Festpreis" : "Fixed price"}: {rate.snapshot.profile.fixedPrice} {rate.snapshot.profile.currency}</p>}
-              {rate.snapshot.profile.rates.map((line) => <p key={line.id}>{line.label}: {line.rate} {rate.snapshot.profile.currency} {pricingLabels.pricingUnit[line.unit]}</p>)}
+              {rate.snapshot.profile.rates.map((line) => <div key={line.id}>
+                <p>{line.label}: {line.rate} {rate.snapshot.profile.currency} {pricingLabels.pricingUnit[line.unit]}</p>
+                {line.includedQuantity > 0 && <p className="text-stone-600">{pricingCopy.included(line.includedQuantity)}</p>}
+              </div>)}
               <p>{de ? "Strategie" : "Strategy"}: {pricingLabels.strategy[rate.snapshot.profile.strategy]}</p></div>
+              {rate.snapshot.profile.strategy === "CostPlus" && rate.snapshot.profile.markupPercent != null &&
+                <p className="text-stone-600">{pricingCopy.costPlus(rate.snapshot.profile.markupPercent)}</p>}
+              {rate.snapshot.profile.strategy === "TargetMargin" && rate.snapshot.profile.targetMarginPercent != null &&
+                <p className="text-stone-600">{pricingCopy.targetMargin(rate.snapshot.profile.targetMarginPercent)}</p>}
+              {rate.snapshot.profile.minimumPrice != null &&
+                <p className="text-stone-600">{pricingCopy.minimum(`${rate.snapshot.profile.minimumPrice} ${rate.snapshot.profile.currency}`)}</p>}
             {!rate.effectiveTo && <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
               event.preventDefault(); const data = new FormData(event.currentTarget);
               closeRate.mutate({ id: selected.id, rateId: rate.id, effectiveTo: String(data.get("effectiveTo")) });

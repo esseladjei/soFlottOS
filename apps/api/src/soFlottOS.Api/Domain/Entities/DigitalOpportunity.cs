@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace soFlottOS.Api.Domain.Entities;
 
 public enum DigitalOpportunitySource
@@ -34,6 +36,7 @@ public sealed class DigitalOpportunity : BaseEntity
     public int? Probability { get; set; }
     public DigitalOpportunityStatus Status { get; set; } = DigitalOpportunityStatus.New;
     public int? OwnerId { get; set; }
+    [JsonIgnore]
     public User? Owner { get; set; }
     public string? Notes { get; set; }
 }

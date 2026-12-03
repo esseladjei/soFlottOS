@@ -58,48 +58,53 @@ public sealed class DigitalContractService(AppDbContext db, IPricingProfileServi
             throw new ValidationException("Enter a valid contract date range.");
         if (r.Currency is null || r.Currency.Length != 3 || !r.Currency.All(char.IsAsciiLetter))
             throw new ValidationException("Enter a three-letter currency code.");
-        foreach (var partner in new int?[] { r.ClientId, r.IntermediaryId, r.EndClientId }.Where(x => x.HasValue).Distinct())
-            if (!await db.Clients.AnyAsync(x => x.Id == partner, ct)) throw new ValidationException("Business partner not found.");
-        if (r.OpportunityId is { } opportunity && !await db.DigitalOpportunities.AnyAsync(x => x.Id == opportunity, ct))
-            throw new ValidationException("Opportunity not found.");
-        if (r.FrameworkId is { } framework && (framework == id || !await db.DigitalContracts.AnyAsync(x =>
-                x.Id == framework && x.ContractType == "FrameworkAgreement" && x.ClientId == r.ClientId && x.FrameworkId == null, ct)))
-            throw new ValidationException("Choose a framework agreement for the same contracting party.");
-        if (await db.DigitalContracts.AnyAsync(x => x.Reference == r.Reference.Trim() && x.Id != id, ct))
-            throw new ConflictException("This contract reference already exists.");
-        var entity = id is null ? new DigitalContract() : await Query().FirstOrDefaultAsync(x => x.Id == id, ct)
-            ?? throw new NotFoundException("Contract not found.");
-        if (entity.Rates.Count > 0 && (entity.ClientId != r.ClientId || entity.ServiceType != r.ServiceType || entity.Currency != r.Currency.ToUpperInvariant()))
-            throw new ConflictException("The contracting party, service and currency cannot change after pricing is assigned.");
-        if (entity.Rates.Any(x => x.EffectiveFrom < r.StartDate ||
-            (r.EndDate is not null && (x.EffectiveTo is null || x.EffectiveTo > r.EndDate))))
-            throw new ConflictException("The contract dates must cover all assigned pricing periods.");
-        if (id is not null && entity.ContractType == "FrameworkAgreement" &&
-            (r.ContractType != "FrameworkAgreement" || r.ClientId != entity.ClientId || r.FrameworkId != null) &&
-            await db.DigitalContracts.AnyAsync(x => x.FrameworkId == id, ct))
-            throw new ConflictException("This framework has linked agreements and cannot be changed in that way.");
-        entity.Reference = r.Reference.Trim(); entity.Title = r.Title.Trim(); entity.ContractType = r.ContractType;
-        entity.ServiceType = r.ServiceType; entity.ClientId = r.ClientId; entity.IntermediaryId = r.IntermediaryId;
-        entity.EndClientId = r.EndClientId; entity.OpportunityId = r.OpportunityId; entity.FrameworkId = r.FrameworkId;
-        entity.ContractDate = r.ContractDate; entity.StartDate = r.StartDate; entity.EndDate = r.EndDate;
-        entity.RenewalTerms = r.RenewalTerms; entity.NoticePeriod = r.NoticePeriod; entity.PaymentTerms = r.PaymentTerms;
-        entity.BillingMethod = r.BillingMethod; entity.Currency = r.Currency.ToUpperInvariant(); entity.ContractValue = r.ContractValue;
-        entity.ScopeSummary = r.ScopeSummary; entity.Status = r.Status; entity.DocumentReference = r.DocumentReference;
-        if (id is null) db.DigitalContracts.Add(entity);
+        var savedId = 0;
         try
         {
+            var attempt = 0;
             await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
             {
+                if (attempt++ > 0) db.ChangeTracker.Clear();
                 await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+                foreach (var partner in new int?[] { r.ClientId, r.IntermediaryId, r.EndClientId }.Where(x => x.HasValue).Distinct())
+                    if (!await db.Clients.AnyAsync(x => x.Id == partner, ct)) throw new ValidationException("Business partner not found.");
+                if (r.OpportunityId is { } opportunity && !await db.DigitalOpportunities.AnyAsync(x => x.Id == opportunity, ct))
+                    throw new ValidationException("Opportunity not found.");
+                if (r.FrameworkId is { } framework && (framework == id || !await db.DigitalContracts.AnyAsync(x =>
+                        x.Id == framework && x.ContractType == "FrameworkAgreement" && x.ClientId == r.ClientId && x.FrameworkId == null, ct)))
+                    throw new ValidationException("Choose a framework agreement for the same contracting party.");
+                if (await db.DigitalContracts.AnyAsync(x => x.Reference == r.Reference.Trim() && x.Id != id, ct))
+                    throw new ConflictException("This contract reference already exists.");
+                var entity = id is null ? new DigitalContract() : await Query().FirstOrDefaultAsync(x => x.Id == id, ct)
+                    ?? throw new NotFoundException("Contract not found.");
+                if (entity.Rates.Count > 0 && (entity.ClientId != r.ClientId || entity.ServiceType != r.ServiceType || entity.Currency != r.Currency.ToUpperInvariant()))
+                    throw new ConflictException("The contracting party, service and currency cannot change after pricing is assigned.");
+                if (entity.Rates.Any(x => x.EffectiveFrom < r.StartDate ||
+                    (r.EndDate is not null && (x.EffectiveTo is null || x.EffectiveTo > r.EndDate))))
+                    throw new ConflictException("The contract dates must cover all assigned pricing periods.");
+                if (id is not null && entity.ContractType == "FrameworkAgreement" &&
+                    (r.ContractType != "FrameworkAgreement" || r.ClientId != entity.ClientId || r.FrameworkId != null) &&
+                    await db.DigitalContracts.AnyAsync(x => x.FrameworkId == id, ct))
+                    throw new ConflictException("This framework has linked agreements and cannot be changed in that way.");
+                entity.Reference = r.Reference.Trim(); entity.Title = r.Title.Trim(); entity.ContractType = r.ContractType;
+                entity.ServiceType = r.ServiceType; entity.ClientId = r.ClientId; entity.IntermediaryId = r.IntermediaryId;
+                entity.EndClientId = r.EndClientId; entity.OpportunityId = r.OpportunityId; entity.FrameworkId = r.FrameworkId;
+                entity.ContractDate = r.ContractDate; entity.StartDate = r.StartDate; entity.EndDate = r.EndDate;
+                entity.RenewalTerms = r.RenewalTerms; entity.NoticePeriod = r.NoticePeriod; entity.PaymentTerms = r.PaymentTerms;
+                entity.BillingMethod = r.BillingMethod; entity.Currency = r.Currency.ToUpperInvariant(); entity.ContractValue = r.ContractValue;
+                entity.ScopeSummary = r.ScopeSummary; entity.Status = r.Status; entity.DocumentReference = r.DocumentReference;
+                if (id is null) db.DigitalContracts.Add(entity);
                 await db.SaveChangesAsync(ct);
                 db.PricingAuditEntries.Add(new PricingAuditEntry { EntityType = nameof(DigitalContract), EntityId = entity.Id,
                     Action = id is null ? PricingAuditAction.Created : PricingAuditAction.Updated, Summary = $"Digital contract {entity.Reference} saved.", UserId = user.UserId });
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
+                savedId = entity.Id;
             });
         }
         catch (DbUpdateConcurrencyException) { throw new ConflictException("The contract changed. Refresh and try again."); }
-        return Response(await Query().AsNoTracking().FirstAsync(x => x.Id == entity.Id, ct));
+        return Response(await Query().AsNoTracking().FirstAsync(x => x.Id == savedId, ct));
     }
 
     public async Task<DigitalContractResponse> AssignRate(int id, AssignDigitalRateRequest r, CurrentUser user, CancellationToken ct)
