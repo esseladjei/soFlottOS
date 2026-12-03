@@ -92,7 +92,8 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     {
       id: "help",
       label: shell.admin.nav.help,
-      items: [{ href: "/help", label: shell.admin.nav.pricingGuide }],
+      href: "/help",
+      items: [],
     },
   ];
 

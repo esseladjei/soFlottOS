@@ -30,7 +30,7 @@ const nav = [
     { href: "/pricing/costs", label: "Cost items" },
     { href: "/pricing/simulator", label: "Simulator" },
   ] },
-  { id: "help", label: "Help", items: [{ href: "/help", label: "Costing & pricing guide" }] },
+  { id: "help", label: "Help", href: "/help", items: [] },
 ];
 
 test("active paths include every ancestor group", () => {
@@ -72,5 +72,13 @@ test("the most specific link wins inside a group", () => {
   assert.equal(activeItem(items, "/pricing/costs"), "/pricing/costs");
   assert.equal(activeItem(items, "/pricing/audit"), "/pricing");
   assert.equal(activeItem(items, "/clients"), undefined);
-  assert.equal(activeItem(nav[4].items, "/help"), "/help");
+  assert.equal(activeItem(nav[4].items, "/help"), undefined);
+});
+
+test("Help is a direct link without submenu items", () => {
+  const help = nav.find((group) => group.id === "help");
+  assert.equal(help.href, "/help");
+  assert.deepEqual(help.items, []);
+  assert.deepEqual(activeGroups([help], "/help"), ["help"]);
+  assert.deepEqual(activeGroups([help], "/helpful"), []);
 });

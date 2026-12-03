@@ -43,6 +43,24 @@ function Navigation({ nav, pathname, label, onNavigate }: {
     const isCurrent = currentGroups.includes(group.id);
     const currentItem = activeItem(group.items, pathname);
 
+    if (group.href) {
+      return (
+        <Link
+          aria-current={isCurrent ? "page" : undefined}
+          className={cn(
+            "flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500",
+            isCurrent ? "bg-orange-50 text-orange-800" : "text-stone-600 hover:bg-stone-100 hover:text-stone-950",
+          )}
+          href={group.href}
+          key={group.id}
+          onClick={onNavigate}
+        >
+          <Icon aria-hidden className={cn("size-[18px] shrink-0", isCurrent ? "text-orange-600" : "text-stone-500")} />
+          <span className="min-w-0 flex-1">{group.label}</span>
+        </Link>
+      );
+    }
+
     return (
       <div key={group.id}>
         <button
