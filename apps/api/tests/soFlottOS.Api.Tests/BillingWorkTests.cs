@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using soFlottOS.Api.Common;
+using soFlottOS.Api.Data;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Domain.Entities.Pricing;
@@ -84,14 +85,217 @@ public sealed class BillingWorkTests
         profile.Rates.Single().Rate = 999;
         await db.SaveChangesAsync();
         var service = new BillingWorkService(db, TimeProvider.System);
-        var request = new CreateBillableWorkRequest(intermediary.Id, ServiceType.ItConsulting, BillableWorkKind.Timesheet,
+        var request = new CreateBillableWorkRequest(client.Id, ServiceType.ItConsulting, BillableWorkKind.Timesheet,
             "TS-1", "Support", new(2026, 2, 1), new(2026, 2, 1), 2, PricingUnit.Hour, null,
             null, contract.Id, "Timesheet", null, TaxTreatment.StandardGermanVat, null, false);
         var work = await service.CreateAsync(request, default);
         Assert.Equal(90, work.UnitPrice);
-        Assert.Equal(intermediary.Id, work.ClientId);
+        Assert.Equal(client.Id, work.ClientId);
+        await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(request with { ClientId = intermediary.Id, Reference = "TS-intermediary" }, default));
         await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(request with { ClientId = other.Id, Reference = "TS-2" }, default));
         await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(request with { UnitPrice = 1, Reference = "TS-3" }, default));
+    }
+
+    [Fact]
+    public async Task ExpressRatesUseActualQuantitiesFrozenAllowancesAndMinimumAndExpandInvoices()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var client = new Client { CompanyName = "Buyer", Street = "Main 1", PostalCode = "12345", City = "Berlin", Country = "DE" };
+        var profile = new PricingProfile { Name = "Route", BusinessUnit = BusinessUnit.Express,
+            ServiceType = ServiceType.ContractedRoute, Strategy = PricingStrategyType.RateCard, MinimumPrice = 30,
+            CostProfile = new CostProfile { Name = "SECRET internal costs", RiskAllowanceMethod = RiskAllowanceMethod.FixedAmount, RiskAllowanceValue = 15 } };
+        profile.Rates.Add(new PricingProfileRate { Label = "Base", Unit = PricingUnit.Fixed, Rate = 10, SortOrder = 0 });
+        profile.Rates.Add(new PricingProfileRate { Label = "Distance", Unit = PricingUnit.Kilometre, Rate = 2, IncludedQuantity = 3, SortOrder = 1 });
+        profile.Rates.Add(new PricingProfileRate { Label = "Stops", Unit = PricingUnit.Stop, Rate = 1.255m, SortOrder = 2 });
+        db.Clients.Add(client);
+        await db.SaveChangesAsync();
+        var snapshot = JsonSerializer.Serialize(ContractPricingSnapshot.Capture(profile), ExpressContractPricingService.JsonOptions);
+        var contract = new ExpressContract { ClientId = client.Id, Reference = "E-1", Title = "Routes", AgreementType = "Service",
+            ServiceType = ServiceType.ContractedRoute, Status = "Active", StartDate = new(2026, 1, 1) };
+        contract.Rates.Add(new ExpressContractRate { EffectiveFrom = new(2026, 1, 1), ApprovedAt = DateTimeOffset.UtcNow,
+            ApprovedByUserId = 1, CalculationSnapshotJson = snapshot });
+        db.ExpressContracts.Add(contract);
+        await db.SaveChangesAsync();
+        profile.Rates.Single(x => x.Label == "Distance").Rate = 999;
+        var workService = new BillingWorkService(db, TimeProvider.System);
+        var request = new CreateBillableWorkRequest(client.Id, ServiceType.ContractedRoute, BillableWorkKind.Route,
+            "route-1", "Completed route", new(2026, 2, 1), new(2026, 2, 1), 1, PricingUnit.Route, null,
+            contract.Id, null, "signed route", null, TaxTreatment.StandardGermanVat, null, false,
+            new(Kilometres: 5, Stops: 2));
+        var work = await workService.CreateAsync(request, default);
+        Assert.Equal(30, work.NetTotal);
+        var json = JsonSerializer.Serialize(work.PricingSnapshot);
+        Assert.DoesNotContain("SECRET", json);
+        Assert.DoesNotContain("cost", json, StringComparison.OrdinalIgnoreCase);
+        var lines = ((JsonElement)work.PricingSnapshot).GetProperty("priceLines");
+        Assert.Equal(4, lines.GetArrayLength());
+        Assert.Equal(2, lines[1].GetProperty("quantity").GetDecimal());
+        Assert.Equal(2, lines[1].GetProperty("unitPrice").GetDecimal());
+        Assert.Equal(2.51m, lines[2].GetProperty("netTotal").GetDecimal());
+        Assert.Equal(13.49m, lines[3].GetProperty("netTotal").GetDecimal());
+        await workService.ApproveAsync(work.Id, "Verified", new(1, UserRole.Admin, "admin@example.com"), default);
+        var invoices = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new NoopDocuments());
+        var draft = await invoices.DraftAsync(new([work.Id], 14, "PO"), default);
+        Assert.Equal(4, draft.Lines.Count);
+        Assert.All(draft.Lines, x => Assert.Equal(work.Id, x.WorkId));
+        Assert.Equal(30, draft.NetTotal);
+        Assert.Equal(35.70m, (await invoices.IssueAsync(draft.Id, default)).GrossTotal);
+        await Assert.ThrowsAsync<ValidationException>(() => workService.CreateAsync(request with
+        { Reference = "route-mismatch", ActualQuantities = new(Routes: 2) }, default));
+    }
+
+    private sealed class NoopDocuments : IBillingDocumentIssuer
+    {
+        public Task PrepareAsync(Invoice invoice, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task DigitalFixedMilestoneUsesApprovedFrozenPrice()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var buyer = new Client { CompanyName = "Buyer" };
+        db.Clients.Add(buyer);
+        await db.SaveChangesAsync();
+        var profile = new PricingProfile { Name = "Milestone", BusinessUnit = BusinessUnit.Digital,
+            ServiceType = ServiceType.ItConsulting, Strategy = PricingStrategyType.FixedPrice, FixedPrice = 123.45m };
+        var contract = new DigitalContract { ClientId = buyer.Id, Reference = "D-2", Title = "Project",
+            ContractType = "Service", ServiceType = ServiceType.ItConsulting, StartDate = new(2026, 1, 1),
+            Status = "Active", Currency = "EUR", BillingMethod = "Milestone" };
+        var rate = new DigitalContractRate { EffectiveFrom = new(2026, 1, 1), ApprovedByUserId = 1,
+            SnapshotJson = JsonSerializer.Serialize(ContractPricingSnapshot.Capture(profile), ExpressContractPricingService.JsonOptions) };
+        contract.Rates.Add(rate);
+        db.DigitalContracts.Add(contract);
+        await db.SaveChangesAsync();
+        var service = new BillingWorkService(db, TimeProvider.System);
+        var request = new CreateBillableWorkRequest(buyer.Id, ServiceType.ItConsulting, BillableWorkKind.Milestone,
+            "M-1", "Milestone", new(2026, 2, 1), new(2026, 2, 1), 1, PricingUnit.Project, null,
+            null, contract.Id, "Accepted", null, TaxTreatment.StandardGermanVat, null, false);
+        await Assert.ThrowsAsync<ValidationException>(() => service.CreateAsync(request, default));
+        rate.ApprovedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync();
+        var work = await service.CreateAsync(request, default);
+        Assert.Equal(123.45m, work.NetTotal);
+        Assert.Equal("Fixed", ((JsonElement)work.PricingSnapshot).GetProperty("priceLines")[0].GetProperty("unit").GetString());
+    }
+
+    [Fact]
+    public async Task DigitalMultiRateUsesFrozenPricesAndBatchExpandsLines()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var buyer = new Client { CompanyName = "Buyer" };
+        db.Clients.Add(buyer);
+        await db.SaveChangesAsync();
+        var profile = new PricingProfile { Name = "Digital", BusinessUnit = BusinessUnit.Digital,
+            ServiceType = ServiceType.ItConsulting, Strategy = PricingStrategyType.RateCard };
+        profile.Rates.Add(new PricingProfileRate { Label = "Hours", Unit = PricingUnit.Hour, Rate = 80 });
+        profile.Rates.Add(new PricingProfileRate { Label = "Monthly support", Unit = PricingUnit.Month, Rate = 50, SortOrder = 1 });
+        var contract = new DigitalContract { ClientId = buyer.Id, Reference = "D-3", Title = "Support",
+            ContractType = "Service", ServiceType = ServiceType.ItConsulting, StartDate = new(2026, 1, 1),
+            Status = "Active", Currency = "EUR", BillingMethod = "Time" };
+        contract.Rates.Add(new DigitalContractRate { EffectiveFrom = new(2026, 1, 1), ApprovedByUserId = 1,
+            ApprovedAt = DateTimeOffset.UtcNow, SnapshotJson = JsonSerializer.Serialize(
+                ContractPricingSnapshot.Capture(profile), ExpressContractPricingService.JsonOptions) });
+        db.DigitalContracts.Add(contract);
+        await db.SaveChangesAsync();
+        var service = new BillingWorkService(db, TimeProvider.System);
+        var request = new CreateBillableWorkRequest(buyer.Id, ServiceType.ItConsulting, BillableWorkKind.Timesheet,
+            "TS-multi", "Consulting", new(2026, 2, 1), new(2026, 2, 1), 2, PricingUnit.Hour, null,
+            null, contract.Id, "Timesheet", null, TaxTreatment.StandardGermanVat, null, false,
+            new(Hours: 2, Months: 1));
+        var work = await service.CreateAsync(request, default);
+        Assert.Equal(210, work.NetTotal);
+        await service.ApproveAsync(work.Id, "Verified", new(1, UserRole.Admin, "admin@example.com"), default);
+        var invoices = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new NoopDocuments());
+        var draft = Assert.Single(await invoices.PrepareDraftsAsync(new(new(2026, 2, 28), 14), default));
+        Assert.Equal(2, draft.Lines.Count);
+        Assert.Equal(210, draft.NetTotal);
+        Assert.Empty(await invoices.PrepareDraftsAsync(new(new(2026, 2, 28), 14), default));
+    }
+
+    [Fact]
+    public async Task DeliveryUsesBookedSellingLinesWithoutRepricingOrCostDisclosure()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var client = new Client { CompanyName = "Buyer" };
+        var order = new Order { Client = client, Status = OrderStatus.Delivered, DeliveredAt = DateTimeOffset.UtcNow,
+            NetPrice = 14, ProofOfDelivery = new ProofOfDelivery { RecipientName = "Buyer", SignatureDataUrl = "signature" } };
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        var profile = new PricingProfile { Name = "Booking", BusinessUnit = BusinessUnit.Express, Strategy = PricingStrategyType.RateCard };
+        profile.Rates.Add(new PricingProfileRate { Label = "Base", Unit = PricingUnit.Fixed, Rate = 10 });
+        profile.Rates.Add(new PricingProfileRate { Label = "Distance", Unit = PricingUnit.Kilometre, Rate = 2, SortOrder = 1 });
+        var result = PricingCalculator.Calculate(new(ServiceType.OnDemandDelivery, client.Id,
+                new(Kilometres: 3), Discounts: [new("Discount", 2)]),
+            profile, TaxTreatment.StandardGermanVat, .19m, new(2026, 1, 1));
+        var calculation = new PricingCalculation { OrderId = order.Id, Currency = "EUR", FinalNetSellingPrice = 14,
+            BreakdownJson = JsonSerializer.Serialize(result, ExpressContractPricingService.JsonOptions) };
+        db.PricingCalculations.Add(calculation);
+        await db.SaveChangesAsync();
+        order.PricingCalculationId = calculation.Id;
+        await db.SaveChangesAsync();
+        var service = new BillingWorkService(db, TimeProvider.System);
+        Assert.Equal(1, await service.SyncDeliveriesAsync(default));
+        var work = Assert.Single(await service.ListAsync(default));
+        Assert.Equal(14, work.NetTotal);
+        var lines = ((JsonElement)work.PricingSnapshot).GetProperty("priceLines");
+        Assert.Equal(3, lines.GetArrayLength());
+        Assert.Equal(-1, lines[2].GetProperty("quantity").GetDecimal());
+        Assert.Equal(2, lines[2].GetProperty("unitPrice").GetDecimal());
+        Assert.DoesNotContain("cost", JsonSerializer.Serialize(work.PricingSnapshot), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task MultiRateSelfBillingSettlesAgainstCalculatedTotal()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var buyer = new Client { CompanyName = "Buyer" };
+        db.Clients.Add(buyer);
+        await db.SaveChangesAsync();
+        var profile = new PricingProfile { Name = "Digital", BusinessUnit = BusinessUnit.Digital,
+            ServiceType = ServiceType.ItConsulting, Strategy = PricingStrategyType.RateCard };
+        profile.Rates.Add(new PricingProfileRate { Label = "Hours", Unit = PricingUnit.Hour, Rate = 80 });
+        profile.Rates.Add(new PricingProfileRate { Label = "Monthly", Unit = PricingUnit.Month, Rate = 50, SortOrder = 1 });
+        var contract = new DigitalContract { ClientId = buyer.Id, Reference = "D-4", Title = "Support",
+            ContractType = "Service", ServiceType = ServiceType.ItConsulting, StartDate = new(2026, 1, 1),
+            Status = "Active", Currency = "EUR", BillingMethod = "Time" };
+        contract.Rates.Add(new DigitalContractRate { EffectiveFrom = new(2026, 1, 1), ApprovedByUserId = 1,
+            ApprovedAt = DateTimeOffset.UtcNow, SnapshotJson = JsonSerializer.Serialize(
+                ContractPricingSnapshot.Capture(profile), ExpressContractPricingService.JsonOptions) });
+        db.DigitalContracts.Add(contract);
+        await db.SaveChangesAsync();
+        var service = new BillingWorkService(db, TimeProvider.System);
+        var work = await service.CreateAsync(new(buyer.Id, ServiceType.ItConsulting, BillableWorkKind.Timesheet,
+            "TS-settle", "Consulting", new(2026, 2, 1), new(2026, 2, 1), 2, PricingUnit.Hour, null,
+            null, contract.Id, "Timesheet", null, TaxTreatment.StandardGermanVat, null, true,
+            new(Hours: 2, Months: 1)), default);
+        await service.ApproveAsync(work.Id, "Verified", new(1, UserRole.Admin, "admin@example.com"), default);
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.SettleAsync(work.Id, new("wrong", 190.4m, DateTimeOffset.UtcNow, "received"), default));
+        var settled = await service.SettleAsync(work.Id, new("correct", 249.9m, DateTimeOffset.UtcNow, "received"), default);
+        Assert.Equal(BillableWorkStatus.Settled, settled.Status);
+    }
+
+    [Fact]
+    public async Task HistoricalContractSnapshotDoesNotExposeCostDetails()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var work = new BillableWork { Client = new Client { CompanyName = "Buyer" }, Kind = BillableWorkKind.Route,
+            Reference = "legacy", Description = "Route", ServiceFrom = new(2026, 1, 1), ServiceTo = new(2026, 1, 1),
+            Quantity = 2, UnitPrice = 10, Unit = PricingUnit.Hour, TaxTreatment = TaxTreatment.StandardGermanVat,
+            PricingSnapshot = """{"profile":{"name":"private"},"costs":{"secret":123}}""" };
+        db.BillableWorks.Add(work);
+        await db.SaveChangesAsync();
+        var row = Assert.Single(await new BillingWorkService(db, TimeProvider.System).ListAsync(default));
+        Assert.Equal(20, row.NetTotal);
+        var snapshot = JsonSerializer.Serialize(row.PricingSnapshot);
+        Assert.DoesNotContain("secret", snapshot);
+        Assert.DoesNotContain("costs", snapshot);
     }
 
     [Fact]

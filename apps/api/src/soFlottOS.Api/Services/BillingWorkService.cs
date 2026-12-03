@@ -30,6 +30,34 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                     ct))
                 continue;
             var date = DateOnly.FromDateTime(BusinessTime.ToLocal(order.DeliveredAt!.Value).DateTime);
+            string pricingSnapshot;
+            if (order.PricingCalculationId is { } calculationId)
+            {
+                var calculation = await db.PricingCalculations.AsNoTracking().SingleOrDefaultAsync(
+                    x => x.Id == calculationId && x.OrderId == order.Id, ct)
+                    ?? throw new ConflictException($"The booked pricing snapshot for order {order.Id} is unavailable.");
+                PricingResult? result;
+                try
+                {
+                    result = JsonSerializer.Deserialize<PricingResult>(calculation.BreakdownJson, ExpressContractPricingService.JsonOptions);
+                }
+                catch (JsonException)
+                {
+                    result = null;
+                }
+                if (calculation.FinalNetSellingPrice != order.NetPrice ||
+                    !string.Equals(calculation.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
+                    throw new ConflictException($"The booked pricing snapshot for order {order.Id} does not match the order.");
+                if (result?.PriceLines is not null && result.FinalNetSellingPrice != order.NetPrice)
+                    throw new ConflictException($"The booked pricing breakdown for order {order.Id} does not match the order.");
+                var lines = result?.PriceLines is null
+                    ? new[] { new BillingSellingLine($"Delivery {order.Id}", 1, PricingUnit.Delivery, order.NetPrice, order.NetPrice) }
+                    : BillingSellingPrices.FromCalculation(result, null, new PricingQuantities());
+                pricingSnapshot = BillingSellingPrices.Snapshot("order", lines, orderId: order.Id);
+            }
+            else
+                pricingSnapshot = JsonSerializer.Serialize(new
+                    { source = "order", orderId = order.Id, order.NetPrice, order.VatRate, order.TaxTreatment });
             var work = new BillableWork
             {
                 ClientId = order.ClientId, Client = order.Client, Kind = BillableWorkKind.Delivery,
@@ -39,8 +67,7 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                 Unit = PricingUnit.Delivery,
                 UnitPrice = order.NetPrice, VatRate = order.VatRate, TaxTreatment = order.TaxTreatment,
                 Evidence = $"Proof of delivery for order {order.Id}; recipient {order.ProofOfDelivery!.RecipientName}",
-                PricingSnapshot = JsonSerializer.Serialize(new
-                    { source = "order", orderId = order.Id, order.NetPrice, order.VatRate, order.TaxTreatment })
+                PricingSnapshot = pricingSnapshot
             };
             db.BillableWorks.Add(work);
             try
@@ -90,33 +117,20 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         {
             if (r.UnitPrice != null || (r.ExpressContractId is null) == (r.DigitalContractId is null))
                 throw new ValidationException("Contract work requires exactly one contract and uses its frozen price.");
-            snapshot = await ContractSnapshotAsync(r, ct);
-            var profile = JsonSerializer
-                              .Deserialize<ContractPricingSnapshot>(snapshot, ExpressContractPricingService.JsonOptions)
-                              ?.Profile
-                          ?? throw new ConflictException("The agreed pricing snapshot is unavailable.");
+            var (snapshotJson, rateId) = await ContractSnapshotAsync(r, ct);
+            var frozen = JsonSerializer.Deserialize<ContractPricingSnapshot>(snapshotJson, ExpressContractPricingService.JsonOptions)
+                         ?? throw new ConflictException("The agreed pricing snapshot is unavailable.");
+            var profile = frozen.ToProfile();
             if (!string.Equals(profile.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
                 throw new ValidationException("Only EUR is supported.");
-            if (profile.Strategy == PricingStrategyType.FixedPrice &&
-                r.Unit is PricingUnit.Fixed or PricingUnit.Project &&
-                r.Quantity == 1 && profile.FixedPrice is >= 0 and <= 1000000 &&
-                profile.Rates.Count == 0 &&
-                (profile.MinimumPrice is null || profile.MinimumPrice <= profile.FixedPrice))
-            {
-                price = profile.FixedPrice.Value;
-            }
-            else if (profile.Strategy == PricingStrategyType.RateCard && !(profile.MinimumPrice > 0))
-            {
-                var rates = profile.Rates.Where(x => x.Unit == r.Unit).ToList();
-                if (profile.Rates.Count != 1 || rates.Count != 1 || rates[0].IncludedQuantity != 0 ||
-                    rates[0].Rate < 0 || rates[0].Rate > 1000000)
-                    throw new ValidationException(
-                        "The agreed snapshot must contain exactly one rate for this unit without an included allowance.");
-                price = rates[0].Rate;
-            }
-            else
-                throw new ValidationException(
-                    "Use a simple rate card or one fixed-price project item from the agreement.");
+            var quantities = r.ActualQuantities is null ? BillingSellingPrices.Quantities(r.Unit, r.Quantity) :
+                BillingSellingPrices.WithPrimary(r.ActualQuantities, r.Unit, r.Quantity);
+            BillingSellingPrices.ValidateQuantities(quantities);
+            var result = PricingCalculator.Calculate(new PricingRequest(r.ServiceType, r.ClientId, quantities),
+                profile, r.TaxTreatment.Value, .19m, r.ServiceFrom);
+            var lines = BillingSellingPrices.FromCalculation(result, profile, quantities);
+            price = lines.FirstOrDefault(x => x.Unit == r.Unit)?.UnitPrice ?? lines[0].UnitPrice;
+            snapshot = BillingSellingPrices.Snapshot("contract", lines, quantities, contractRateId: rateId);
         }
 
         var work = new BillableWork
@@ -145,7 +159,7 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         return Response(work);
     }
 
-    private async Task<string> ContractSnapshotAsync(CreateBillableWorkRequest r, CancellationToken ct)
+    private async Task<(string Snapshot, int RateId)> ContractSnapshotAsync(CreateBillableWorkRequest r, CancellationToken ct)
     {
         if (r.ExpressContractId is { } expressId)
         {
@@ -163,7 +177,7 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                 (x.EffectiveTo == null || x.EffectiveTo >= r.ServiceTo)).ToList();
             if (rates.Count != 1 || rates[0].CalculationSnapshotJson is null)
                 throw new ValidationException("One approved frozen contract price must cover the entire period.");
-            return rates[0].CalculationSnapshotJson!;
+            return (rates[0].CalculationSnapshotJson!, rates[0].Id);
         }
 
         if (r.Kind is not (BillableWorkKind.Timesheet or BillableWorkKind.Milestone or BillableWorkKind.Recurring))
@@ -171,16 +185,17 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         var digital = await db.DigitalContracts.AsNoTracking().Include(x => x.Rates)
                           .SingleOrDefaultAsync(x => x.Id == r.DigitalContractId, ct)
                       ?? throw new NotFoundException("Contract not found.");
-        if ((digital.ClientId != r.ClientId && digital.IntermediaryId != r.ClientId) ||
+        if (digital.ClientId != r.ClientId ||
             digital.ServiceType != r.ServiceType || digital.Status != "Active" ||
             digital.StartDate > r.ServiceFrom || (digital.EndDate != null && digital.EndDate < r.ServiceTo) ||
             !string.Equals(digital.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
             throw new ValidationException("The active EUR contract must match the payer, service and work period.");
         var digitalRates = digital.Rates.Where(x =>
+            x.ApprovedAt != default && x.ApprovedByUserId > 0 &&
             x.EffectiveFrom <= r.ServiceFrom && (x.EffectiveTo == null || x.EffectiveTo >= r.ServiceTo)).ToList();
         if (digitalRates.Count != 1)
             throw new ValidationException("One approved frozen contract price must cover the entire period.");
-        return digitalRates[0].SnapshotJson;
+        return (digitalRates[0].SnapshotJson, digitalRates[0].Id);
     }
 
     internal static void ValidateTax(Client client, TaxTreatment treatment, string? evidence)
@@ -237,7 +252,7 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         if (string.IsNullOrWhiteSpace(r.Reference) || string.IsNullOrWhiteSpace(r.Evidence) ||
             r.Amount <= 0 || r.ReceivedAt == default || decimal.Round(r.Amount, 2) != r.Amount)
             throw new ValidationException("A settlement reference, amount, date and evidence are required.");
-        var net = decimal.Round(work.Quantity * work.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        var net = BillingSellingPrices.Read(work).Sum(x => x.NetTotal);
         var expected = net + decimal.Round(net * work.VatRate, 2, MidpointRounding.AwayFromZero);
         if (r.Amount != expected)
             throw new ConflictException(
@@ -271,9 +286,18 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
     internal static BillingWorkResponse Response(BillableWork w) => new(w.Id, w.ClientId, w.Client.CompanyName,
         w.ServiceType,
         w.Kind, w.Reference, w.Description, w.ServiceFrom, w.ServiceTo, w.Quantity, w.Unit, w.UnitPrice,
-        decimal.Round(w.Quantity * w.UnitPrice, 2, MidpointRounding.AwayFromZero), w.VatRate, w.TaxTreatment,
-        w.TaxEvidence, JsonSerializer.Deserialize<JsonElement>(w.PricingSnapshot), w.ExpressContractId,
+        BillingSellingPrices.Read(w).Sum(x => x.NetTotal), w.VatRate, w.TaxTreatment,
+        w.TaxEvidence, PublicSnapshot(w), w.ExpressContractId,
         w.DigitalContractId,
         w.Evidence, w.ManualReason, w.SelfBilling, w.Status, w.InvoiceId, w.HoldReason, w.ApprovedByUserId,
         w.ApprovedAt, w.ApprovalEvidence);
+
+    private static object PublicSnapshot(BillableWork work)
+    {
+        using var snapshot = JsonDocument.Parse(work.PricingSnapshot);
+        if (snapshot.RootElement.TryGetProperty("profile", out _) ||
+            snapshot.RootElement.TryGetProperty("costs", out _))
+            return JsonSerializer.Deserialize<JsonElement>(BillingSellingPrices.Snapshot("legacyContract", BillingSellingPrices.Read(work)));
+        return snapshot.RootElement.Clone();
+    }
 }

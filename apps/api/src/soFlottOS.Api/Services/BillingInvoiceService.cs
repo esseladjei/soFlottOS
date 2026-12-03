@@ -105,13 +105,7 @@ public sealed class BillingInvoiceService(
                 };
                 foreach (var w in works)
                 {
-                    invoice.Lines.Add(new BillingLine
-                    {
-                        WorkId = w.Id, Description = w.Description, Quantity = w.Quantity,
-                        Unit = w.Unit, UnitPrice = w.UnitPrice, NetTotal = Money(w.Quantity * w.UnitPrice),
-                        VatRate = w.VatRate, TaxTreatment = w.TaxTreatment, ServiceFrom = w.ServiceFrom,
-                        ServiceTo = w.ServiceTo
-                    });
+                    AddWorkLines(invoice, w);
                     w.Invoice = invoice;
                     w.Status = BillableWorkStatus.Allocated;
                 }
@@ -159,13 +153,7 @@ public sealed class BillingInvoiceService(
                     };
                     foreach (var work in chunk)
                     {
-                        invoice.Lines.Add(new BillingLine
-                        {
-                            WorkId = work.Id, Description = work.Description,
-                            Quantity = work.Quantity, Unit = work.Unit, UnitPrice = work.UnitPrice,
-                            NetTotal = Money(work.Quantity * work.UnitPrice), VatRate = work.VatRate,
-                            TaxTreatment = work.TaxTreatment, ServiceFrom = work.ServiceFrom, ServiceTo = work.ServiceTo
-                        });
+                        AddWorkLines(invoice, work);
                         work.Invoice = invoice;
                         work.Status = BillableWorkStatus.Allocated;
                     }
@@ -253,7 +241,7 @@ public sealed class BillingInvoiceService(
                 var buyer = invoice.BuyerSnapshotJson is null
                     ? Buyer(invoice.Client)
                     : JsonSerializer.Deserialize<BillingBuyer>(invoice.BuyerSnapshotJson, Json)!;
-                var workIds = invoice.Lines.Where(x => x.WorkId != null).Select(x => x.WorkId!.Value).ToArray();
+                var workIds = invoice.Lines.Where(x => x.WorkId != null).Select(x => x.WorkId!.Value).Distinct().ToArray();
                 var works = await db.BillableWorks.Where(x => workIds.Contains(x.Id)).ToListAsync(ct);
                 if (invoice.CorrectionOfId is null && (works.Count != workIds.Length ||
                                                        works.Any(x =>
@@ -458,6 +446,17 @@ public sealed class BillingInvoiceService(
             invoice.IsSharedBilling && invoice.Status == InvoiceStatus.Draft && invoice.IssuerSnapshotJson is null
                 ? (await SettingsAsync(ct)).Issuer
                 : null);
+
+    private static void AddWorkLines(Invoice invoice, BillableWork work)
+    {
+        foreach (var line in BillingSellingPrices.Read(work))
+            invoice.Lines.Add(new BillingLine
+            {
+                WorkId = work.Id, Description = line.Description, Quantity = line.Quantity, Unit = line.Unit,
+                UnitPrice = line.UnitPrice, NetTotal = line.NetTotal, VatRate = work.VatRate,
+                TaxTreatment = work.TaxTreatment, ServiceFrom = work.ServiceFrom, ServiceTo = work.ServiceTo
+            });
+    }
 
     private static BillingInvoiceResponse Response(Invoice i, BillingIssuer? provisionalIssuer = null)
     {

@@ -115,11 +115,12 @@ excluding orders already invoiced. Admins record other completed work with
 work. Drafts reserve work; voiding a draft releases it. Self-billed work instead
 requires a matching incoming settlement and cannot enter an outgoing draft.
 
-Contract work uses an approved, effective-dated EUR snapshot. The current
-implementation accepts a single matching rate-card unit without included
-quantities or minimum charges, or one fixed-price project item; other commercial structures must be reviewed
-and configured before billing. A digital payer must be the contract client or
-its explicitly selected intermediary, never an implicit end client. Work dates
+Contract work uses an approved, effective-dated EUR snapshot. Optional actual
+quantities feed the frozen pricing calculation, including multiple rate-card
+components, allowances and minimum charges. Selling components are itemized;
+internal cost details are not included. Other commercial structures must be reviewed
+and configured before billing. A digital payer must be the contract client;
+intermediaries and end clients are not automatically substituted. Work dates
 cannot be in the future. Advance invoices, final settlement invoices and automatic
 recurring generation are not supported. `POST /api/billing/prepare-drafts` is an
 explicit, bounded operation grouping approved outgoing work through a chosen
