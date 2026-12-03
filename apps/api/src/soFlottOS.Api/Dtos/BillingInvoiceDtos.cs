@@ -11,6 +11,8 @@ public sealed record UpdateBillingSettingsRequest(int Version, BillingIssuer Iss
 public sealed record BillingBuyer(string CompanyName, string Street, string City, string PostalCode,
     string CountryCode, string? TaxIdNumber, string Email);
 public sealed record CreateBillingInvoiceRequest(int[] WorkIds, int PaymentTermsDays, string? BuyerReference);
+public sealed record PrepareBillingDraftsRequest(DateOnly Through, int PaymentTermsDays, string? BuyerReference = null);
+public sealed record UpdateBuyerReferenceRequest(string BuyerReference);
 public sealed record BillingPaymentRequest(decimal Amount, string Reference, DateTimeOffset PaidAt);
 public sealed record BillingCreditRequest(string Reason);
 public sealed record BillingLineResponse(int Id, string Description, decimal Quantity, PricingUnit Unit,
@@ -22,4 +24,4 @@ public sealed record BillingInvoiceResponse(int Id, string? InvoiceNumber, int C
     decimal NetTotal, decimal VatTotal, decimal GrossTotal, decimal PaidTotal, decimal Balance,
     IReadOnlyList<BillingLineResponse> Lines, IReadOnlyList<BillingPaymentResponse> Payments,
     BillingIssuer? Issuer, BillingBuyer? Buyer, string? BuyerReference, int PaymentTermsDays,
-    int? CorrectionOfId, string? CorrectionReason, bool IsSharedBilling);
+    int? CorrectionOfId, string? CorrectionReason, bool IsSharedBilling, bool PartyDetailsProvisional);

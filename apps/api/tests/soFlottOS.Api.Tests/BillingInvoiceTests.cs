@@ -1,5 +1,6 @@
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data;
+using Microsoft.EntityFrameworkCore;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
@@ -52,9 +53,13 @@ public sealed class BillingInvoiceTests
         await db.SaveChangesAsync();
         var service = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new Documents());
         var draft = await service.DraftAsync(new([work.Id], 14, "PO"), default);
+        Assert.True(draft.PartyDetailsProvisional);
+        Assert.Equal("Buyer", draft.Buyer!.CompanyName);
+        Assert.NotNull(draft.Issuer);
         var issued = await service.IssueAsync(draft.Id, default);
         Assert.NotNull(issued.InvoiceNumber);
         Assert.Equal(InvoiceStatus.Sent, issued.Status);
+        Assert.False(issued.PartyDetailsProvisional);
         client.CompanyName = "Changed";
         await db.SaveChangesAsync();
         Assert.Equal("Buyer", (await service.GetAsync(draft.Id, default)).Buyer!.CompanyName);
@@ -67,6 +72,7 @@ public sealed class BillingInvoiceTests
         Assert.Equal(-23.8m, credit.GrossTotal);
         Assert.Equal(draft.Id, credit.CorrectionOfId);
         Assert.Equal("Buyer", (await service.IssueAsync(credit.Id, default)).Buyer!.CompanyName);
+        Assert.Equal(-23.8m, (await service.GetAsync(draft.Id, default)).Balance);
     }
 
     [Fact]
@@ -88,5 +94,80 @@ public sealed class BillingInvoiceTests
         Assert.Equal(InvoiceStatus.Draft, stored.Status);
         Assert.Null(stored.InvoiceNumber);
         Assert.Empty(db.BillingNumberCounters);
+    }
+
+    [Fact]
+    public async Task ClientReadsOnlyOwnIssuedInvoices()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var buyer = new Client { CompanyName = "Buyer", User = new User { Email = "buyer@example.com", FullName = "Buyer", PasswordHash = "hash", Role = UserRole.Client },
+            Street = "Main 1", PostalCode = "12345", City = "Berlin", Country = "DE" };
+        var work = new BillableWork { Client = buyer, Kind = BillableWorkKind.Manual, Reference = "access", Description = "work",
+            ServiceFrom = new(2026, 1, 1), ServiceTo = new(2026, 1, 1), Quantity = 1, UnitPrice = 10,
+            Unit = PricingUnit.Hour, VatRate = .19m, TaxTreatment = TaxTreatment.StandardGermanVat,
+            Status = BillableWorkStatus.Approved, PricingSnapshot = "{}" };
+        db.BillableWorks.Add(work);
+        await db.SaveChangesAsync();
+        var service = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new Documents());
+        var owner = new CurrentUser(buyer.User!.Id, UserRole.Client, buyer.User.Email);
+        var stranger = new CurrentUser(buyer.User.Id + 100, UserRole.Client, "");
+        var draft = await service.DraftAsync(new([work.Id], 14, "PO"), default);
+        Assert.Empty(await service.ListMineAsync(owner, default));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GetAuthorizedAsync(draft.Id, owner, default));
+        await service.IssueAsync(draft.Id, default);
+        Assert.Single(await service.ListMineAsync(owner, default));
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GetAuthorizedAsync(draft.Id, stranger, default));
+    }
+
+    [Fact]
+    public async Task BatchGroupsEligibleWorkAndIsIdempotent()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var first = new Client { CompanyName = "First" };
+        var second = new Client { CompanyName = "Second" };
+        BillableWork Work(Client client, string reference, TaxTreatment tax, BillableWorkStatus status, bool selfBilling = false) =>
+            new() { Client = client, Reference = reference, Kind = BillableWorkKind.Manual, Description = "work",
+                ServiceFrom = new(2026, 1, 1), ServiceTo = new(2026, 1, 1), Quantity = 1, UnitPrice = 10,
+                Unit = PricingUnit.Hour, VatRate = tax == TaxTreatment.StandardGermanVat ? .19m : 0,
+                TaxTreatment = tax, Status = status, SelfBilling = selfBilling, PricingSnapshot = "{}" };
+        db.BillableWorks.AddRange(Work(first, "one", TaxTreatment.StandardGermanVat, BillableWorkStatus.Approved),
+            Work(first, "two", TaxTreatment.StandardGermanVat, BillableWorkStatus.Approved),
+            Work(first, "three", TaxTreatment.ReverseChargeEu, BillableWorkStatus.Approved),
+            Work(second, "four", TaxTreatment.StandardGermanVat, BillableWorkStatus.Approved),
+            Work(first, "held", TaxTreatment.StandardGermanVat, BillableWorkStatus.Held),
+            Work(first, "self", TaxTreatment.StandardGermanVat, BillableWorkStatus.Approved, true));
+        await db.SaveChangesAsync();
+        var service = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new Documents());
+        var result = await service.PrepareDraftsAsync(new(new(2026, 1, 31), 14), default);
+        Assert.Equal(3, result.Count);
+        Assert.Equal(4, result.Sum(x => x.Lines.Count));
+        Assert.All(result, x => Assert.Null(x.BuyerReference));
+        Assert.Empty(await service.PrepareDraftsAsync(new(new(2026, 1, 31), 14), default));
+        await Assert.ThrowsAsync<ValidationException>(() => service.IssueAsync(result[0].Id, default));
+        var updated = await service.UpdateBuyerReferenceAsync(result[0].Id, new("PO-123"), default);
+        Assert.Equal("PO-123", updated.BuyerReference);
+    }
+
+    [Fact]
+    public async Task StaleReservationRollsBackEntireDraft()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var work = new BillableWork { Client = new Client { CompanyName = "Buyer" },
+            Kind = BillableWorkKind.Manual, Reference = "reservation-race", Description = "work",
+            ServiceFrom = new(2026, 1, 1), ServiceTo = new(2026, 1, 1), Quantity = 1, UnitPrice = 10,
+            Unit = PricingUnit.Hour, VatRate = .19m, TaxTreatment = TaxTreatment.StandardGermanVat,
+            Status = BillableWorkStatus.Approved, PricingSnapshot = "{}" };
+        db.BillableWorks.Add(work);
+        await db.SaveChangesAsync();
+        using var stale = database.NewContext();
+        await stale.BillableWorks.Include(x => x.Client).SingleAsync();
+        var first = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(), TimeProvider.System, new Documents());
+        var second = new BillingInvoiceService(stale, new BusinessTransaction(stale), EmailSamples.Seller(), TimeProvider.System, new Documents());
+        await first.DraftAsync(new([work.Id], 14, "PO"), default);
+        await Assert.ThrowsAsync<ConflictException>(() => second.DraftAsync(new([work.Id], 14, "PO"), default));
+        Assert.Equal(1, await db.Invoices.CountAsync());
     }
 }
