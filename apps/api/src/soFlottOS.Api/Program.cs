@@ -103,6 +103,8 @@ builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<PasswordResetEmailOutbox>();
 builder.Services.AddScoped<AccountSessionValidator>();
 builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<ExpressContractService>();
+builder.Services.AddScoped<ExpressContractPricingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<BookingAvailabilityService>();
 builder.Services.AddScoped<IConsentService, ConsentService>();

@@ -4,21 +4,26 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-  id: "operations" | "people" | "billing" | "pricing" | "help";
+  id: "operations" | "express" | "digital" | "people" | "billing" | "pricing" | "help" | "routes" | "subcontracting" | "deliveries";
   label: string;
   items: NavItem[];
   paths?: string[];
+  groups?: NavGroup[];
+  emptyMessage?: string;
 }
 
 export function matchesPath(pathname: string, href: string): boolean {
   return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 }
 
-export function activeGroup(nav: NavGroup[], pathname: string): string | undefined {
-  return nav.find((group) =>
-    group.items.some((item) => matchesPath(pathname, item.href)) ||
-    group.paths?.some((path) => matchesPath(pathname, path)),
-  )?.id;
+export function activeGroups(nav: NavGroup[], pathname: string): string[] {
+  for (const group of nav) {
+    const children = activeGroups(group.groups ?? [], pathname);
+    if (children.length > 0) return [group.id, ...children];
+    if (group.items.some((item) => matchesPath(pathname, item.href)) ||
+        group.paths?.some((path) => matchesPath(pathname, path))) return [group.id];
+  }
+  return [];
 }
 
 /** The most specific link of a group that matches the current path (so "/pricing" is not active on "/pricing/costs"). */

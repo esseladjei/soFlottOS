@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeGroup, activeItem, matchesPath } from "./navigation.ts";
+import { activeGroups, activeItem, matchesPath } from "./navigation.ts";
 
 const nav = [
-  { id: "operations", label: "Operations", paths: ["/orders"], items: [
+  { id: "operations", label: "Operations", items: [
     { href: "/", label: "Dashboard" },
-    { href: "/orders/new", label: "New order" },
-    { href: "/availability", label: "Availability" },
+  ], groups: [
+    { id: "express", label: "soFlott Express", items: [], groups: [
+      { id: "deliveries", label: "B2B deliveries", paths: ["/orders"], items: [
+        { href: "/orders/new", label: "New order" },
+        { href: "/availability", label: "Availability" },
+      ] },
+      { id: "routes", label: "Contracted routes", items: [{ href: "/express/contracted-routes", label: "Contracts & rates" }] },
+      { id: "subcontracting", label: "Subcontracting", items: [{ href: "/express/subcontracting", label: "Contracts & rates" }] },
+    ] },
+    { id: "digital", label: "soFlott Digital", items: [], emptyMessage: "No Digital operations are available yet." },
   ] },
   { id: "people", label: "People", items: [
     { href: "/clients", label: "Clients" },
@@ -21,17 +29,22 @@ const nav = [
   { id: "help", label: "Help", items: [{ href: "/help", label: "Costing & pricing guide" }] },
 ];
 
-test("groups follow feature routes and their detail pages", () => {
+test("active paths include every ancestor group", () => {
   for (const [pathname, expected] of [
-    ["/", "operations"], ["/orders/new", "operations"], ["/orders/42", "operations"],
-    ["/availability", "operations"], ["/clients", "people"], ["/clients/42", "people"],
-    ["/drivers", "people"], ["/invoices/42", "billing"],
-    ["/pricing", "pricing"], ["/pricing/costs", "pricing"], ["/pricing/simulator", "pricing"],
-    ["/help", "help"], ["/help/pricing", "help"],
+    ["/", ["operations"]], ["/orders/new", ["operations", "express", "deliveries"]],
+    ["/orders/42", ["operations", "express", "deliveries"]],
+    ["/availability", ["operations", "express", "deliveries"]],
+    ["/clients", ["people"]], ["/clients/42", ["people"]],
+    ["/drivers", ["people"]], ["/invoices/42", ["billing"]],
+    ["/pricing", ["pricing"]], ["/pricing/costs", ["pricing"]], ["/pricing/simulator", ["pricing"]],
+    ["/help", ["help"]], ["/help/pricing", ["help"]],
+    ["/express/contracted-routes", ["operations", "express", "routes"]],
+    ["/express/contracted-routes/42", ["operations", "express", "routes"]],
+    ["/express/subcontracting", ["operations", "express", "subcontracting"]],
   ]) {
-    assert.equal(activeGroup(nav, pathname), expected, pathname);
+    assert.deepEqual(activeGroups(nav, pathname), expected, pathname);
   }
-  assert.equal(activeGroup(nav, "/unknown"), undefined);
+  assert.deepEqual(activeGroups(nav, "/unknown"), []);
 });
 
 test("current links respect path boundaries and do not mark the dashboard on other pages", () => {

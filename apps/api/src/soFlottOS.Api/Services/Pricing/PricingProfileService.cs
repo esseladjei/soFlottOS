@@ -52,7 +52,8 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
         await ValidateAsync(request, ct);
         var entity = await db.PricingProfiles.Include(p => p.Rates).FirstOrDefaultAsync(p => p.Id == id, ct)
                      ?? throw new NotFoundException($"Pricing profile {id} was not found.");
-        var wasUsed = await db.PricingCalculations.AnyAsync(c => c.PricingProfileId == id && !c.IsSimulation, ct);
+        var wasUsed = await db.PricingCalculations.AnyAsync(c => c.PricingProfileId == id && !c.IsSimulation, ct)
+                      || await db.ExpressContractRates.AnyAsync(r => r.PricingProfileId == id, ct);
         Apply(entity, request);
         if (wasUsed)
         {
@@ -81,11 +82,17 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
         }
 
         var unit = serviceType.BusinessUnit();
-        return candidates.FirstOrDefault(p => p.ServiceType == serviceType && p.ClientId != null && p.ClientId == clientId)
-               ?? candidates.Where(p => p.ServiceType == null && p.ClientId != null && p.ClientId == clientId && p.BusinessUnit == unit).OrderBy(p => p.Id).FirstOrDefault()
-               ?? candidates.Where(p => p.ServiceType == serviceType && p.ClientId == null).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault()
-               ?? candidates.Where(p => p.ServiceType == null && p.ClientId == null && p.BusinessUnit == unit).OrderByDescending(p => p.IsDefault).ThenBy(p => p.Id).FirstOrDefault();
+        return MostRecent(candidates.Where(p => p.ServiceType == serviceType && p.ClientId != null && p.ClientId == clientId))
+               ?? MostRecent(candidates.Where(p => p.ServiceType == null && p.ClientId != null && p.ClientId == clientId && p.BusinessUnit == unit))
+               ?? MostRecent(candidates.Where(p => p.ServiceType == serviceType && p.ClientId == null), preferDefault: true)
+               ?? MostRecent(candidates.Where(p => p.ServiceType == null && p.ClientId == null && p.BusinessUnit == unit), preferDefault: true);
     }
+
+    private static PricingProfile? MostRecent(IEnumerable<PricingProfile> profiles, bool preferDefault = false) =>
+        profiles.OrderByDescending(p => preferDefault && p.IsDefault)
+            .ThenByDescending(p => p.EffectiveFrom)
+            .ThenBy(p => p.Id)
+            .FirstOrDefault();
 
     private IQueryable<PricingProfile> Query() => db.PricingProfiles
         .Include(p => p.Rates)
@@ -215,7 +222,7 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
         return $"Pricing profile '{p.Name}' {verb}: {scope}, {strategy}{(p.IsDefault ? ", default" : string.Empty)}.";
     }
 
-    private static PricingProfileResponse ToResponse(PricingProfile p) => new(
+    internal static PricingProfileResponse ToResponse(PricingProfile p) => new(
         p.Id, p.Name, p.Description, p.BusinessUnit, p.ServiceType, p.ServiceType?.InvoiceCode(), p.ClientId, p.Client?.CompanyName,
         p.CostProfileId, p.CostProfile?.Name, p.Strategy, p.MarkupPercent, p.TargetMarginPercent, p.FixedPrice, p.MinimumPrice, p.MinimumMarginPercent,
         p.Currency, p.IsDefault, p.EffectiveFrom, p.EffectiveTo, p.Version, p.IsActive,

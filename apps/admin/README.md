@@ -19,6 +19,20 @@ npm run dev                  # http://localhost:3001
 
 From the repo root: `npm run dev:admin`, `npm run check:admin`.
 
+The Operations menu groups the three Express workflows under soFlott Express.
+soFlott Digital has a separate submenu; its operational features are not yet
+available. Shared customer, finance and pricing tools remain in their existing
+menus.
+
+Contract pricing offers **Use pricing profile** or **Custom agreed prices**.
+Custom amounts/rates are stored only on that contract and can optionally use an
+Express cost profile for profitability estimates. Saving needs no scenario review.
+Both methods freeze the agreed configuration, including costs, so editing a
+reusable profile does not change saved contract prices. Use the saved-price
+calculator with a service date to check the applicable period. Older periods
+without a complete snapshot remain readable but cannot be calculated. Contract
+job generation, reconciliation and invoicing are not connected yet.
+
 ## Routes
 
 | Path | Purpose |
@@ -30,6 +44,7 @@ From the repo root: `npm run dev:admin`, `npm run check:admin`.
 | `/orders/new?clientId=…`, `/orders/[id]` | book on behalf of a client, order detail |
 | `/invoices`, `/invoices/[id]` | invoice status and documents |
 | `/availability` | booking availability settings |
+| `/express/contracted-routes`, `/express/subcontracting` | contract and pricing registers |
 
 ## Access control
 

@@ -161,6 +161,76 @@ profile per service type on first run. Invoice numbers embed the service code
 (`SOFLOTT-DLV-2026-0007`) and VAT follows the client's billing country: Germany 19 %, EU reverse
 charge, UK/UAE non-taxable. See `docs/API-CONTRACT.md` for details.
 
+For overlapping effective-dated customer profiles at the same scope, automatic
+selection uses the latest effective start date; an undated profile is less
+specific. General profiles still prefer the configured default. Stored
+calculation snapshots retain the price and breakdown used at booking. Profiles
+are not contract records, and editing a profile does not create an immutable
+rate-card history; use separate profiles for scheduled customer price changes.
+
+### Express contract register
+
+The admin console has separate B2B delivery, contracted-route and subcontracting
+menus. B2B deliveries use the existing customer or admin booking flow and do not
+require a contract. The contract register is for contracted routes and
+subcontracting. Each contract references an existing client (business partner), stores its
+terms and physical filing location, and supports append-only amendments. Assign
+an active pricing profile for the same service and partner, or enter custom
+agreed rates directly on the contract. Custom prices use the existing rate-card
+calculator without creating a reusable pricing profile. A single fixed line is
+a fixed amount per calculation; route/day/month lines multiply the agreed rate
+by the relevant quantity. Multiple lines are additive. Custom prices have no
+inherited minimum charge or cost-based markup. An optional Express cost profile
+shows estimated profitability without changing those prices.
+
+The profitability check is optional and never blocks saving. No review token or
+approval reason is required. Existing review history remains readable.
+On assignment, the price/formula, rate lines, cost items, vehicle, labour and risk
+configuration are frozen. Later reusable profile or cost edits, including
+deactivation, cannot change the saved agreement. An admin can calculate against
+the saved configuration using a service date and billable quantities; the
+effective-dated period is selected without consulting live profiles. These are
+estimates, not actual revenue or invoices. VAT uses the partner's current tax
+information and the configured VAT rate; the frozen agreement defines net prices.
+
+Periods may not overlap; an open period can be closed today or in the future
+before adding another. Agreed prices cannot be overwritten in place. Changes are
+recorded in the pricing change log. Older periods without a complete calculation
+snapshot remain readable but cannot be calculated: the system never backfills
+historical costs from today's profile. Add a new period to enable calculations.
+Charging-condition notes are documentation, not executable rules; attempt fees,
+waiting-time rounding and automatic billable-event detection are not implemented.
+Contract pricing is not yet wired to jobs or invoices. Routes, schedules,
+manifests and reconciliation remain unimplemented.
+
+Apply the migrations through `FreezeContractPricing` (`npm run migrate:api`)
+before using this version. Downgrading is blocked while custom price periods
+exist, since older schemas require a reusable pricing profile.
+Any B2B contract records created by the earlier implementation are retained and
+can be read through the API, but new B2B contracts and additions to existing ones
+are rejected.
+
+#### Specification coverage
+
+The Express implementation is a commercial foundation, not the complete
+`FeatureSpecs/soFlottExpress-Workflow.txt` workflow. Later follow-ups simplify
+pricing and keep direct B2B deliveries in the existing booking flow; they do not
+implement or remove the operational requirements.
+
+| Specification area | Coverage |
+| --- | --- |
+| Contract register, physical filing references, amendments and service menus | Implemented for contracted routes and subcontracting. Pricing is assigned after saving/selecting a contract, not inside the new-contract form. |
+| Profile or custom agreed prices, optional profitability check, effective dates | Implemented. All lines are additive; custom prices do not inherit reusable minimums. |
+| Protection against reusable profile edits | Implemented for new periods: price/formula and complete cost inputs are snapshotted. Older incomplete snapshots are never reconstructed from live profiles. |
+| Business partner management | Existing CRM records are reused without requiring portal registration. Dedicated partner references, categories, status and separate billing addresses are not implemented. |
+| Advanced charging conditions | Notes only. Delivery-attempt events, waiting-time blocks/rounding, weekly units and automatic fuel/weekend/holiday rules are not implemented. |
+| Routes and schedules (phase 2) | Not implemented: contract routes/stops, recurrence, exceptions and duplicate-safe job generation. |
+| Shipments and manifests (phase 3) | Not implemented: contract shipment records, import, validation, release, discrepancy and completion workflows. |
+| Driver/vehicle operations (phase 4) | Existing B2B driver assignment and POD remain. Contract assignments, fleet records, configurable evidence, failed-delivery/incident workflows and related history are not implemented. Costing vehicle profiles are not fleet records. |
+| Reconciliation and finance (phase 5) | Not implemented for contracts: verified billable work, partner statements, adjustments, approval, grouped invoices and payment linkage. Existing order invoices are not contract billing. |
+| Reporting (phase 6) | Contract operational dashboards, partner profitability reporting, expiry reminders and outstanding-reconciliation reports are not implemented. |
+| Permissions and documents | Contracts are admin-only and commercial changes are audited. The specification's expanded operational/finance roles, MFA and optional contract attachments are not implemented by this feature. |
+
 In the admin's **Pricing profiles** page, **Customer pays** shows the fixed net
 price (including any minimum), customer unit rates, or the cost-based pricing rule.
 The same indicator updates as the profile is edited. Save changes, then use

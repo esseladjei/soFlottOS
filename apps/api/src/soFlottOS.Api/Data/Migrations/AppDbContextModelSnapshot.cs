@@ -271,6 +271,204 @@ namespace soFlottOS.Api.Data.Migrations
                     b.ToTable("EmailMessages", (string)null);
                 });
 
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AgreementType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("BillingFrequency")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("ContractDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("NoticePeriod")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("PaymentTerms")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("PhysicalReference")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RenewalConditions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ServiceType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("StorageLocation")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("Reference")
+                        .IsUnique();
+
+                    b.ToTable("ExpressContracts");
+                });
+
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContractAmendment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateOnly>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExpressContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhysicalReference")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly?>("SignedDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpressContractId", "Reference")
+                        .IsUnique();
+
+                    b.ToTable("ExpressContractAmendments");
+                });
+
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContractRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ApprovalReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CalculationSnapshotJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("EffectiveTo")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExpressContractId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PricingProfileId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PricingProfileVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PricingSource")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfileSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReviewInputJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReviewResultJson")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpressContractId");
+
+                    b.HasIndex("PricingProfileId");
+
+                    b.ToTable("ExpressContractRates");
+                });
+
             modelBuilder.Entity("soFlottOS.Api.Domain.Entities.Invoice", b =>
                 {
                     b.Property<int>("Id")
@@ -1437,6 +1635,44 @@ namespace soFlottOS.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContract", b =>
+                {
+                    b.HasOne("soFlottOS.Api.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContractAmendment", b =>
+                {
+                    b.HasOne("soFlottOS.Api.Domain.Entities.ExpressContract", "Contract")
+                        .WithMany("Amendments")
+                        .HasForeignKey("ExpressContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
+                });
+
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContractRate", b =>
+                {
+                    b.HasOne("soFlottOS.Api.Domain.Entities.ExpressContract", "Contract")
+                        .WithMany("Rates")
+                        .HasForeignKey("ExpressContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("soFlottOS.Api.Domain.Entities.Pricing.PricingProfile", null)
+                        .WithMany()
+                        .HasForeignKey("PricingProfileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Contract");
+                });
+
             modelBuilder.Entity("soFlottOS.Api.Domain.Entities.Invoice", b =>
                 {
                     b.HasOne("soFlottOS.Api.Domain.Entities.Client", "Client")
@@ -1575,6 +1811,13 @@ namespace soFlottOS.Api.Data.Migrations
                     b.Navigation("Invoices");
 
                     b.Navigation("Orders");
+                });
+
+            modelBuilder.Entity("soFlottOS.Api.Domain.Entities.ExpressContract", b =>
+                {
+                    b.Navigation("Amendments");
+
+                    b.Navigation("Rates");
                 });
 
             modelBuilder.Entity("soFlottOS.Api.Domain.Entities.Order", b =>

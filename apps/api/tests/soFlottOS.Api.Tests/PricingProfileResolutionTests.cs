@@ -64,6 +64,42 @@ public sealed class PricingProfileResolutionTests
         Assert.Equal(general.Id, (await resolver.ResolveAsync(ServiceType.OnDemandDelivery, 7, null, Today, CancellationToken.None))?.Id);
     }
 
+    [Fact]
+    public async Task Resolve_UsesLatestEffectiveCustomerProfileWithoutChangingEarlierDates()
+    {
+        using var database = new EmailTestDatabase();
+        database.Context.Clients.Add(EmailSamples.Order().Client);
+        var old = Profile("January", BusinessUnit.Express, ServiceType.OnDemandDelivery, 7);
+        old.EffectiveFrom = new DateOnly(2026, 1, 1);
+        var next = Profile("July", BusinessUnit.Express, ServiceType.OnDemandDelivery, 7);
+        next.EffectiveFrom = new DateOnly(2026, 7, 1);
+        var future = Profile("Future", BusinessUnit.Express, ServiceType.OnDemandDelivery, 7);
+        future.EffectiveFrom = new DateOnly(2027, 1, 1);
+        database.Context.PricingProfiles.AddRange(old, next, future);
+        await database.Context.SaveChangesAsync();
+        var resolver = new PricingProfileService(database.Context, new PricingAuditService(database.Context));
+
+        Assert.Equal(old.Id, (await resolver.ResolveAsync(ServiceType.OnDemandDelivery, 7, null, new DateOnly(2026, 6, 30), CancellationToken.None))?.Id);
+        Assert.Equal(next.Id, (await resolver.ResolveAsync(ServiceType.OnDemandDelivery, 7, null, new DateOnly(2026, 7, 1), CancellationToken.None))?.Id);
+        Assert.Equal(next.Id, (await resolver.ResolveAsync(ServiceType.OnDemandDelivery, 7, null, Today, CancellationToken.None))?.Id);
+        Assert.Equal(future.Id, (await resolver.ResolveAsync(ServiceType.OnDemandDelivery, 7, null, new DateOnly(2027, 1, 1), CancellationToken.None))?.Id);
+    }
+
+    [Fact]
+    public async Task Resolve_GeneralDefaultStillWinsOverMoreRecentNonDefault()
+    {
+        using var database = new EmailTestDatabase();
+        var standard = Profile("Standard", BusinessUnit.Express, ServiceType.ContractedRoute);
+        standard.IsDefault = true;
+        var alternative = Profile("Alternative", BusinessUnit.Express, ServiceType.ContractedRoute);
+        alternative.EffectiveFrom = Today;
+        database.Context.PricingProfiles.AddRange(standard, alternative);
+        await database.Context.SaveChangesAsync();
+        var resolver = new PricingProfileService(database.Context, new PricingAuditService(database.Context));
+
+        Assert.Equal(standard.Id, (await resolver.ResolveAsync(ServiceType.ContractedRoute, null, null, Today, CancellationToken.None))?.Id);
+    }
+
     private static PricingProfile Profile(string name, BusinessUnit unit, ServiceType? service, int? clientId = null) =>
         new() { Name = name, BusinessUnit = unit, ServiceType = service, ClientId = clientId };
 }
