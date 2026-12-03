@@ -168,6 +168,8 @@ export const de: AppContent = {
         dashboard: "Übersicht",
         newOrder: "Neuer Auftrag",
         bookingAvailability: "Verfügbarkeit",
+        digitalOpportunities: "Verkaufschancen",
+        digitalContracts: "Vertragsregister",
         clients: "Kunden",
         drivers: "Fahrer",
         invoices: "Rechnungen",

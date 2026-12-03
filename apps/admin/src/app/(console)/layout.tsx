@@ -50,7 +50,10 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
             },
           ],
         },
-        { id: "digital", label: shell.admin.nav.digital, items: [], emptyMessage: shell.admin.nav.digitalEmpty },
+        { id: "digital", label: shell.admin.nav.digital, items: [
+          { href: "/digital/opportunities", label: shell.admin.nav.digitalOpportunities },
+          { href: "/digital/contracts", label: shell.admin.nav.digitalContracts },
+        ] },
       ],
     },
     {

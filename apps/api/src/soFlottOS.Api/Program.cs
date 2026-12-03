@@ -103,6 +103,8 @@ builder.Services.AddScoped<PasswordResetService>();
 builder.Services.AddScoped<PasswordResetEmailOutbox>();
 builder.Services.AddScoped<AccountSessionValidator>();
 builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<DigitalOpportunityService>();
+builder.Services.AddScoped<DigitalContractService>();
 builder.Services.AddScoped<ExpressContractService>();
 builder.Services.AddScoped<ExpressContractPricingService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
@@ -286,6 +288,7 @@ if (app.Environment.IsDevelopment())
 app.MapHealthChecks("/healthz").AllowAnonymous();
 app.MapAuthEndpoints();
 app.MapClientEndpoints();
+app.MapDigitalEndpoints();
 app.MapOrderEndpoints();
 app.MapInvoiceEndpoints();
 app.MapDriverEndpoints();

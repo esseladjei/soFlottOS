@@ -26,6 +26,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ExpressContract> ExpressContracts => Set<ExpressContract>();
     public DbSet<ExpressContractAmendment> ExpressContractAmendments => Set<ExpressContractAmendment>();
     public DbSet<ExpressContractRate> ExpressContractRates => Set<ExpressContractRate>();
+    public DbSet<DigitalOpportunity> DigitalOpportunities => Set<DigitalOpportunity>();
+    public DbSet<DigitalContract> DigitalContracts => Set<DigitalContract>();
+    public DbSet<DigitalContractRate> DigitalContractRates => Set<DigitalContractRate>();
 
     public DbSet<Order> Orders => Set<Order>();
 
@@ -70,6 +73,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         ConfigureUsers(modelBuilder);
         ConfigureClients(modelBuilder);
         ConfigureExpressContracts(modelBuilder);
+        ConfigureDigitalOpportunities(modelBuilder);
+        ConfigureDigitalContracts(modelBuilder);
         ConfigureOrders(modelBuilder);
         ConfigureProofOfDeliveries(modelBuilder);
         ConfigureInvoices(modelBuilder);
@@ -197,6 +202,65 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .WithOne(user => user.Client)
             .HasForeignKey<Client>(entity => entity.UserId)
             .OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureDigitalContracts(ModelBuilder modelBuilder)
+    {
+        var contract = modelBuilder.Entity<DigitalContract>();
+        contract.ToTable("DigitalContracts");
+        contract.HasKey(x => x.Id);
+        contract.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        contract.HasIndex(x => x.Reference).IsUnique();
+        contract.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        contract.Property(x => x.ContractType).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(40).IsRequired();
+        contract.Property(x => x.BillingMethod).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.Status).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+        contract.Property(x => x.ContractValue).HasPrecision(18, 2);
+        contract.Property(x => x.RenewalTerms).HasMaxLength(1000);
+        contract.Property(x => x.NoticePeriod).HasMaxLength(250);
+        contract.Property(x => x.PaymentTerms).HasMaxLength(250);
+        contract.Property(x => x.ScopeSummary).HasMaxLength(4000);
+        contract.Property(x => x.DocumentReference).HasMaxLength(500);
+        contract.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        contract.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<Client>().WithMany().HasForeignKey(x => x.IntermediaryId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<Client>().WithMany().HasForeignKey(x => x.EndClientId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<DigitalOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne(x => x.Framework).WithMany().HasForeignKey(x => x.FrameworkId).OnDelete(DeleteBehavior.Restrict);
+        var rate = modelBuilder.Entity<DigitalContractRate>();
+        rate.ToTable("DigitalContractRates");
+        rate.HasKey(x => x.Id);
+        rate.Property(x => x.SnapshotJson).HasColumnType("text").IsRequired();
+        rate.HasOne(x => x.Contract).WithMany(x => x.Rates).HasForeignKey(x => x.DigitalContractId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<PricingProfile>().WithMany().HasForeignKey(x => x.PricingProfileId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<User>().WithMany().HasForeignKey(x => x.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureDigitalOpportunities(ModelBuilder modelBuilder)
+    {
+        var opportunity = modelBuilder.Entity<DigitalOpportunity>();
+        opportunity.ToTable("DigitalOpportunities");
+        opportunity.HasKey(x => x.Id);
+        opportunity.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        opportunity.HasIndex(x => x.Reference).IsUnique();
+        opportunity.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        opportunity.Property(x => x.ServiceCategory).HasMaxLength(150).IsRequired();
+        opportunity.Property(x => x.Source).HasConversion<string>().HasMaxLength(40);
+        opportunity.Property(x => x.Status).HasConversion<string>().HasMaxLength(40);
+        opportunity.Property(x => x.Description).HasMaxLength(4000);
+        opportunity.Property(x => x.Requirements).HasMaxLength(4000);
+        opportunity.Property(x => x.RequiredSkills).HasMaxLength(2000);
+        opportunity.Property(x => x.ExpectedDuration).HasMaxLength(150);
+        opportunity.Property(x => x.Notes).HasMaxLength(4000);
+        opportunity.Property(x => x.EstimatedValue).HasPrecision(18, 2);
+        opportunity.Property(x => x.ProposedRate).HasPrecision(18, 2);
+        opportunity.HasIndex(x => x.Status);
+        opportunity.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.Intermediary).WithMany().HasForeignKey(x => x.IntermediaryId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.EndClient).WithMany().HasForeignKey(x => x.EndClientId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.Owner).WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ConfigureOrders(ModelBuilder modelBuilder)
