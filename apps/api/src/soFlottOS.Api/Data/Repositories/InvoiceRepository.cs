@@ -38,11 +38,11 @@ public sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposito
     private readonly AppDbContext _dbContext = dbContext;
 
     public Task<Invoice?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
-        WithDetails(_dbContext.Invoices).SingleOrDefaultAsync(invoice => invoice.Id == id, cancellationToken);
+        WithDetails(_dbContext.Invoices).SingleOrDefaultAsync(invoice => invoice.Id == id && !invoice.IsSharedBilling, cancellationToken);
 
     public async Task<IReadOnlyList<Invoice>> ListAsync(InvoiceStatus? status, CancellationToken cancellationToken = default)
     {
-        var query = WithDetails(_dbContext.Invoices).AsNoTracking();
+        var query = WithDetails(_dbContext.Invoices).AsNoTracking().Where(invoice => !invoice.IsSharedBilling);
         if (status.HasValue)
         {
             query = query.Where(invoice => invoice.Status == status.Value);
@@ -54,7 +54,7 @@ public sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposito
     public async Task<IReadOnlyList<Invoice>> ListForClientAsync(int clientId, CancellationToken cancellationToken = default) =>
         await WithDetails(_dbContext.Invoices)
             .AsNoTracking()
-            .Where(invoice => invoice.ClientId == clientId)
+            .Where(invoice => invoice.ClientId == clientId && !invoice.IsSharedBilling)
             .OrderByDescending(invoice => invoice.IssuedAt)
             .ToListAsync(cancellationToken);
 
@@ -70,7 +70,7 @@ public sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposito
 
     /// <summary>Used to build the consecutive invoice number SOFLOTT-{year}-{sequence}.</summary>
     public Task<int> CountIssuedInYearAsync(int year, CancellationToken cancellationToken = default) =>
-        _dbContext.Invoices.CountAsync(invoice => invoice.IssuedAt.Year == year, cancellationToken);
+        _dbContext.Invoices.CountAsync(invoice => !invoice.IsSharedBilling && invoice.IssuedAt.Year == year, cancellationToken);
 
     public async Task<decimal> SumGrossIssuedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
         await _dbContext.Invoices
@@ -95,7 +95,7 @@ public sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposito
             .Include(invoice => invoice.Client)
                 .ThenInclude(client => client.User)
             .Include(invoice => invoice.Order)
-                .ThenInclude(order => order.AssignedDriver)
+                .ThenInclude(order => order!.AssignedDriver)
             .Include(invoice => invoice.Order)
-                .ThenInclude(order => order.ProofOfDelivery);
+                .ThenInclude(order => order!.ProofOfDelivery);
 }

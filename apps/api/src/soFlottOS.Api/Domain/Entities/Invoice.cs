@@ -12,16 +12,27 @@ namespace soFlottOS.Api.Domain.Entities;
 /// </summary>
 public sealed class Invoice : BaseEntity
 {
-    public string InvoiceNumber { get; set; } = string.Empty;
+    public string? InvoiceNumber { get; set; }
 
     public int ClientId { get; set; }
 
     public Client Client { get; set; } = null!;
 
     /// <summary>The single order this invoice bills.</summary>
-    public int OrderId { get; set; }
+    public int? OrderId { get; set; }
 
-    public Order Order { get; set; } = null!;
+    public Order? Order { get; set; }
+
+    public bool IsSharedBilling { get; set; }
+    public string Currency { get; set; } = "EUR";
+    public string? IssuerSnapshotJson { get; set; }
+    public string? BuyerSnapshotJson { get; set; }
+    public string? BuyerReference { get; set; }
+    public int PaymentTermsDays { get; set; }
+    public int? CorrectionOfId { get; set; }
+    public string? CorrectionReason { get; set; }
+    public ICollection<BillingLine> Lines { get; } = new List<BillingLine>();
+    public ICollection<BillingPayment> Payments { get; } = new List<BillingPayment>();
 
     public decimal NetTotal { get; set; }
 

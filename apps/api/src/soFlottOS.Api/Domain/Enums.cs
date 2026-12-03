@@ -49,7 +49,8 @@ public enum InvoiceStatus
     Draft = 1,
     Sent = 2,
     Paid = 3,
-    Overdue = 4
+    Overdue = 4,
+    Cancelled = 5
 }
 
 /// <summary>How the client settles the invoice. v1 is manual on purpose.</summary>
