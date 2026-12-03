@@ -170,7 +170,8 @@ and Peppol transport are not included.
 The regular API suite tests reservations, frozen snapshots, corrections,
 payments, document authorization/integrity and immutable outbox attachments.
 The real document-engine test also validates all supported tax treatments,
-credits and a multi-page invoice with Mustang and veraPDF.
+credits, itemized rate-card pricing with allowances/minimums, negative discount
+quantities, unit-price precision and a multi-page invoice with Mustang and veraPDF.
 
 ```bash
 BILLING_TEST_POSTGRES='Host=localhost;Database=billing_test_invoicing;Username=testuser;Password=testpassword' \

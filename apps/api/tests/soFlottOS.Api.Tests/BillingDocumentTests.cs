@@ -3,7 +3,10 @@ using System.Xml.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
+using soFlottOS.Api.Domain.Entities.Pricing;
+using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.BillingDocuments;
+using soFlottOS.Api.Services.Pricing;
 using Xunit;
 
 namespace soFlottOS.Api.Tests;
@@ -100,6 +103,18 @@ public sealed class BillingDocumentTests
         Assert.Contains("Maintenance &lt;script&gt; &amp; support", fo);
     }
 
+    [Fact]
+    public void AgreedUnitPricePrecisionIsNotRoundedAwayInEitherRepresentation()
+    {
+        var data = Sample() with
+        {
+            Lines = [Sample().Lines[0] with { Quantity = 10000, UnitPrice = 1.1234567m, NetTotal = 11234.57m }]
+        };
+        Assert.Contains("<ram:ChargeAmount>1.1234567</ram:ChargeAmount>",
+            Encoding.UTF8.GetString(CiiInvoiceWriter.Write(data, true)));
+        Assert.Contains("1,1234567", InvoiceFoWriter.Write(data).ToString());
+    }
+
     [Theory]
     [InlineData("<validation><summary status=\"invalid\"/></validation>")]
     [InlineData("<validation><xml><summary status=\"valid\"/></xml></validation>")]
@@ -177,6 +192,33 @@ public sealed class BillingDocumentTests
         Assert.True(multiplePages.Pdf.Length > credit.Pdf.Length);
         if (!string.IsNullOrWhiteSpace(fixtureDirectory))
             await File.WriteAllBytesAsync(Path.Combine(fixtureDirectory, "multiple-pages.pdf"), multiplePages.Pdf);
+        var precision = await engine.GenerateAsync(Sample() with
+        {
+            Lines =
+            [
+                Sample().Lines[0] with { Quantity = 10000m, UnitPrice = 1.1234567m, NetTotal = 11234.57m },
+                Sample().Lines[0] with { Description = "Agreed discount", Quantity = -1m, UnitPrice = 10m, NetTotal = -10m }
+            ]
+        }, default);
+        Assert.Contains("status=\"valid\"", precision.PdfReport);
+        var profile = new PricingProfile { Strategy = PricingStrategyType.RateCard, MinimumPrice = 30m };
+        profile.Rates.Add(new() { Label = "Base fee", Unit = PricingUnit.Fixed, Rate = 10m });
+        profile.Rates.Add(new() { Label = "Distance", Unit = PricingUnit.Kilometre, Rate = 2m, IncludedQuantity = 3m, SortOrder = 1 });
+        profile.Rates.Add(new() { Label = "Stops", Unit = PricingUnit.Stop, Rate = 1.255m, SortOrder = 2 });
+        var quantities = new PricingQuantities(Kilometres: 5m, Stops: 2m);
+        var calculated = PricingCalculator.Calculate(new(ServiceType.ContractedRoute, 1, quantities), profile,
+            TaxTreatment.StandardGermanVat, .19m, new(2026, 12, 1));
+        var sellingLines = BillingSellingPrices.FromCalculation(calculated, profile, quantities);
+        Assert.Equal(4, sellingLines.Count);
+        var itemized = await engine.GenerateAsync(Sample() with
+        {
+            Lines = sellingLines.Select(line => Sample().Lines[0] with
+            {
+                Description = line.Description, Quantity = line.Quantity, Unit = line.Unit.ToString(),
+                UnitPrice = line.UnitPrice, NetTotal = line.NetTotal
+            }).ToArray()
+        }, default);
+        Assert.Contains("status=\"valid\"", itemized.PdfReport);
     }
 }
 

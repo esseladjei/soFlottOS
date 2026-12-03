@@ -77,7 +77,7 @@ internal static class InvoiceFoWriter
                                         F("block", A("font-size", "8pt"), A("color", "#57534e"),
                                             $"Leistungszeitraum: {Date(line.ServiceFrom)} – {Date(line.ServiceTo)}")),
                                     Cell($"{line.Quantity.ToString("0.####", Culture)} {Unit(line.Unit)}", right: true),
-                                    Cell(Money(line.UnitPrice), right: true),
+                                    Cell(line.UnitPrice.ToString("#,##0.00##########################", Culture), right: true),
                                     Cell($"{(line.VatRate * 100).ToString("0.##", Culture)} %", right: true),
                                     Cell(Money(line.NetTotal), right: true))))),
                         F("block", A("space-before", "6mm"), A("text-align", "right"),

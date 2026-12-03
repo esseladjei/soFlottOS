@@ -240,6 +240,18 @@ public sealed class BillingWorkTests
         order.PricingCalculationId = calculation.Id;
         await db.SaveChangesAsync();
         var service = new BillingWorkService(db, TimeProvider.System);
+        var savedBreakdown = calculation.BreakdownJson;
+        calculation.BreakdownJson = "{";
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ConflictException>(() => service.SyncDeliveriesAsync(default));
+        Assert.Empty(await service.ListAsync(default));
+        calculation.BreakdownJson = savedBreakdown;
+        var savedInputs = calculation.InputJson;
+        calculation.InputJson = "{";
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ConflictException>(() => service.SyncDeliveriesAsync(default));
+        calculation.InputJson = savedInputs;
+        await db.SaveChangesAsync();
         Assert.Equal(1, await service.SyncDeliveriesAsync(default));
         var work = Assert.Single(await service.ListAsync(default));
         Assert.Equal(14, work.NetTotal);

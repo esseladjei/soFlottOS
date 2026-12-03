@@ -128,7 +128,7 @@ public static class CiiInvoiceWriter
             E("AssociatedDocumentLineDocument", E("LineID", index)),
             E("SpecifiedTradeProduct", E("Name", line.Description)),
             E("SpecifiedLineTradeAgreement", E("NetPriceProductTradePrice",
-                E("ChargeAmount", line.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture)))),
+                E("ChargeAmount", line.UnitPrice.ToString("0.############################", CultureInfo.InvariantCulture)))),
             E("SpecifiedLineTradeDelivery", E("BilledQuantity", new XAttribute("unitCode", UnitCode(line.Unit)),
                 line.Quantity.ToString("0.####", CultureInfo.InvariantCulture))),
             E("SpecifiedLineTradeSettlement",

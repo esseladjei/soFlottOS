@@ -43,12 +43,12 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                 }
                 catch (JsonException)
                 {
-                    result = null;
+                    throw new ConflictException($"The booked pricing breakdown for order {order.Id} is invalid.");
                 }
                 if (calculation.FinalNetSellingPrice != order.NetPrice ||
                     !string.Equals(calculation.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
                     throw new ConflictException($"The booked pricing snapshot for order {order.Id} does not match the order.");
-                if (result?.PriceLines is not null && result.FinalNetSellingPrice != order.NetPrice)
+                if (result?.PriceLines is null || result.FinalNetSellingPrice != order.NetPrice)
                     throw new ConflictException($"The booked pricing breakdown for order {order.Id} does not match the order.");
                 PricingQuantities bookedQuantities;
                 try
@@ -58,11 +58,9 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                 }
                 catch (JsonException)
                 {
-                    bookedQuantities = new PricingQuantities();
+                    throw new ConflictException($"The booked pricing inputs for order {order.Id} are invalid.");
                 }
-                var lines = result?.PriceLines is null
-                    ? new[] { new BillingSellingLine($"Delivery {order.Id}", 1, PricingUnit.Delivery, order.NetPrice, order.NetPrice) }
-                    : BillingSellingPrices.FromCalculation(result, null, bookedQuantities);
+                var lines = BillingSellingPrices.FromCalculation(result, null, bookedQuantities);
                 pricingSnapshot = BillingSellingPrices.Snapshot("order", lines, orderId: order.Id);
             }
             else
