@@ -619,20 +619,19 @@ export interface ExpressContract extends SaveExpressContractRequest {
   id: number;
   clientName: string;
   amendments: { id: number; reference: string; description: string; effectiveDate: string; signedDate: string | null; physicalReference: string | null }[];
-  rates: { id: number; pricingProfileId: number; pricingProfileVersion: number; effectiveFrom: string; effectiveTo: string | null; profile: PricingProfile;
+  rates: { id: number; pricingProfileId: number | null; pricingProfileVersion: number | null; effectiveFrom: string; effectiveTo: string | null; profile: PricingProfile;
     reviewQuantities: PricingQuantities | null; reviewResult: PricingResult | null; pricingSource: ExpressPricingSource | null;
-    approvalReason: string | null; approvedByUserId: number | null; approvedAt: string | null }[];
+    approvalReason: string | null; approvedByUserId: number | null; approvedAt: string | null; hasCalculationSnapshot: boolean }[];
 }
 
-export type ExpressPricingSource = "SoFlottProfile" | "CustomerProposed";
-export interface ExpressRateReviewRequest {
-  pricingProfileId: number;
+export type ExpressPricingSource = "SoFlottProfile" | "CustomerProposed" | "Custom";
+export interface AddExpressRateRequest {
+  pricingProfileId: number | null;
   effectiveFrom: string;
   effectiveTo: string | null;
-  quantities: PricingQuantities;
-  pricingSource: ExpressPricingSource;
+  customPricing?: { name: string; rates: SavePricingRateRequest[]; costProfileId: number | null; conditions: string | null } | null;
 }
-export interface ExpressRateReview { result: PricingResult; reviewToken: string; requiresReason: boolean }
+export interface ExpressContractCalculation { rateId: number; result: PricingResult }
 
 export interface PricingQuantities {
   kilometres?: number | null;

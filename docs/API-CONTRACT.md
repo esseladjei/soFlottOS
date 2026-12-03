@@ -54,23 +54,45 @@ drivers cannot register themselves.
 | POST | `/api/admin/express/contracts` | `SaveExpressContractRequest` | `ExpressContract` |
 | PUT | `/api/admin/express/contracts/{id}` | `SaveExpressContractRequest` | `ExpressContract` |
 | POST | `/api/admin/express/contracts/{id}/amendments` | reference, description, effectiveDate, signedDate, physicalReference | `ExpressContract` |
-| POST | `/api/admin/express/contracts/{id}/rates/review` | pricingProfileId, effectiveFrom, effectiveTo, quantities, pricingSource | `ExpressRateReviewResponse` |
-| POST | `/api/admin/express/contracts/{id}/rates` | review request fields, reviewToken, approvalReason | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/rates/review` | pricing (`AddExpressRateRequest`), quantities | `PricingResult` |
+| POST | `/api/admin/express/contracts/{id}/rates` | `AddExpressRateRequest` | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/calculate` | serviceDate, quantities | `{ rateId, result: PricingResult }` |
 | PUT | `/api/admin/express/contracts/{id}/rates/{rateId}/end` | effectiveTo | `ExpressContract` |
 
-Rates are non-overlapping, effective-dated snapshots of existing pricing profiles
-and their rate lines. `pricingSource` is `SoFlottProfile` or `CustomerProposed`;
-partner prices must be configured in a compatible pricing profile first. A review
-calculates the scenario with costs effective on the rate's start date. At least
-one positive quantity is required. Assigning a rate requires its review token;
-the server recalculates and rejects it if the profile or result changed. Approval
-requires a reason when costs are zero, the estimate is loss-making or below the
-profile's minimum margin, or the calculation has warnings. Saved reviews preserve
-the quantities, result, price source, approver, date and reason. Older rates have
-no review. The calculation is an estimate, not a billing calculation; editing a
-profile does not alter a stored snapshot. Open-ended periods may be
-closed only from today onward, in Berlin time. The contract's partner and
-service cannot be changed after pricing is assigned.
+`AddExpressRateRequest` contains `effectiveFrom`, nullable `effectiveTo` and
+exactly one of:
+- `pricingProfileId`: a compatible active reusable profile.
+- `customPricing`: `{ name, rates: [{ label, unit, rate, includedQuantity, sortOrder }], costProfileId?, conditions? }`.
+
+Custom rates are net EUR amounts. `unit` uses the existing `PricingUnit` enum.
+At least one rate must be positive; quantities/rates cannot be negative. A
+`Fixed` line is charged once per calculation; `Route`, `Day` and `Month`, for
+example, multiply the rate by the corresponding quantity. All lines are added.
+There is no inherited minimum charge, margin or markup on custom prices. An
+optional active Express cost profile affects estimated profit only. Conditions
+are recorded notes, not automatic event or rounding rules.
+
+The optional review calculates the supplied configuration using costs effective
+on its start date. Saving requires neither quantities nor a review token/reason.
+Review calls do not persist or reserve a quoted price: saving snapshots the
+configuration at assignment time. Use `/calculate` after saving to verify it.
+
+Rate responses include nullable `pricingProfileId`/`pricingProfileVersion` (null
+for custom prices), a saved `profile`, `pricingSource` (`SoFlottProfile` or
+`Custom`), assignment user/date and `hasCalculationSnapshot`. Historical
+`CustomerProposed` sources and review quantities/results/reasons remain readable.
+Custom prices do not create a reusable pricing profile.
+
+All new periods freeze prices, formulas and their entire cost configuration.
+`/calculate` selects the period by service date and uses only this snapshot,
+including for cost-plus/target-margin profiles. Live profile edits and
+deactivation cannot change it. Legacy periods without a calculation snapshot
+return 409 instead of silently reconstructing historical prices from live data.
+Missing service-date coverage returns 400. These are estimates, not invoices;
+VAT is resolved from current partner tax information and VAT configuration.
+Periods cannot overlap or be overwritten. Open-ended periods may be closed only
+from today onward, in Berlin time. The contract's partner and service cannot be
+changed after pricing is assigned.
 Direct B2B deliveries use the existing order booking endpoints, not contracts.
 For recovery, GET also accepts `OnDemandDelivery` to read any records created by
 the earlier implementation, but creating B2B contracts and adding amendments or

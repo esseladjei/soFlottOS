@@ -12,7 +12,7 @@ using soFlottOS.Api.Services.Pricing;
 
 namespace soFlottOS.Api.Services;
 
-public sealed class ExpressContractService(AppDbContext db, IPricingProfileService profiles, TimeProvider clock, ExpressRateReviewService reviews)
+public sealed class ExpressContractService(AppDbContext db, TimeProvider clock, ExpressContractPricingService pricing)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -111,32 +111,18 @@ public sealed class ExpressContractService(AppDbContext db, IPricingProfileServi
         ValidateService(contract.ServiceType);
         if (request.EffectiveFrom == default || request.EffectiveTo < request.EffectiveFrom)
             throw new ValidationException("A valid effective date range is required.");
-        var profile = await profiles.GetAsync(request.PricingProfileId, ct);
-        if (!profile.IsActive || profile.BusinessUnit != BusinessUnit.Express ||
-            (profile.ServiceType is not null && profile.ServiceType != contract.ServiceType) ||
-            (profile.ClientId is not null && profile.ClientId != contract.ClientId))
-            throw new ValidationException("Choose an active pricing profile for this service and partner.");
-        if ((profile.EffectiveFrom is not null && request.EffectiveFrom < profile.EffectiveFrom) ||
-            (profile.EffectiveTo is not null && (request.EffectiveTo is null || request.EffectiveTo > profile.EffectiveTo)))
-            throw new ValidationException("The assigned dates must be within the pricing profile's effective dates.");
         if (contract.Rates.Any(r => (r.EffectiveTo is null || r.EffectiveTo >= request.EffectiveFrom) &&
                                     (request.EffectiveTo is null || r.EffectiveFrom <= request.EffectiveTo)))
             throw new ConflictException("Pricing periods on a contract must not overlap.");
-        var reviewRequest = new ReviewExpressRateRequest(request.PricingProfileId, request.EffectiveFrom, request.EffectiveTo, request.Quantities, request.PricingSource);
-        var review = await reviews.ReviewAsync(contract, reviewRequest, ct);
-        if (string.IsNullOrEmpty(request.ReviewToken) || request.ReviewToken != review.ReviewToken)
-            throw new ConflictException("The pricing review has changed. Calculate it again before approving.");
-        CheckLength(request.ApprovalReason, 2000, "Approval reason");
-        if (review.RequiresReason && string.IsNullOrWhiteSpace(request.ApprovalReason))
-            throw new ValidationException("Enter a reason for approving a low-margin or incomplete cost estimate.");
-        contract.Rates.Add(new ExpressContractRate { PricingProfileId = profile.Id, PricingProfileVersion = profile.Version,
+        var snapshot = await pricing.PrepareAsync(contract, request, ct);
+        var profile = snapshot.Profile;
+        contract.Rates.Add(new ExpressContractRate { PricingProfileId = request.PricingProfileId, PricingProfileVersion = request.PricingProfileId is null ? null : profile.Version,
             EffectiveFrom = request.EffectiveFrom, EffectiveTo = request.EffectiveTo,
             ProfileSnapshotJson = JsonSerializer.Serialize(profile, JsonOptions),
-            ReviewInputJson = JsonSerializer.Serialize(request.Quantities, ExpressRateReviewService.JsonOptions),
-            ReviewResultJson = JsonSerializer.Serialize(review.Result, ExpressRateReviewService.JsonOptions),
-            PricingSource = request.PricingSource,
-            ApprovalReason = Clean(request.ApprovalReason), ApprovedByUserId = user.UserId, ApprovedAt = clock.GetUtcNow() });
-        Audit(id, PricingAuditAction.Updated, $"Pricing profile {profile.Name} assigned to contract {contract.Reference}.", user);
+            CalculationSnapshotJson = JsonSerializer.Serialize(snapshot, ExpressContractPricingService.JsonOptions),
+            PricingSource = request.PricingProfileId is null ? "Custom" : "SoFlottProfile",
+            ApprovedByUserId = user.UserId, ApprovedAt = clock.GetUtcNow() });
+        Audit(id, PricingAuditAction.Updated, $"{(request.PricingProfileId is null ? "Custom pricing" : "Pricing profile")} {profile.Name} assigned to contract {contract.Reference}.", user);
         await SaveRateChangeAsync(contract, ct);
         return ToResponse(contract);
     }
@@ -195,7 +181,7 @@ public sealed class ExpressContractService(AppDbContext db, IPricingProfileServi
         c.Rates.OrderBy(r => r.EffectiveFrom).Select(r => new ExpressRateResponse(r.Id, r.PricingProfileId, r.PricingProfileVersion,
             r.EffectiveFrom, r.EffectiveTo, JsonSerializer.Deserialize<PricingProfileResponse>(r.ProfileSnapshotJson, JsonOptions)
             ?? throw new InvalidOperationException("Stored contract pricing could not be read."),
-            r.ReviewInputJson is null ? null : JsonSerializer.Deserialize<PricingQuantities>(r.ReviewInputJson, ExpressRateReviewService.JsonOptions),
-            r.ReviewResultJson is null ? null : JsonSerializer.Deserialize<PricingResult>(r.ReviewResultJson, ExpressRateReviewService.JsonOptions),
-            r.PricingSource, r.ApprovalReason, r.ApprovedByUserId, r.ApprovedAt)).ToList());
+            r.ReviewInputJson is null ? null : JsonSerializer.Deserialize<PricingQuantities>(r.ReviewInputJson, ExpressContractPricingService.JsonOptions),
+            r.ReviewResultJson is null ? null : JsonSerializer.Deserialize<PricingResult>(r.ReviewResultJson, ExpressContractPricingService.JsonOptions),
+            r.PricingSource, r.ApprovalReason, r.ApprovedByUserId, r.ApprovedAt, r.CalculationSnapshotJson is not null)).ToList());
 }

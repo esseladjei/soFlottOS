@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ErrorState, LoadingState, PageHeader } from "@/components/layout/states";
 import { Button } from "@/components/ui/button";
@@ -10,32 +10,23 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useClients } from "@/features/admin/hooks";
-import { CustomerPrice } from "@/features/pricing/components/customer-price";
-import { PricingResultView } from "@/features/pricing/components/pricing-result";
 import { usePricingProfiles } from "@/features/pricing/hooks";
 import { useLocale } from "@/i18n/locale-provider";
 import { ApiError } from "@/lib/api/client";
-import type { ExpressContract, ExpressContractService, ExpressContractStatus, ExpressPricingSource, ExpressRateReview, ExpressRateReviewRequest, PricingQuantities, SaveExpressContractRequest } from "@/types/api";
+import type { ExpressContract, ExpressContractService, ExpressContractStatus, SaveExpressContractRequest } from "@/types/api";
 import * as api from "./api";
+import { ContractPricing } from "./contract-pricing";
 
 const text = {
   en: {
     routes: "Contracted routes", sub: "Subcontracting", intro: "Manage agreements, filing references and agreed prices for this service.",
-    limits: "Approved pricing is saved with the estimate. Contract jobs, reconciliation and invoicing are not yet connected.",
+    limits: "Contract pricing can be saved and calculated here. Contract jobs, reconciliation and invoicing are not yet connected.",
     partners: "Business partners", profiles: "Manage pricing profiles", add: "New contract", edit: "Edit contract", cancel: "Cancel",
     save: "Save contract", saved: "Saved", empty: "No contracts yet. Add a business partner, then create an agreement.",
     select: "Select a contract", noPartner: "Select a business partner", ref: "Contract reference", title: "Contract title",
     partner: "Business partner", agreement: "Agreement type", status: "Status", contractDate: "Contract date",
     start: "Start date", end: "End date", renewal: "Renewal conditions", notice: "Notice period", terms: "Payment terms",
     frequency: "Billing frequency", physical: "Physical file reference", location: "Cabinet, drawer and folder", notes: "Internal notes",
-    rateTitle: "Agreed pricing", rateHelp: "Assign an existing pricing profile and record its agreed dates. The saved profile is a snapshot; later profile edits do not change it.",
-    profile: "Pricing profile", noProfile: "Select a pricing profile", from: "Effective from", to: "Effective until",
-    addRate: "Approve and assign", noRates: "No pricing assigned.", rateHint: "For planned price changes, set an end date before adding the next period.", closeRate: "Set end date",
-    source: "Price source", ownPrice: "soFlott profile", customerPrice: "Partner-proposed price", scenario: "Estimated work for the profitability check",
-    scenarioHelp: "Enter realistic quantities for one representative period or job. Capture partner-proposed rates in a pricing profile first. This is an estimate, not actual revenue.",
-    calculate: "Review profitability", reason: "Approval reason", reasonHelp: "Required for a loss, missing costs, below-minimum margin or any calculation warning.",
-    noCosts: "No costs were calculated. Profit and margin cannot be assessed reliably until the cost profile and quantities are complete.",
-    reviewSaved: "Saved profitability review", legacyRate: "Assigned before pricing reviews were introduced.", approved: "Approved", quantities: { kilometres: "Kilometres", hours: "Hours", days: "Days", deliveries: "Deliveries", stops: "Stops", parcels: "Parcels", routes: "Routes", projects: "Projects", months: "Months" },
     amendmentTitle: "Amendments", amendRef: "Amendment reference", description: "Description", effective: "Effective date",
     signed: "Date signed", addAmendment: "Add amendment", noAmendments: "No amendments recorded.",
     failed: "The request failed. Please try again.", loadingFailed: "Could not load contracts, partners or pricing profiles. Refresh to try again.",
@@ -43,21 +34,13 @@ const text = {
   },
   de: {
     routes: "Vertragstouren", sub: "Subunternehmerleistungen", intro: "Vereinbarungen, Ablage und vereinbarte Preise für diese Leistung verwalten.",
-    limits: "Freigegebene Preise werden mit der Kalkulation gespeichert. Vertragsaufträge, Abstimmungen und Rechnungen sind noch nicht angebunden.",
+    limits: "Vertragspreise können hier gespeichert und kalkuliert werden. Vertragsaufträge, Abstimmungen und Rechnungen sind noch nicht angebunden.",
     partners: "Geschäftspartner", profiles: "Preisprofile verwalten", add: "Neuer Vertrag", edit: "Vertrag bearbeiten", cancel: "Abbrechen",
     save: "Vertrag speichern", saved: "Gespeichert", empty: "Noch keine Verträge. Legen Sie zuerst einen Geschäftspartner und dann einen Vertrag an.",
     select: "Vertrag auswählen", noPartner: "Geschäftspartner auswählen", ref: "Vertragsreferenz", title: "Vertragstitel",
     partner: "Geschäftspartner", agreement: "Vereinbarungsart", status: "Status", contractDate: "Vertragsdatum",
     start: "Beginn", end: "Ende", renewal: "Verlängerungsbedingungen", notice: "Kündigungsfrist", terms: "Zahlungsbedingungen",
     frequency: "Abrechnungsrhythmus", physical: "Physische Aktenreferenz", location: "Schrank, Schublade und Ordner", notes: "Interne Notizen",
-    rateTitle: "Vereinbarte Preise", rateHelp: "Weisen Sie ein vorhandenes Preisprofil mit Gültigkeitszeitraum zu. Das gespeicherte Profil bleibt bei späteren Änderungen unverändert.",
-    profile: "Preisprofil", noProfile: "Preisprofil auswählen", from: "Gültig ab", to: "Gültig bis",
-    addRate: "Freigeben und zuweisen", noRates: "Kein Preis zugewiesen.", rateHint: "Für geplante Preisänderungen zuerst ein Enddatum für den vorherigen Zeitraum setzen.", closeRate: "Enddatum festlegen",
-    source: "Preisquelle", ownPrice: "soFlott-Profil", customerPrice: "Partnervorschlag", scenario: "Geschätzter Leistungsumfang für die Wirtschaftlichkeitsprüfung",
-    scenarioHelp: "Geben Sie realistische Mengen für einen typischen Zeitraum oder Auftrag ein. Erfassen Sie Partnervorschläge zuerst in einem Preisprofil. Dies ist eine Schätzung, kein tatsächlicher Umsatz.",
-    calculate: "Wirtschaftlichkeit prüfen", reason: "Begründung der Freigabe", reasonHelp: "Erforderlich bei Verlust, fehlenden Kosten, Unterschreitung der Mindestmarge oder einer Warnung.",
-    noCosts: "Es wurden keine Kosten berechnet. Gewinn und Marge sind erst zuverlässig beurteilbar, wenn Kostenprofil und Mengen vollständig sind.",
-    reviewSaved: "Gespeicherte Wirtschaftlichkeitsprüfung", legacyRate: "Vor Einführung der Preisprüfung zugewiesen.", approved: "Freigegeben", quantities: { kilometres: "Kilometer", hours: "Stunden", days: "Tage", deliveries: "Zustellungen", stops: "Stopps", parcels: "Pakete", routes: "Touren", projects: "Projekte", months: "Monate" },
     amendmentTitle: "Vertragsänderungen", amendRef: "Änderungsreferenz", description: "Beschreibung", effective: "Gültig ab",
     signed: "Unterzeichnet am", addAmendment: "Änderung hinzufügen", noAmendments: "Keine Änderungen erfasst.",
     failed: "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.", loadingFailed: "Verträge, Geschäftspartner oder Preisprofile konnten nicht geladen werden. Bitte aktualisieren.",
@@ -66,7 +49,6 @@ const text = {
 } as const;
 
 const statuses: ExpressContractStatus[] = ["Draft", "PendingSignature", "Active", "Suspended", "Expired", "Terminated"];
-const quantityKeys: (keyof PricingQuantities)[] = ["kilometres", "hours", "days", "deliveries", "stops", "parcels", "routes", "projects", "months"];
 const value = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 const optional = (data: FormData, key: string) => value(data, key) || null;
 
@@ -83,9 +65,6 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
   const profiles = usePricingProfiles();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [editing, setEditing] = useState<ExpressContract | null | undefined>(undefined);
-  const [review, setReview] = useState<{ contractId: number; request: ExpressRateReviewRequest; data: ExpressRateReview } | null>(null);
-  const [approvalReason, setApprovalReason] = useState("");
-  const reviewSequence = useRef(0);
   const selected = contracts.data?.find((c) => c.id === selectedId);
   const fail = (error: unknown) => toast.error(error instanceof ApiError ? error.message : t.failed);
   const refresh = async (contract: ExpressContract) => {
@@ -95,11 +74,6 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
   };
   const save = useMutation({ mutationFn: ({ id, payload }: { id?: number; payload: SaveExpressContractRequest }) => api.saveContract(id, payload),
     onSuccess: async (contract) => { setEditing(undefined); await refresh(contract); }, onError: fail });
-  const rate = useMutation({ mutationFn: ({ id, payload }: { id: number; payload: ExpressRateReviewRequest & { reviewToken: string; approvalReason: string | null } }) => api.addRate(id, payload),
-    onSuccess: async (contract) => { setReview(null); setApprovalReason(""); await refresh(contract); }, onError: fail });
-  const reviewRate = useMutation({ mutationFn: ({ id, payload }: { id: number; payload: ExpressRateReviewRequest; sequence: number }) => api.reviewRate(id, payload),
-    onSuccess: (data, variables) => { if (variables.sequence === reviewSequence.current) setReview({ contractId: variables.id, request: variables.payload, data }); }, onError: fail });
-  const closeRate = useMutation({ mutationFn: ({ id, rateId, date }: { id: number; rateId: number; date: string }) => api.closeRate(id, rateId, date), onSuccess: refresh, onError: fail });
   const amendment = useMutation({ mutationFn: ({ id, payload }: { id: number; payload: { reference: string; description: string; effectiveDate: string; signedDate: string | null; physicalReference: string | null } }) => api.addAmendment(id, payload), onSuccess: refresh, onError: fail });
 
   function submitContract(event: FormEvent<HTMLFormElement>) {
@@ -114,8 +88,6 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
       physicalReference: optional(data, "physicalReference"), storageLocation: optional(data, "storageLocation"), notes: optional(data, "notes"),
     } });
   }
-  const availableProfiles = profiles.data?.filter((p) => p.isActive && p.businessUnit === "Express" &&
-    (p.serviceType == null || p.serviceType === serviceType) && (p.clientId == null || p.clientId === selected?.clientId)) ?? [];
 
   return <div className="space-y-6">
     <PageHeader title={serviceType === "ContractedRoute" ? t.routes : t.sub} description={t.intro}
@@ -154,7 +126,7 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
       <section className="rounded-xl border border-stone-200 bg-white p-4">
         <h2 className="mb-3 text-lg font-bold">{t.select}</h2>
         {contracts.data?.length === 0 ? <p className="text-sm text-stone-600">{t.empty}</p> : null}
-        <ul className="space-y-1">{contracts.data?.map((c) => <li key={c.id}><button type="button" onClick={() => { reviewSequence.current++; setReview(null); setApprovalReason(""); setSelectedId(c.id); }}
+        <ul className="space-y-1">{contracts.data?.map((c) => <li key={c.id}><button type="button" onClick={() => setSelectedId(c.id)}
           className={`w-full rounded-lg px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-orange-500 ${selectedId === c.id ? "bg-orange-50 text-orange-900" : "hover:bg-stone-50"}`}>
           <span className="block font-bold">{c.reference}</span><span className="block text-sm">{c.title} · {c.clientName}</span>
         </button></li>)}</ul>
@@ -171,50 +143,8 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
               .map(([label, detail]) => <div key={label}><dt className="text-stone-500">{label}</dt><dd className="whitespace-pre-wrap">{detail || "—"}</dd></div>)}
           </dl>
         </section>
-        <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
-          <h2 className="text-lg font-bold">{t.rateTitle}</h2><p className="text-sm text-stone-600">{t.rateHelp}</p>
-          {selected.rates.length === 0 ? <p className="text-sm text-stone-500">{t.noRates}</p> : selected.rates.map((r) =>
-            <div key={r.id} className="border-t py-3"><p className="font-semibold">{r.profile.name} · v{r.pricingProfileVersion}</p>
-              <p className="text-sm text-stone-600">{r.effectiveFrom} – {r.effectiveTo ?? "…"}</p><CustomerPrice profile={r.profile} compact />
-              {r.reviewResult ? <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">{t.reviewSaved}</summary>
-                <p className="my-2 text-sm">{t.source}: {r.pricingSource === "CustomerProposed" ? t.customerPrice : t.ownPrice} · {t.approved}: {r.approvedAt} · #{r.approvedByUserId}</p>
-                <p className="mb-2 text-sm">{quantityKeys.filter((key) => r.reviewQuantities?.[key] != null).map((key) => `${t.quantities[key]}: ${r.reviewQuantities?.[key]}`).join(" · ")}</p>
-                {r.approvalReason ? <p className="mb-2 text-sm">{t.reason}: {r.approvalReason}</p> : null}
-                {r.reviewResult.totalEstimatedCost <= 0 ? <p className="mb-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t.noCosts}</p> : null}
-                <PricingResultView result={r.reviewResult} /></details> : <p className="mt-2 text-sm text-stone-500">{t.legacyRate}</p>}
-              {r.effectiveTo === null ? <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => {
-                event.preventDefault(); const data = new FormData(event.currentTarget);
-                closeRate.mutate({ id: selected.id, rateId: r.id, date: value(data, "end") });
-              }}><Field label={t.to}><Input name="end" type="date" required /></Field><Button variant="outline" type="submit" disabled={closeRate.isPending}>{t.closeRate}</Button></form> : null}
-            </div>)}
-          <p className="text-sm text-stone-600">{t.rateHint}</p>
-          <form key={`rate-${selected.id}-${selected.rates.length}`} className="grid gap-3 sm:grid-cols-2" onChange={() => { reviewSequence.current++; setReview(null); }} onSubmit={(event) => {
-            event.preventDefault(); const data = new FormData(event.currentTarget);
-            const quantities: PricingQuantities = {};
-            for (const key of quantityKeys) { const input = value(data, key); if (input) quantities[key] = Number(input); }
-            setReview(null); setApprovalReason("");
-            reviewRate.mutate({ id: selected.id, sequence: ++reviewSequence.current, payload: { pricingProfileId: Number(value(data, "profile")), effectiveFrom: value(data, "from"), effectiveTo: optional(data, "to"), pricingSource: value(data, "source") as ExpressPricingSource, quantities } });
-          }}>
-            <Field label={t.profile}><Select name="profile" required defaultValue=""><option value="">{t.noProfile}</option>
-              {availableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}{p.clientName ? ` (${p.clientName})` : ""}</option>)}</Select></Field>
-            <Field label={t.from}><Input name="from" type="date" required /></Field>
-            <Field label={t.to}><Input name="to" type="date" /></Field>
-            <Field label={t.source}><Select name="source" defaultValue="SoFlottProfile"><option value="SoFlottProfile">{t.ownPrice}</option><option value="CustomerProposed">{t.customerPrice}</option></Select></Field>
-            <fieldset className="space-y-3 rounded-lg border p-4 sm:col-span-2"><legend className="px-1 text-sm font-bold">{t.scenario}</legend>
-              <p className="text-sm text-stone-600">{t.scenarioHelp}</p><div className="grid gap-3 sm:grid-cols-3">
-                {quantityKeys.map((key) => <Field key={key} label={t.quantities[key]}><Input name={key} type="number" min="0" step="any" /></Field>)}
-              </div></fieldset>
-            <div><Button type="submit" disabled={reviewRate.isPending}>{t.calculate}</Button></div>
-          </form>
-          {review?.contractId === selected.id ? <div className="space-y-4">
-            {review.data.result.totalEstimatedCost <= 0 ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{t.noCosts}</p> : null}
-            <PricingResultView result={review.data.result} />
-            <p className="text-sm text-stone-600">{t.reasonHelp}</p>
-            <Field label={t.reason}><Textarea value={approvalReason} maxLength={2000} onChange={(event) => setApprovalReason(event.target.value)} required={review.data.requiresReason} /></Field>
-            <Button type="button" disabled={rate.isPending || (review.data.requiresReason && !approvalReason.trim())}
-              onClick={() => rate.mutate({ id: selected.id, payload: { ...review.request, reviewToken: review.data.reviewToken, approvalReason: approvalReason.trim() || null } })}>{t.addRate}</Button>
-          </div> : null}
-        </section>
+        <ContractPricing key={`${selected.id}-${selected.rates.map((r) => `${r.id}:${r.effectiveTo}`).join(",")}`}
+          contract={selected} profiles={profiles.data ?? []} onSaved={refresh} />
         <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
           <h2 className="text-lg font-bold">{t.amendmentTitle}</h2>
           {selected.amendments.length === 0 ? <p className="text-sm text-stone-500">{t.noAmendments}</p> : selected.amendments.map((a) =>

@@ -11,13 +11,17 @@ public sealed record SaveExpressContractRequest(
     string? PhysicalReference, string? StorageLocation, string? Notes);
 
 public sealed record AddExpressAmendmentRequest(string Reference, string Description, DateOnly EffectiveDate, DateOnly? SignedDate, string? PhysicalReference);
-public sealed record ReviewExpressRateRequest(int PricingProfileId, DateOnly EffectiveFrom, DateOnly? EffectiveTo, PricingQuantities Quantities, string PricingSource);
-public sealed record AddExpressRateRequest(int PricingProfileId, DateOnly EffectiveFrom, DateOnly? EffectiveTo, PricingQuantities Quantities, string PricingSource, string ReviewToken, string? ApprovalReason);
-public sealed record ExpressRateReviewResponse(PricingResult Result, string ReviewToken, bool RequiresReason);
+public sealed record CustomExpressPricingRequest(string Name, IReadOnlyList<SavePricingRateRequest> Rates, int? CostProfileId = null, string? Conditions = null);
+public sealed record AddExpressRateRequest(int? PricingProfileId, DateOnly EffectiveFrom, DateOnly? EffectiveTo,
+    CustomExpressPricingRequest? CustomPricing = null);
+public sealed record ReviewExpressRateRequest(AddExpressRateRequest Pricing, PricingQuantities Quantities);
+public sealed record CalculateExpressContractRequest(DateOnly ServiceDate, PricingQuantities Quantities);
+public sealed record ExpressContractCalculationResponse(int RateId, PricingResult Result);
 public sealed record CloseExpressRateRequest(DateOnly EffectiveTo);
 public sealed record ExpressAmendmentResponse(int Id, string Reference, string Description, DateOnly EffectiveDate, DateOnly? SignedDate, string? PhysicalReference);
-public sealed record ExpressRateResponse(int Id, int PricingProfileId, int PricingProfileVersion, DateOnly EffectiveFrom, DateOnly? EffectiveTo, PricingProfileResponse Profile,
-    PricingQuantities? ReviewQuantities, PricingResult? ReviewResult, string? PricingSource, string? ApprovalReason, int? ApprovedByUserId, DateTimeOffset? ApprovedAt);
+public sealed record ExpressRateResponse(int Id, int? PricingProfileId, int? PricingProfileVersion, DateOnly EffectiveFrom, DateOnly? EffectiveTo, PricingProfileResponse Profile,
+    PricingQuantities? ReviewQuantities, PricingResult? ReviewResult, string? PricingSource, string? ApprovalReason, int? ApprovedByUserId, DateTimeOffset? ApprovedAt,
+    bool HasCalculationSnapshot);
 public sealed record ExpressContractResponse(
     int Id, string Reference, int ClientId, string ClientName, ServiceType ServiceType, string AgreementType, string Title,
     DateOnly? ContractDate, DateOnly StartDate, DateOnly? EndDate, string? RenewalConditions,

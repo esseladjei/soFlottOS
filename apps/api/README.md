@@ -175,24 +175,61 @@ menus. B2B deliveries use the existing customer or admin booking flow and do not
 require a contract. The contract register is for contracted routes and
 subcontracting. Each contract references an existing client (business partner), stores its
 terms and physical filing location, and supports append-only amendments. Assign
-an active pricing profile for the same service and partner to record an
-effective-dated snapshot. Before assignment, admins identify whether the price
-comes from soFlott or the partner and review a representative quantity scenario
-using the pricing engine. Partner-proposed prices must first be entered as a
-pricing profile. An explicit approval reason is required for a loss, missing
-calculated costs, below-minimum margin or any calculation warning. The saved
-review includes its assumptions, calculation breakdown, approver and date; it is
-an estimate, not actual revenue. The server recalculates before approval and
-rejects a stale review. Periods may not overlap; an open period can be closed
-today or in the future before adding another. Changes are recorded in the pricing
-change log. The profile snapshot and saved estimate do not capture all underlying
-cost configuration and cannot yet price future work. Contract pricing is not used
-to calculate orders or invoices. Routes, schedules, manifests and reconciliation
-are not yet implemented. Apply the `AddExpressContracts` and `AddExpressRateReview`
-migrations before using the register.
+an active pricing profile for the same service and partner, or enter custom
+agreed rates directly on the contract. Custom prices use the existing rate-card
+calculator without creating a reusable pricing profile. A single fixed line is
+a fixed amount per calculation; route/day/month lines multiply the agreed rate
+by the relevant quantity. Multiple lines are additive. Custom prices have no
+inherited minimum charge or cost-based markup. An optional Express cost profile
+shows estimated profitability without changing those prices.
+
+The profitability check is optional and never blocks saving. No review token or
+approval reason is required. Existing review history remains readable.
+On assignment, the price/formula, rate lines, cost items, vehicle, labour and risk
+configuration are frozen. Later reusable profile or cost edits, including
+deactivation, cannot change the saved agreement. An admin can calculate against
+the saved configuration using a service date and billable quantities; the
+effective-dated period is selected without consulting live profiles. These are
+estimates, not actual revenue or invoices. VAT uses the partner's current tax
+information and the configured VAT rate; the frozen agreement defines net prices.
+
+Periods may not overlap; an open period can be closed today or in the future
+before adding another. Agreed prices cannot be overwritten in place. Changes are
+recorded in the pricing change log. Older periods without a complete calculation
+snapshot remain readable but cannot be calculated: the system never backfills
+historical costs from today's profile. Add a new period to enable calculations.
+Charging-condition notes are documentation, not executable rules; attempt fees,
+waiting-time rounding and automatic billable-event detection are not implemented.
+Contract pricing is not yet wired to jobs or invoices. Routes, schedules,
+manifests and reconciliation remain unimplemented.
+
+Apply the migrations through `FreezeContractPricing` (`npm run migrate:api`)
+before using this version. Downgrading is blocked while custom price periods
+exist, since older schemas require a reusable pricing profile.
 Any B2B contract records created by the earlier implementation are retained and
 can be read through the API, but new B2B contracts and additions to existing ones
 are rejected.
+
+#### Specification coverage
+
+The Express implementation is a commercial foundation, not the complete
+`FeatureSpecs/soFlottExpress-Workflow.txt` workflow. Later follow-ups simplify
+pricing and keep direct B2B deliveries in the existing booking flow; they do not
+implement or remove the operational requirements.
+
+| Specification area | Coverage |
+| --- | --- |
+| Contract register, physical filing references, amendments and service menus | Implemented for contracted routes and subcontracting. Pricing is assigned after saving/selecting a contract, not inside the new-contract form. |
+| Profile or custom agreed prices, optional profitability check, effective dates | Implemented. All lines are additive; custom prices do not inherit reusable minimums. |
+| Protection against reusable profile edits | Implemented for new periods: price/formula and complete cost inputs are snapshotted. Older incomplete snapshots are never reconstructed from live profiles. |
+| Business partner management | Existing CRM records are reused without requiring portal registration. Dedicated partner references, categories, status and separate billing addresses are not implemented. |
+| Advanced charging conditions | Notes only. Delivery-attempt events, waiting-time blocks/rounding, weekly units and automatic fuel/weekend/holiday rules are not implemented. |
+| Routes and schedules (phase 2) | Not implemented: contract routes/stops, recurrence, exceptions and duplicate-safe job generation. |
+| Shipments and manifests (phase 3) | Not implemented: contract shipment records, import, validation, release, discrepancy and completion workflows. |
+| Driver/vehicle operations (phase 4) | Existing B2B driver assignment and POD remain. Contract assignments, fleet records, configurable evidence, failed-delivery/incident workflows and related history are not implemented. Costing vehicle profiles are not fleet records. |
+| Reconciliation and finance (phase 5) | Not implemented for contracts: verified billable work, partner statements, adjustments, approval, grouped invoices and payment linkage. Existing order invoices are not contract billing. |
+| Reporting (phase 6) | Contract operational dashboards, partner profitability reporting, expiry reminders and outstanding-reconciliation reports are not implemented. |
+| Permissions and documents | Contracts are admin-only and commercial changes are audited. The specification's expanded operational/finance roles, MFA and optional contract attachments are not implemented by this feature. |
 
 In the admin's **Pricing profiles** page, **Customer pays** shows the fixed net
 price (including any minimum), customer unit rates, or the cost-based pricing rule.

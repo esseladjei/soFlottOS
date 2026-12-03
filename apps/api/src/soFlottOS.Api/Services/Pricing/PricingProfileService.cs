@@ -222,7 +222,7 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
         return $"Pricing profile '{p.Name}' {verb}: {scope}, {strategy}{(p.IsDefault ? ", default" : string.Empty)}.";
     }
 
-    private static PricingProfileResponse ToResponse(PricingProfile p) => new(
+    internal static PricingProfileResponse ToResponse(PricingProfile p) => new(
         p.Id, p.Name, p.Description, p.BusinessUnit, p.ServiceType, p.ServiceType?.InvoiceCode(), p.ClientId, p.Client?.CompanyName,
         p.CostProfileId, p.CostProfile?.Name, p.Strategy, p.MarkupPercent, p.TargetMarginPercent, p.FixedPrice, p.MinimumPrice, p.MinimumMarginPercent,
         p.Currency, p.IsDefault, p.EffectiveFrom, p.EffectiveTo, p.Version, p.IsActive,

@@ -38,11 +38,12 @@ public sealed class ExpressContractRate : BaseEntity
 {
     public int ExpressContractId { get; set; }
     public ExpressContract Contract { get; set; } = null!;
-    public int PricingProfileId { get; set; }
-    public int PricingProfileVersion { get; set; }
+    public int? PricingProfileId { get; set; }
+    public int? PricingProfileVersion { get; set; }
     public DateOnly EffectiveFrom { get; set; }
     public DateOnly? EffectiveTo { get; set; }
     public string ProfileSnapshotJson { get; set; } = "";
+    public string? CalculationSnapshotJson { get; set; }
     public string? ReviewInputJson { get; set; }
     public string? ReviewResultJson { get; set; }
     public string? PricingSource { get; set; }

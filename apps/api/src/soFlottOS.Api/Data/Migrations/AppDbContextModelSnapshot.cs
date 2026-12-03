@@ -423,6 +423,9 @@ namespace soFlottOS.Api.Data.Migrations
                     b.Property<int?>("ApprovedByUserId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("CalculationSnapshotJson")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -435,10 +438,10 @@ namespace soFlottOS.Api.Data.Migrations
                     b.Property<int>("ExpressContractId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("PricingProfileId")
+                    b.Property<int?>("PricingProfileId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("PricingProfileVersion")
+                    b.Property<int?>("PricingProfileVersion")
                         .HasColumnType("integer");
 
                     b.Property<string>("PricingSource")
@@ -1665,8 +1668,7 @@ namespace soFlottOS.Api.Data.Migrations
                     b.HasOne("soFlottOS.Api.Domain.Entities.Pricing.PricingProfile", null)
                         .WithMany()
                         .HasForeignKey("PricingProfileId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Contract");
                 });

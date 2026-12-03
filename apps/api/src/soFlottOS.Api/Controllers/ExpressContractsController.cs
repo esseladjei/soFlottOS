@@ -4,13 +4,14 @@ using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services;
+using soFlottOS.Api.Services.Pricing;
 
 namespace soFlottOS.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/express/contracts")]
 [Authorize(Roles = Roles.Admin)]
-public sealed class ExpressContractsController(ExpressContractService service, ExpressRateReviewService reviews) : ControllerBase
+public sealed class ExpressContractsController(ExpressContractService service, ExpressContractPricingService pricing) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ExpressContractResponse>>> List([FromQuery] ServiceType serviceType, CancellationToken ct) =>
@@ -33,8 +34,12 @@ public sealed class ExpressContractsController(ExpressContractService service, E
         Ok(await service.AddRateAsync(id, request, User.GetCurrentUser(), ct));
 
     [HttpPost("{id:int}/rates/review")]
-    public async Task<ActionResult<ExpressRateReviewResponse>> ReviewRate(int id, ReviewExpressRateRequest request, CancellationToken ct) =>
-        Ok(await reviews.ReviewAsync(id, request, ct));
+    public async Task<ActionResult<PricingResult>> ReviewRate(int id, ReviewExpressRateRequest request, CancellationToken ct) =>
+        Ok(await pricing.ReviewAsync(id, request, ct));
+
+    [HttpPost("{id:int}/calculate")]
+    public async Task<ActionResult<ExpressContractCalculationResponse>> Calculate(int id, CalculateExpressContractRequest request, CancellationToken ct) =>
+        Ok(await pricing.CalculateAsync(id, request, ct));
 
     [HttpPut("{id:int}/rates/{rateId:int}/end")]
     public async Task<ActionResult<ExpressContractResponse>> CloseRate(int id, int rateId, CloseExpressRateRequest request, CancellationToken ct) =>
