@@ -69,3 +69,4 @@ jobs:
       - run: npm --prefix apps/admin ci
       - run: npm --prefix apps/admin run check
       - run: node --test apps/admin/src/features/billing/*.test.mjs apps/admin/src/lib/api/proxy-response.test.mjs apps/admin/src/components/layout/navigation.test.mjs
+      - run: node --test apps/admin/src/content/app/*help.test.mjs
