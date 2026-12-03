@@ -21,6 +21,15 @@ public static class BillingEndpoints
             Results.Ok(await service.SettleAsync(id, request, ct)));
         group.MapPost("/sync-deliveries", async (BillingWorkService service, CancellationToken ct) =>
             Results.Ok(new { created = await service.SyncDeliveriesAsync(ct) }));
+        group.MapGet("/settings", async (BillingInvoiceService service, CancellationToken ct) => Results.Ok(await service.SettingsAsync(ct)));
+        group.MapPut("/settings", async (UpdateBillingSettingsRequest request, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.SaveSettingsAsync(request, ct)));
+        group.MapGet("/invoices", async (BillingInvoiceService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
+        group.MapGet("/invoices/{id:int}", async (int id, BillingInvoiceService service, CancellationToken ct) => Results.Ok(await service.GetAsync(id, ct)));
+        group.MapPost("/invoices", async (CreateBillingInvoiceRequest request, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.DraftAsync(request, ct)));
+        group.MapPost("/invoices/{id:int}/void-draft", async (int id, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.VoidDraftAsync(id, ct)));
         return endpoints;
     }
 }

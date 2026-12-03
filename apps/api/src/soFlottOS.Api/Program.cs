@@ -114,6 +114,7 @@ builder.Services.AddScoped<IPrivacyRequestService, PrivacyRequestService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<BillingWorkService>();
+builder.Services.AddScoped<BillingInvoiceService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddSingleton(TimeProvider.System);
