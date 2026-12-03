@@ -156,6 +156,8 @@ export interface AppContent {
         drivers: string;
         invoices: string;
         bookingAvailability: string;
+        digitalOpportunities: string;
+        digitalContracts: string;
         pricing: string;
         pricingOverview: string;
         pricingCosts: string;

@@ -14,7 +14,7 @@ const nav = [
       { id: "routes", label: "Contracted routes", items: [{ href: "/express/contracted-routes", label: "Contracts & rates" }] },
       { id: "subcontracting", label: "Subcontracting", items: [{ href: "/express/subcontracting", label: "Contracts & rates" }] },
     ] },
-    { id: "digital", label: "soFlott Digital", items: [], emptyMessage: "No Digital operations are available yet." },
+    { id: "digital", label: "soFlott Digital", items: [{ href: "/digital/opportunities", label: "Opportunities" }, { href: "/digital/contracts", label: "Contracts" }] },
   ] },
   { id: "people", label: "People", items: [
     { href: "/clients", label: "Clients" },
@@ -41,6 +41,9 @@ test("active paths include every ancestor group", () => {
     ["/express/contracted-routes", ["operations", "express", "routes"]],
     ["/express/contracted-routes/42", ["operations", "express", "routes"]],
     ["/express/subcontracting", ["operations", "express", "subcontracting"]],
+    ["/digital/opportunities", ["operations", "digital"]],
+    ["/digital/opportunities/42", ["operations", "digital"]],
+    ["/digital/contracts", ["operations", "digital"]],
   ]) {
     assert.deepEqual(activeGroups(nav, pathname), expected, pathname);
   }

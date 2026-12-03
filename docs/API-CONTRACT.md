@@ -108,6 +108,22 @@ pricing to them is rejected. Existing records are not deleted.
 | GET | `/api/clients/{id}` | Admin, owning Client | `ClientDetail` |
 | PUT | `/api/clients/{id}` | Admin, owning Client | `ClientDetail` |
 
+## Digital opportunities - `/api/digital/opportunities`
+
+Administrators can list and create opportunities (`GET`, `POST`) and retrieve or
+update one (`GET`, `PUT /{id}`). References are unique. `clientId`,
+`intermediaryId`, and `endClientId` independently reference existing CRM
+clients; `ownerId`, when provided, references an administrator. The source and
+status are named enums in `DigitalOpportunitySource` and `DigitalOpportunityStatus`.
+The Digital contract register is available at `/api/digital/contracts` (Admin):
+`GET` lists contracts, `POST` creates and `PUT /{id}` updates one. The
+contracting party is distinct from the intermediary and end client; assignments
+may reference a framework for the same contracting party. `POST /{id}/rates`
+assigns an active compatible pricing profile for a non-overlapping date period,
+capturing its version and calculation inputs. `PUT /{id}/rates/{rateId}/end`
+closes an open-ended period. These records do not generate invoices or projects;
+Digital proposals, delivery and finance workflows are not yet implemented.
+
 ## Orders - `/api/orders`
 
 | Method | Route | Roles | Body | Response |

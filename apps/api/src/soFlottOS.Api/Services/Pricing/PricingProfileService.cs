@@ -53,7 +53,8 @@ public sealed class PricingProfileService(AppDbContext db, IPricingAuditService 
         var entity = await db.PricingProfiles.Include(p => p.Rates).FirstOrDefaultAsync(p => p.Id == id, ct)
                      ?? throw new NotFoundException($"Pricing profile {id} was not found.");
         var wasUsed = await db.PricingCalculations.AnyAsync(c => c.PricingProfileId == id && !c.IsSimulation, ct)
-                      || await db.ExpressContractRates.AnyAsync(r => r.PricingProfileId == id, ct);
+                      || await db.ExpressContractRates.AnyAsync(r => r.PricingProfileId == id, ct)
+                      || await db.DigitalContractRates.AnyAsync(r => r.PricingProfileId == id, ct);
         Apply(entity, request);
         if (wasUsed)
         {

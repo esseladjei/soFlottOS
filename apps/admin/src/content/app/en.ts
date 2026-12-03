@@ -167,6 +167,8 @@ export const en: AppContent = {
         dashboard: "Dashboard",
         newOrder: "New order",
         bookingAvailability: "Availability",
+        digitalOpportunities: "Opportunities",
+        digitalContracts: "Contract register",
         clients: "Clients",
         drivers: "Drivers",
         invoices: "Invoices",
