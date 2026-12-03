@@ -24,6 +24,11 @@ soFlott Digital has a separate submenu; its operational features are not yet
 available. Shared customer, finance and pricing tools remain in their existing
 menus.
 
+Contract and amendment fields include English/German guidance. Payment terms and
+billing frequency offer common choices or custom agreement text; existing text
+is preserved when editing. These fields document the agreement only and do not
+yet schedule invoices or calculate invoice due dates.
+
 Contract pricing offers **Use pricing profile** or **Custom agreed prices**.
 Custom amounts/rates are stored only on that contract and can optionally use an
 Express cost profile for profitability estimates. Saving needs no scenario review.
