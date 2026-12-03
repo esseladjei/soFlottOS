@@ -5,6 +5,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { getSessionFromRequest } from "@/lib/auth/session";
 import { getRequestLocale } from "@/i18n/server";
 import type { ApiProblemDetails, AuthResponse, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest } from "@/types/api";
+import { proxyResponseParts } from "./proxy-response";
 
 export class BackendError extends Error {
   constructor(
@@ -176,15 +177,8 @@ export async function proxyRequestToBackend(request: NextRequest, segments: stri
     throw error;
   }
 
-  const payload = backendResponse.status === 204 ? null : await backendResponse.text();
-
-  const response = new NextResponse(payload, {
-    status: backendResponse.status,
-    headers: {
-      "content-type": backendResponse.headers.get("content-type") ?? "application/json; charset=utf-8",
-      "cache-control": "no-store",
-    },
-  });
+  const { body: responseBody, headers: responseHeaders, status } = proxyResponseParts(backendResponse, request.method);
+  const response = new NextResponse(responseBody, { status, headers: responseHeaders });
 
   if (backendResponse.status === 401) {
     response.cookies.delete(SESSION_COOKIE_NAME);

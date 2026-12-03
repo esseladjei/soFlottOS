@@ -20,7 +20,11 @@ const nav = [
     { href: "/clients", label: "Clients" },
     { href: "/drivers", label: "Drivers" },
   ] },
-  { id: "billing", label: "Billing", items: [{ href: "/invoices", label: "Invoices" }] },
+  { id: "billing", label: "Finance", paths: ["/invoices"], items: [
+    { href: "/billing/work", label: "Ready to invoice" },
+    { href: "/billing/invoices", label: "Invoices" },
+    { href: "/billing/settings", label: "Billing settings" },
+  ] },
   { id: "pricing", label: "Cost & pricing", items: [
     { href: "/pricing", label: "Overview" },
     { href: "/pricing/costs", label: "Cost items" },
@@ -35,7 +39,8 @@ test("active paths include every ancestor group", () => {
     ["/orders/42", ["operations", "express", "deliveries"]],
     ["/availability", ["operations", "express", "deliveries"]],
     ["/clients", ["people"]], ["/clients/42", ["people"]],
-    ["/drivers", ["people"]], ["/invoices/42", ["billing"]],
+    ["/drivers", ["people"]], ["/invoices/42", ["billing"]], ["/billing/work/new", ["billing"]],
+    ["/billing/invoices/42", ["billing"]], ["/billing/settings", ["billing"]],
     ["/pricing", ["pricing"]], ["/pricing/costs", ["pricing"]], ["/pricing/simulator", ["pricing"]],
     ["/help", ["help"]], ["/help/pricing", ["help"]],
     ["/express/contracted-routes", ["operations", "express", "routes"]],

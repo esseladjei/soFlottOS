@@ -103,7 +103,7 @@ export default function DigitalContractsPage() {
       description={de ? "Vereinbarungen und festgehaltene Preisprofile verwalten." : "Manage agreements and frozen pricing profiles."}
       action={<Button type="button" onClick={() => setEditing(null)}>{de ? "Neuer Vertrag" : "New contract"}</Button>} />
     <p className="max-w-3xl rounded-lg border-l-4 border-orange-400 bg-orange-50 p-4 text-sm text-stone-700">
-      {de ? "Verträge und Preise dokumentieren Vereinbarungen; Rechnungen und Projekte sind noch nicht angebunden." : "Contracts and pricing record agreements; invoicing and projects are not connected yet."}
+      {de ? "Abgeschlossene Leistungen können mit der gespeicherten Vereinbarung in der Abrechnung erfasst werden." : "Record completed work in billing using the saved agreement."}
     </p>
     <div className="flex flex-wrap gap-4 text-sm font-semibold text-orange-700"><Link href="/clients" className="underline">{de ? "Geschäftspartner" : "Business partners"}</Link>
       <Link href="/pricing/profiles" className="underline">{de ? "Preisprofile verwalten" : "Manage pricing profiles"}</Link></div>
@@ -139,6 +139,7 @@ export default function DigitalContractsPage() {
         </button></li>)}</ul>
       </CardContent></Card>
       {selected && <div className="space-y-6">
+        <Link className="inline-block text-sm font-semibold text-orange-700 underline focus-visible:outline-2 focus-visible:outline-orange-500" href={`/billing/work/new?serviceType=${selected.serviceType}&contractId=${selected.id}`}>{de ? "Vertragsleistung erfassen" : "Record contract work"}</Link>
         <Card><CardHeader><div className="flex flex-wrap items-start justify-between gap-3"><div><CardTitle>{selected.title}</CardTitle>
           <p className="mt-1 text-sm text-stone-600">{selected.reference} · {selected.clientName} · {translatedLabel(labels.contractStatuses, selected.status)}</p></div>
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(selected)}>{de ? "Bearbeiten" : "Edit"}</Button></div></CardHeader>
