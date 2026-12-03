@@ -373,7 +373,7 @@ export const de: MarketingContent = {
             {
               icon: "package",
               title: "Direkte B2B-Zustellung",
-              description: "Einzelne Zustellungen zwischen Geschäftsstandorten, mit Statusverfolgung und Zustellnachweis.",
+              description: "Einzelne Zustellungen zwischen Geschäftsstandorten, mit Statusverfolgung und Zustellnachweis. Mit einem Konto für B2B-Direktzustellungen buchen und verwalten Sie diese Aufträge online.",
               page: "express/direct-b2b-delivery",
             },
             {
@@ -425,7 +425,7 @@ export const de: MarketingContent = {
         intro:
           "Wir holen Sendungen an einem Geschäftsstandort ab und stellen sie an einem anderen zu. Sie erhalten ein Angebot, einen Zustellnachweis und eine B2B-Rechnung.",
         primaryCta: { label: "Zustellangebot anfragen", page: "express/request-a-quote" },
-        secondaryCta: { label: "B2B-Zustellkonto erstellen", href: "/register" },
+        secondaryCta: { label: "Zustellkonto erstellen", href: "/register" },
         points: [
           "Preis vor der Buchung",
           "Statusverfolgung im Kundenportal",
@@ -503,7 +503,7 @@ export const de: MarketingContent = {
             {
               question: "Brauche ich ein Konto, um zu bestellen?",
               answer:
-                "Sie können ein Angebot auch ohne Konto anfragen. Das Kundenportal ist für Geschäftskunden von soFlott Express vorgesehen, um Zustellungen zu buchen, Aufträge zu verfolgen und Rechnungen herunterzuladen.",
+                "Sie können ein Angebot auch ohne Konto anfragen. Mit dem Konto für B2B-Direktzustellungen buchen Sie einzelne Zustellungen, verfolgen Aufträge und laden Rechnungen herunter. Vertragliche Liefertouren und Logistik-Subunternehmerleistungen vereinbaren Sie mit unserem Team, nicht über dieses Konto.",
             },
             {
               question: "Was passiert, wenn eine Zustellung nicht möglich ist?",
@@ -517,7 +517,7 @@ export const de: MarketingContent = {
         title: "Etwas muss zugestellt werden?",
         description: "Senden Sie uns Adressen, Zeitfenster und Sendungsdetails. Wir antworten mit einem Angebot.",
         primaryCta: { label: "Zustellangebot anfragen", page: "express/request-a-quote" },
-        secondaryCta: { label: "Beim B2B-Zustellkonto anmelden", href: "/login" },
+        secondaryCta: { label: "B2B-Direkt Login", href: "/login" },
       },
     },
 

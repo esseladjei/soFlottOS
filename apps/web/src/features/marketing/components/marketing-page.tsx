@@ -19,6 +19,7 @@ import {getDigitalVisual} from "@/features/marketing/components/digital-visual";
 import {DivisionSubnav} from "@/features/marketing/components/division-subnav";
 import {ExpressVisual, getExpressVisual} from "@/features/marketing/components/express-visual";
 import {LandingHero} from "@/features/marketing/components/landing-hero";
+import {CustomerAccess} from "@/features/marketing/components/customer-access";
 import {navLabel} from "@/features/marketing/components/marketing-nav";
 import {MarketingVisual} from "@/features/marketing/components/marketing-visual";
 import {Section} from "@/features/marketing/components/section";
@@ -163,6 +164,8 @@ export function MarketingPageView({
                 </div>
 
             )}
+
+            {page === "express/direct-b2b-delivery" ? <CustomerAccess locale={locale}/> : null}
 
             <ContentBlocks blocks={data.blocks} ctx={{locale, page, division, theme, content}}/>
 

@@ -7,6 +7,8 @@ import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BrandTagline } from "@/components/ui/brand-tagline";
 import { getPrivacyContent } from "@/content/privacy";
+import { getAppContent } from "@/content/app";
+import { PortalLink } from "@/features/auth/components/portal-link";
 import type { MarketingContent } from "@/content/marketing/types";
 import { PrivacyFooterLink } from "@/features/privacy/components/privacy-footer-link";
 import type { Locale } from "@/i18n/config";
@@ -18,6 +20,7 @@ const legalLinkClass = "font-semibold text-stone-700 hover:text-stone-950 hover:
 
 export function MarketingFooter({ locale, content }: { locale: Locale; content: MarketingContent }) {
   const { footer, common, pages } = content;
+  const portal = getAppContent(locale).auth.portal;
   const year = new Date().getFullYear();
   const { street, postalCode, city } = siteConfig.address;
 
@@ -105,6 +108,9 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
 
         <div className="mt-10 border-t border-stone-200 pt-6 text-xs text-stone-600">
           <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <li>
+              <PortalLink className={legalLinkClass} href="/login" locale={locale}>{portal.signIn}</PortalLink>
+            </li>
             {legalPages.map((page) => (
               <li key={page}>
                 <Link className={legalLinkClass} href={localePath(locale, page)}>

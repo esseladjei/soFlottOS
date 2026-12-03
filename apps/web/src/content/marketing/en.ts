@@ -376,7 +376,7 @@ export const en: MarketingContent = {
             {
               icon: "package",
               title: "Direct B2B delivery",
-              description: "Individual deliveries between business locations, with tracking and proof of delivery.",
+              description: "Individual deliveries between business locations, with tracking and proof of delivery. Create a Direct B2B delivery account to book and manage these orders online.",
               page: "express/direct-b2b-delivery",
             },
             {
@@ -428,7 +428,7 @@ export const en: MarketingContent = {
         intro:
           "We collect shipments from one business location and deliver them to another. You receive a quote, proof of delivery and a B2B invoice.",
         primaryCta: { label: "Request a delivery quote", page: "express/request-a-quote" },
-        secondaryCta: { label: "Create a B2B delivery account", href: "/register" },
+        secondaryCta: { label: "Create delivery account", href: "/register" },
         points: [
           "Price before you book",
           "Status tracking in the customer portal",
@@ -506,7 +506,7 @@ export const en: MarketingContent = {
             {
               question: "Do I need an account to order?",
               answer:
-                "You can request a quote without an account. The customer portal is for business customers of soFlott Express to book deliveries, track orders and download invoices.",
+                "You can request a quote without an account. The Direct B2B delivery account lets your company book individual deliveries, track orders and download invoices. Contracted delivery routes and logistics subcontracting are arranged with our team, not through this account.",
             },
             {
               question: "What if a delivery cannot be completed?",
@@ -520,7 +520,7 @@ export const en: MarketingContent = {
         title: "Need something delivered?",
         description: "Send us the addresses, time window and shipment details and we will reply with a quote.",
         primaryCta: { label: "Request a delivery quote", page: "express/request-a-quote" },
-        secondaryCta: { label: "B2B delivery account login", href: "/login" },
+        secondaryCta: { label: "Direct B2B login", href: "/login" },
       },
     },
 
