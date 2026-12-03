@@ -1,4 +1,5 @@
 using soFlottOS.Api.Domain.Entities;
+using soFlottOS.Api.Dtos;
 
 namespace soFlottOS.Api.Services.Email;
 
@@ -16,6 +17,8 @@ public sealed record AccountCreatedEmail(User User) : EmailTemplateModel;
 public sealed record ClientOnboardedEmail(Client Client) : EmailTemplateModel;
 public sealed record OrderEmail(Order Order, OrderEmailKind Kind, EmailAudience Audience) : EmailTemplateModel;
 public sealed record InvoiceEmail(Invoice Invoice, InvoiceEmailKind Kind) : EmailTemplateModel;
+public sealed record SharedInvoiceEmail(BillingIssuer Issuer, string BuyerName, string Number, decimal GrossTotal,
+    DateTimeOffset DueDate, bool IsCredit, IReadOnlyList<EmailAttachment> Attachments) : EmailTemplateModel;
 public sealed record PrivacyRequestEmail(PrivacyRequest Request, PrivacyRequestEmailKind Kind) : EmailTemplateModel;
 
 public interface IEmailTemplateRenderer

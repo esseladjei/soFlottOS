@@ -4,6 +4,7 @@ using System.Text;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
+using soFlottOS.Api.Dtos;
 
 namespace soFlottOS.Api.Services.Email;
 
@@ -29,6 +30,7 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
             ClientOnboardedEmail onboarded => Onboarded(onboarded.Client, locale),
             OrderEmail order => OrderUpdate(order, locale),
             InvoiceEmail invoice => InvoiceUpdate(invoice, locale),
+            SharedInvoiceEmail invoice => SharedInvoice(invoice, locale),
             PrivacyRequestEmail privacy => PrivacyRequestUpdate(privacy, locale),
             _ => throw new ArgumentOutOfRangeException(nameof(model), "Unsupported email template.")
         };
@@ -148,6 +150,8 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
     private EmailContent InvoiceUpdate(InvoiceEmail model, string locale)
     {
         var invoice = model.Invoice;
+        var order = invoice.Order ?? throw new InvalidOperationException("Legacy invoice email requires an order.");
+        var invoiceNumber = invoice.InvoiceNumber ?? throw new InvalidOperationException("Legacy invoice email requires a number.");
         var client = invoice.Client;
         var (heading, intro) = model.Kind switch
         {
@@ -161,7 +165,7 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
         var culture = EmailTranslations.Culture(locale);
         List<(string Label, string Value)> details =
         [
-            (T(locale, "invoice.number"), invoice.InvoiceNumber),
+            (T(locale, "invoice.number"), invoiceNumber),
             (T(locale, "invoice.order"), $"#{invoice.OrderId}"),
             (T(locale, "invoice.date"), Date(invoice.IssuedAt, locale)),
             (T(locale, "invoice.due"), Date(invoice.DueDate, locale)),
@@ -185,20 +189,20 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
         List<EmailAttachment> attachments = [];
         if (model.Kind is InvoiceEmailKind.Issued or InvoiceEmailKind.Sent)
         {
-            var document = Document(locale, T(locale, "invoice.document"), invoice.InvoiceNumber,
+            var document = Document(locale, T(locale, "invoice.document"), invoiceNumber,
                 $"<h2>{E(T(locale, "invoice.issuer"))}</h2>{Address(seller.CompanyName, seller.Street, seller.PostalCode, seller.City, seller.Country)}" +
                 $"<p>{E(T(locale, "invoice.taxId"))}: {E(seller.TaxIdNumber)}<br>{E(seller.Email)} · {E(seller.Phone)}</p>" +
                 $"<h2>{E(T(locale, "invoice.recipient"))}</h2>{Address(client.CompanyName, client.Street, client.PostalCode, client.City, client.Country)}" +
                 $"<p>{E(T(locale, "invoice.vatId"))}: {E(client.TaxIdNumber ?? "")}</p><h2>{E(T(locale, "invoice.service"))}</h2>" +
                 Details(
                 [
-                    (T(locale, "order.pickup"), invoice.Order.PickupAddress),
-                    (T(locale, "order.dropoff"), invoice.Order.DropoffAddress),
+                    (T(locale, "order.pickup"), order.PickupAddress),
+                    (T(locale, "order.dropoff"), order.DropoffAddress),
                     (T(locale, "invoice.serviceDate"),
-                        invoice.Order.DeliveredAt.HasValue
-                            ? Date(invoice.Order.DeliveredAt.Value, locale)
+                        order.DeliveredAt.HasValue
+                            ? Date(order.DeliveredAt.Value, locale)
                             : T(locale, "invoice.notCompleted")),
-                    (T(locale, "invoice.reference"), invoice.Order.ExternalReference ?? "")
+                    (T(locale, "invoice.reference"), order.ExternalReference ?? "")
                 ]) + Details(details) + $"<p>{E(instructions)}</p>");
             // IDs, not user-controlled invoice numbers, determine the attachment filename.
             attachments.Add(Attachment(
@@ -208,6 +212,25 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
         return Build(locale, $"soFlott · {heading} · {invoice.InvoiceNumber}", heading, client.ContactPerson, intro,
             details, client.UserId.HasValue ? Link($"/client/orders/{invoice.OrderId}/invoice") : null,
             T(locale, "invoice.action"), instructions, attachments);
+    }
+
+    private EmailContent SharedInvoice(SharedInvoiceEmail model, string locale)
+    {
+        var heading = model.IsCredit
+            ? locale == "en" ? "Invoice correction" : "Rechnungskorrektur"
+            : T(locale, "invoice.heading");
+        var intro = locale == "en"
+            ? "Attached are your validated electronic invoice in PDF and XML formats. The PDF can also be printed."
+            : "Anbei erhalten Sie Ihre validierte elektronische Rechnung als PDF und XML. Das PDF kann auch ausgedruckt werden.";
+        var note = model.IsCredit
+            ? locale == "en" ? "This document corrects the referenced invoice. Please do not pay this credit amount."
+                : "Dieses Dokument korrigiert die angegebene Rechnung. Bitte überweisen Sie diesen Korrekturbetrag nicht."
+            : string.Format(EmailTranslations.Culture(locale), T(locale, "invoice.bankInstructions"),
+                model.Number, model.Issuer.Iban, model.Issuer.Bic, model.Issuer.BankName);
+        return Build(locale, $"soFlott · {heading} · {model.Number}", heading, model.BuyerName, intro,
+            [(T(locale, "invoice.number"), model.Number), (T(locale, "invoice.due"), Day(model.DueDate, locale)),
+                (T(locale, "order.total"), Money(Math.Abs(model.GrossTotal), locale))],
+            null, null, note, model.Attachments, model.Issuer);
     }
 
     private EmailContent PrivacyRequestUpdate(PrivacyRequestEmail model, string locale)
@@ -233,8 +256,14 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
 
     private EmailContent Build(string locale, string subject, string heading, string name, string intro,
         IReadOnlyList<(string Label, string Value)> details, string? url, string? action, string note,
-        IReadOnlyList<EmailAttachment>? attachments = null)
+        IReadOnlyList<EmailAttachment>? attachments = null, BillingIssuer? frozenIssuer = null)
     {
+        var companyName = frozenIssuer?.CompanyName ?? seller.CompanyName;
+        var address = frozenIssuer is null
+            ? $"{seller.Street}, {seller.PostalCode} {seller.City}, {seller.Country}"
+            : $"{frozenIssuer.Street}, {frozenIssuer.PostalCode} {frozenIssuer.City}, {frozenIssuer.CountryCode}";
+        var email = frozenIssuer?.Email ?? seller.Email;
+        var phone = frozenIssuer?.Phone ?? seller.Phone;
         var button = url is null ? "" :
             $"<p style=\"margin:28px 0\"><a href=\"{E(url)}\" style=\"background:#f97316;color:#111827;text-decoration:none;padding:14px 22px;border-radius:8px;font-weight:bold;display:inline-block\">{E(action ?? "")}</a></p>";
         var html = $$"""
@@ -249,14 +278,14 @@ public sealed class EmailTemplateRenderer(EmailOptions options, InvoicingOptions
             <p style="line-height:1.7">{{E(intro)}}</p>{{Details(details)}}{{button}}<p style="font-size:14px;line-height:1.6;color:#4b5563">{{E(note)}}</p>
             <p style="line-height:1.6">{{E(T(locale, "closing"))}}<br><strong>{{E(T(locale, "team"))}}</strong></p></td></tr>
             <tr><td style="padding:24px 32px;background:#f9fafb;font-size:12px;line-height:1.7;color:#6b7280">
-            {{E(seller.CompanyName)}}<br>{{E($"{seller.Street}, {seller.PostalCode} {seller.City}, {seller.Country}")}}<br>
-            {{E(T(locale, "brand.contact"))}} {{E(string.IsNullOrWhiteSpace(options.ReplyTo) ? seller.Email : options.ReplyTo)}} · {{E(seller.Phone)}}<br>
+            {{E(companyName)}}<br>{{E(address)}}<br>
+            {{E(T(locale, "brand.contact"))}} {{E(frozenIssuer is not null || string.IsNullOrWhiteSpace(options.ReplyTo) ? email : options.ReplyTo)}} · {{E(phone)}}<br>
             {{E(T(locale, "brand.noAdvertising"))}}</td></tr></table></td></tr></table></body></html>
             """;
         var text = $"soFlott · {EmailBranding.Tagline(locale)}\n\n{heading}\n\n{Greeting(locale, name)}\n\n{intro}\n\n" +
             string.Join("\n", details.Select(item => $"{item.Label}: {item.Value}")) +
             (url is null ? "" : $"\n\n{action}: {url}") +
-            $"\n\n{note}\n\n{T(locale, "closing")}\n{T(locale, "team")}\n{seller.CompanyName}\n{seller.Email} | {seller.Phone}";
+            $"\n\n{note}\n\n{T(locale, "closing")}\n{T(locale, "team")}\n{companyName}\n{email} | {phone}";
         return new EmailContent(subject.Replace('\r', ' ').Replace('\n', ' '), html, text, attachments ?? []);
     }
 

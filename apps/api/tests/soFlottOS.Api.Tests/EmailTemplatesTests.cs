@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Domain;
+using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Services.Email;
 using Xunit;
 
@@ -206,7 +207,7 @@ public sealed class EmailTemplatesTests
         invoice.Client.User = null;
         Assert.DoesNotContain("href=\"https://app.example.com", _renderer.Render(new ClientOnboardedEmail(invoice.Client)).Html);
         Assert.DoesNotContain("href=\"https://app.example.com", _renderer.Render(new InvoiceEmail(invoice, InvoiceEmailKind.Issued)).Html);
-        Assert.DoesNotContain("href=\"https://app.example.com", _renderer.Render(new OrderEmail(invoice.Order, OrderEmailKind.Confirmed, EmailAudience.Customer)).Html);
+        Assert.DoesNotContain("href=\"https://app.example.com", _renderer.Render(new OrderEmail(Assert.IsType<Order>(invoice.Order), OrderEmailKind.Confirmed, EmailAudience.Customer)).Html);
     }
 
     [Fact]
@@ -384,7 +385,7 @@ public sealed class EmailTemplatesTests
         invoice.IssuedAt = time;
         invoice.DueDate = time;
         invoice.PaidAt = time;
-        invoice.Order.DeliveredAt = time;
+        Assert.IsType<Order>(invoice.Order).DeliveredAt = time;
 
         foreach (var kind in Enum.GetValues<InvoiceEmailKind>())
         {
@@ -424,12 +425,12 @@ public sealed class EmailTemplatesTests
     {
         var invoice = EmailSamples.Invoice();
         invoice.Client.User!.PreferredLocale = "en";
-        invoice.Order.AssignedDriver!.PreferredLocale = "de";
+        Assert.IsType<Order>(invoice.Order).AssignedDriver!.PreferredLocale = "de";
         EmailTemplateModel[] models =
         [
             new AccountCreatedEmail(invoice.Client.User),
             new ClientOnboardedEmail(invoice.Client),
-            new OrderEmail(invoice.Order, OrderEmailKind.Assigned, EmailAudience.Customer),
+            new OrderEmail(Assert.IsType<Order>(invoice.Order), OrderEmailKind.Assigned, EmailAudience.Customer),
             new InvoiceEmail(invoice, InvoiceEmailKind.Issued)
         ];
         foreach (var model in models)
@@ -475,7 +476,7 @@ public sealed class EmailTemplatesTests
             new AccountCreatedEmail(invoice.Client.User!),
             new ClientOnboardedEmail(invoice.Client),
             .. Enum.GetValues<OrderEmailKind>().Select(kind =>
-                new OrderEmail(invoice.Order, kind, EmailAudience.Customer)),
+                new OrderEmail(Assert.IsType<Order>(invoice.Order), kind, EmailAudience.Customer)),
             .. Enum.GetValues<InvoiceEmailKind>().Select(kind => new InvoiceEmail(invoice, kind))
         ];
 

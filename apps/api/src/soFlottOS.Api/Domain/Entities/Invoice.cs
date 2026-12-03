@@ -1,14 +1,9 @@
 namespace soFlottOS.Api.Domain.Entities;
 
 /// <summary>
-/// A legally compliant German invoice (Rechnung) for exactly one order.
-/// It is created automatically when the client places the order, so the client can pay
-/// by bank transfer (Überweisung) or PayPal straight away.
-/// <para>
-/// The invoice number is consecutive per year and carries a three-letter service code so anyone can
-/// tell which service it bills (e.g. SOFLOTT-DLV-2026-1001 = on-demand delivery, SOFLOTT-SWD-2026-1002
-/// = software development), as required by German bookkeeping rules (§14 UStG).
-/// </para>
+/// Shared service invoice or preserved legacy order invoice.
+/// Shared drafts reserve approved work; issuance assigns the number and freezes
+/// party snapshots, selling-side lines and validated documents.
 /// </summary>
 public sealed class Invoice : BaseEntity
 {
@@ -18,7 +13,7 @@ public sealed class Invoice : BaseEntity
 
     public Client Client { get; set; } = null!;
 
-    /// <summary>The single order this invoice bills.</summary>
+    /// <summary>Legacy order association; shared invoices instead reserve billable work.</summary>
     public int? OrderId { get; set; }
 
     public Order? Order { get; set; }

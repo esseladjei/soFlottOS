@@ -236,7 +236,7 @@ public sealed class OrderService(
             order.PricingCalculationId = await pricingEngine.SaveOrderSnapshotAsync(engineQuote, order.Id, client.Id, currentUser.UserId, cancellationToken);
         }
 
-        // Every order is invoiced immediately (German MVP flow: Rechnung first, payment later).
+        // Preserve legacy booking invoices unless completed-work billing is explicitly enabled.
         emails.OrderChanged(order, OrderEmailKind.Confirmed);
         if (invoicingOptions?.UseCompletedWorkBilling != true)
         {

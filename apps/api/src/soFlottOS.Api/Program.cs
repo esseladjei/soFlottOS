@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data;
@@ -17,6 +16,7 @@ using soFlottOS.Api.Services.Pricing;
 using soFlottOS.Api.Services.Notifications;
 using soFlottOS.Api.Services.Security;
 using soFlottOS.Api.Services.Email;
+using soFlottOS.Api.Services.BillingDocuments;
 
 // ---------------------------------------------------------------------------
 // Startup file ("composition root").
@@ -60,6 +60,8 @@ var privacyOptions = ReadOptions<PrivacyOptions>(builder.Configuration, PrivacyO
 privacyOptions.Validate();
 
 var databaseOptions = ReadOptions<DatabaseOptions>(builder.Configuration, DatabaseOptions.SectionName);
+var billingAutomationOptions = builder.Configuration.GetSection("BillingAutomation").Get<BillingAutomationOptions>() ?? new();
+billingAutomationOptions.Validate();
 
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton(pricingOptions);
@@ -70,6 +72,7 @@ builder.Services.AddSingleton(seedOptions);
 builder.Services.AddSingleton(databaseOptions);
 builder.Services.AddSingleton(emailOptions);
 builder.Services.AddSingleton(privacyOptions);
+builder.Services.AddSingleton(billingAutomationOptions);
 builder.Services.AddSingleton(TimeProvider.System);
 // --- 2. Dependency injection ----------------------------------------------
 
@@ -116,7 +119,8 @@ builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
 builder.Services.AddScoped<BillingWorkService>();
 builder.Services.AddScoped<BillingInvoiceService>();
-builder.Services.TryAddScoped<IBillingDocumentIssuer, UnavailableBillingDocumentIssuer>();
+builder.Services.AddBillingDocuments(builder.Configuration);
+builder.Services.AddHostedService<BillingAutomationWorker>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -296,6 +300,7 @@ app.MapDigitalEndpoints();
 app.MapOrderEndpoints();
 app.MapInvoiceEndpoints();
 app.MapBillingEndpoints();
+app.MapBillingDocumentEndpoints();
 app.MapDriverEndpoints();
 app.MapAdminEndpoints();
 app.MapBookingAvailabilityEndpoints();
