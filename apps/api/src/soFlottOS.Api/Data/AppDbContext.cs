@@ -355,6 +355,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Invoice numbers must be unique (German bookkeeping requirement).
         invoice.HasIndex(entity => entity.InvoiceNumber).IsUnique();
+        invoice.HasIndex(entity => entity.CorrectionOfId).IsUnique()
+            .HasFilter("\"CorrectionOfId\" IS NOT NULL AND \"Status\" <> 'Cancelled'");
+        invoice.HasOne(x => x.CorrectionOf).WithMany(x => x.Corrections)
+            .HasForeignKey(x => x.CorrectionOfId).OnDelete(DeleteBehavior.Restrict);
         invoice.HasIndex(entity => entity.Status);
 
         invoice.HasOne(entity => entity.Client)
@@ -396,6 +400,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         line.Property(x => x.VatRate).HasPrecision(5, 4);
         var payment = modelBuilder.Entity<BillingPayment>();
         payment.HasOne(x => x.Invoice).WithMany(x => x.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        payment.HasIndex(x => new { x.InvoiceId, x.Reference }).IsUnique();
         payment.Property(x => x.Amount).HasPrecision(18, 2);
         modelBuilder.Entity<BillingSettings>().HasIndex(x => x.Version).IsUnique();
         modelBuilder.Entity<BillingNumberCounter>().HasKey(x => x.Year);

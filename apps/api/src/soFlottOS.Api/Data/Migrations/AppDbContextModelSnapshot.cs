@@ -49,6 +49,9 @@ namespace soFlottOS.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ApprovalEvidence")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset?>("ApprovedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -312,7 +315,8 @@ namespace soFlottOS.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("InvoiceId");
+                    b.HasIndex("InvoiceId", "Reference")
+                        .IsUnique();
 
                     b.ToTable("BillingPayments");
                 });
@@ -1145,6 +1149,10 @@ namespace soFlottOS.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("CorrectionOfId")
+                        .IsUnique()
+                        .HasFilter("\"CorrectionOfId\" IS NOT NULL AND \"Status\" <> 'Cancelled'");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -2463,12 +2471,19 @@ namespace soFlottOS.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("soFlottOS.Api.Domain.Entities.Invoice", "CorrectionOf")
+                        .WithMany("Corrections")
+                        .HasForeignKey("CorrectionOfId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("soFlottOS.Api.Domain.Entities.Order", "Order")
                         .WithOne("Invoice")
                         .HasForeignKey("soFlottOS.Api.Domain.Entities.Invoice", "OrderId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Client");
+
+                    b.Navigation("CorrectionOf");
 
                     b.Navigation("Order");
                 });
@@ -2619,6 +2634,8 @@ namespace soFlottOS.Api.Data.Migrations
 
             modelBuilder.Entity("soFlottOS.Api.Domain.Entities.Invoice", b =>
                 {
+                    b.Navigation("Corrections");
+
                     b.Navigation("Lines");
 
                     b.Navigation("Payments");

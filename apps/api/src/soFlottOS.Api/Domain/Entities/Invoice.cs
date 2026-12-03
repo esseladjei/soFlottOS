@@ -30,6 +30,8 @@ public sealed class Invoice : BaseEntity
     public string? BuyerReference { get; set; }
     public int PaymentTermsDays { get; set; }
     public int? CorrectionOfId { get; set; }
+    public Invoice? CorrectionOf { get; set; }
+    public ICollection<Invoice> Corrections { get; } = new List<Invoice>();
     public string? CorrectionReason { get; set; }
     public ICollection<BillingLine> Lines { get; } = new List<BillingLine>();
     public ICollection<BillingPayment> Payments { get; } = new List<BillingPayment>();

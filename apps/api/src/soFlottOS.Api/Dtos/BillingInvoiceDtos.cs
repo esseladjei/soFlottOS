@@ -22,4 +22,4 @@ public sealed record BillingInvoiceResponse(int Id, string? InvoiceNumber, int C
     decimal NetTotal, decimal VatTotal, decimal GrossTotal, decimal PaidTotal, decimal Balance,
     IReadOnlyList<BillingLineResponse> Lines, IReadOnlyList<BillingPaymentResponse> Payments,
     BillingIssuer? Issuer, BillingBuyer? Buyer, string? BuyerReference, int PaymentTermsDays,
-    int? CorrectionOfId, string? CorrectionReason);
+    int? CorrectionOfId, string? CorrectionReason, bool IsSharedBilling);

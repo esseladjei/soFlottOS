@@ -26,7 +26,7 @@ public sealed class BillingWorkTests
         Assert.Equal(15, work.NetTotal);
         await Assert.ThrowsAsync<ConflictException>(() => service.SettleAsync(work.Id, new("voucher", 15, DateTimeOffset.UtcNow, "received"), default));
         await service.ApproveAsync(work.Id, "Verified quantities", new(1, UserRole.Admin, "admin@example.com"), default);
-        var settled = await service.SettleAsync(work.Id, new("voucher", 15, DateTimeOffset.UtcNow, "received"), default);
+        var settled = await service.SettleAsync(work.Id, new("voucher", 17.85m, DateTimeOffset.UtcNow, "received"), default);
         Assert.Equal(BillableWorkStatus.Settled, settled.Status);
         await Assert.ThrowsAsync<ConflictException>(() => service.SettleAsync(work.Id, new("voucher", 15, DateTimeOffset.UtcNow, "received"), default));
         await Assert.ThrowsAsync<ConflictException>(() => service.CreateAsync(request, default));

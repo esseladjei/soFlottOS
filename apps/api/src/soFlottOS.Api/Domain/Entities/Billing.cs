@@ -23,6 +23,7 @@ public sealed class BillableWork : BaseEntity
     public int? ExpressContractId { get; set; }
     public int? DigitalContractId { get; set; }
     public string? Evidence { get; set; }
+    public string? ApprovalEvidence { get; set; }
     public string? ManualReason { get; set; }
     public bool SelfBilling { get; set; }
     public BillableWorkStatus Status { get; set; } = BillableWorkStatus.Pending;

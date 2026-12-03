@@ -14,7 +14,7 @@ public static class BillingEndpoints
         group.MapPost("/work", async (CreateBillableWorkRequest request, BillingWorkService service, CancellationToken ct) =>
             Results.Ok(await service.CreateAsync(request, ct)));
         group.MapPost("/work/{id:int}/approve", async (int id, BillingWorkActionRequest request, HttpContext context, BillingWorkService service, CancellationToken ct) =>
-            Results.Ok(await service.ApproveAsync(id, request.Evidence, context.User.GetCurrentUser(), ct)));
+            Results.Ok(await service.ApproveAsync(id, request.Evidence, context.User.GetCurrentUser(), ct, request.TaxEvidence)));
         group.MapPost("/work/{id:int}/hold", async (int id, BillingWorkActionRequest request, BillingWorkService service, CancellationToken ct) =>
             Results.Ok(await service.HoldAsync(id, request.Reason, ct)));
         group.MapPost("/work/{id:int}/settlement", async (int id, SelfBillingSettlementRequest request, BillingWorkService service, CancellationToken ct) =>
@@ -25,11 +25,22 @@ public static class BillingEndpoints
         group.MapPut("/settings", async (UpdateBillingSettingsRequest request, BillingInvoiceService service, CancellationToken ct) =>
             Results.Ok(await service.SaveSettingsAsync(request, ct)));
         group.MapGet("/invoices", async (BillingInvoiceService service, CancellationToken ct) => Results.Ok(await service.ListAsync(ct)));
-        group.MapGet("/invoices/{id:int}", async (int id, BillingInvoiceService service, CancellationToken ct) => Results.Ok(await service.GetAsync(id, ct)));
         group.MapPost("/invoices", async (CreateBillingInvoiceRequest request, BillingInvoiceService service, CancellationToken ct) =>
             Results.Ok(await service.DraftAsync(request, ct)));
         group.MapPost("/invoices/{id:int}/void-draft", async (int id, BillingInvoiceService service, CancellationToken ct) =>
             Results.Ok(await service.VoidDraftAsync(id, ct)));
+        group.MapPost("/invoices/{id:int}/issue", async (int id, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.IssueAsync(id, ct)));
+        group.MapPost("/invoices/{id:int}/payments", async (int id, BillingPaymentRequest request, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.PaymentAsync(id, request, ct)));
+        group.MapPost("/invoices/{id:int}/credit", async (int id, BillingCreditRequest request, BillingInvoiceService service, CancellationToken ct) =>
+            Results.Ok(await service.CreditAsync(id, request, ct)));
+        endpoints.MapGet("/api/billing/invoices/mine", async (HttpContext context, BillingInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.ListMineAsync(context.User.GetCurrentUser(), ct)))
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Client)).WithTags("Billing");
+        endpoints.MapGet("/api/billing/invoices/{id:int}", async (int id, HttpContext context, BillingInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.GetAuthorizedAsync(id, context.User.GetCurrentUser(), ct)))
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.Client)).WithTags("Billing");
         return endpoints;
     }
 }

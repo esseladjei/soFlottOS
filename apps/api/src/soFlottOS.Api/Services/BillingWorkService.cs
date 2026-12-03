@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Data;
@@ -54,6 +55,7 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         if (string.IsNullOrWhiteSpace(r.Reference) || r.Reference.Trim().Length > 200 ||
             string.IsNullOrWhiteSpace(r.Description) || r.Description.Length > 2000 ||
             r.ServiceFrom == default || r.ServiceTo < r.ServiceFrom ||
+            r.ServiceTo > DateOnly.FromDateTime(BusinessTime.ToLocal(clock.GetUtcNow()).DateTime) ||
             r.Quantity <= 0 || r.Quantity > 1000000 || decimal.Round(r.Quantity, 4) != r.Quantity)
             throw new ValidationException("A reference, description, valid service period and positive quantity are required.");
         var client = await db.Clients.FindAsync([r.ClientId], ct) ?? throw new NotFoundException("Client not found.");
@@ -77,8 +79,10 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                 ?? throw new ConflictException("The agreed pricing snapshot is unavailable.");
             if (!string.Equals(profile.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
                 throw new ValidationException("Only EUR is supported.");
+            if (profile.Strategy != PricingStrategyType.RateCard || profile.MinimumPrice > 0)
+                throw new ValidationException("This work requires a simple agreed rate card without a minimum price.");
             var rates = profile.Rates.Where(x => x.Unit == r.Unit).ToList();
-            if (rates.Count != 1 || rates[0].IncludedQuantity != 0 || rates[0].Rate < 0)
+            if (rates.Count != 1 || rates[0].IncludedQuantity != 0 || rates[0].Rate < 0 || rates[0].Rate > 1000000)
                 throw new ValidationException("The agreed snapshot must contain exactly one rate for this unit without an included allowance.");
             price = rates[0].Rate;
         }
@@ -116,7 +120,8 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
             throw new ValidationException("This work kind is not supported by a Digital contract.");
         var digital = await db.DigitalContracts.AsNoTracking().Include(x => x.Rates).SingleOrDefaultAsync(x => x.Id == r.DigitalContractId, ct)
             ?? throw new NotFoundException("Contract not found.");
-        if (digital.ClientId != r.ClientId || digital.ServiceType != r.ServiceType || digital.Status != "Active" ||
+        if ((digital.ClientId != r.ClientId && digital.IntermediaryId != r.ClientId) ||
+            digital.ServiceType != r.ServiceType || digital.Status != "Active" ||
             digital.StartDate > r.ServiceFrom || (digital.EndDate != null && digital.EndDate < r.ServiceTo) ||
             !string.Equals(digital.Currency, "EUR", StringComparison.OrdinalIgnoreCase))
             throw new ValidationException("The active EUR contract must match the payer, service and work period.");
@@ -130,18 +135,22 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         if (!Enum.IsDefined(treatment)) throw new ValidationException("A valid tax treatment is required.");
         if (treatment != TaxTreatment.StandardGermanVat && string.IsNullOrWhiteSpace(evidence))
             throw new ValidationException("Evidence for the tax decision is required.");
+        var vat = client.TaxIdNumber?.Trim().ToUpperInvariant();
         if (treatment == TaxTreatment.ReverseChargeEu &&
-            (string.IsNullOrWhiteSpace(client.TaxIdNumber) || client.TaxIdNumber.Trim().Length < 4))
+            (vat is null || !Regex.IsMatch(vat, "^(AT|BE|BG|HR|CY|CZ|DK|EE|FI|FR|EL|HU|IE|IT|LV|LT|LU|MT|NL|PL|PT|RO|SK|SI|ES|SE)[A-Z0-9]{2,12}$", RegexOptions.CultureInvariant)))
             throw new ValidationException("Reverse charge requires the buyer's VAT ID and validation evidence.");
     }
 
-    public async Task<BillingWorkResponse> ApproveAsync(int id, string? evidence, CurrentUser user, CancellationToken ct)
+    public async Task<BillingWorkResponse> ApproveAsync(int id, string? evidence, CurrentUser user, CancellationToken ct, string? taxEvidence = null)
     {
         var work = await GetAsync(id, ct);
         if (work.Status is not (BillableWorkStatus.Pending or BillableWorkStatus.Held))
             throw new ConflictException("Only pending or held work can be approved.");
         if (string.IsNullOrWhiteSpace(evidence)) throw new ValidationException("Approval evidence is required.");
-        work.Evidence = evidence.Trim(); work.HoldReason = null; work.ApprovedByUserId = user.UserId;
+        var decisionEvidence = string.IsNullOrWhiteSpace(taxEvidence) ? work.TaxEvidence : taxEvidence.Trim();
+        ValidateTax(work.Client, work.TaxTreatment, decisionEvidence);
+        work.TaxEvidence = decisionEvidence;
+        work.ApprovalEvidence = evidence.Trim(); work.HoldReason = null; work.ApprovedByUserId = user.UserId;
         work.ApprovedAt = clock.GetUtcNow(); work.Status = BillableWorkStatus.Approved;
         await SaveAsync(ct);
         return Response(work);
@@ -167,6 +176,9 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         if (string.IsNullOrWhiteSpace(r.Reference) || string.IsNullOrWhiteSpace(r.Evidence) ||
             r.Amount <= 0 || r.ReceivedAt == default || decimal.Round(r.Amount, 2) != r.Amount)
             throw new ValidationException("A settlement reference, amount, date and evidence are required.");
+        var net = decimal.Round(work.Quantity * work.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        var expected = net + decimal.Round(net * work.VatRate, 2, MidpointRounding.AwayFromZero);
+        if (r.Amount != expected) throw new ConflictException("The settlement differs from the agreed gross amount; hold and reconcile the work.");
         db.SelfBillingSettlements.Add(new() { WorkId = id, Reference = r.Reference.Trim(), Amount = r.Amount,
             ReceivedAt = r.ReceivedAt, Evidence = r.Evidence.Trim() });
         work.Status = BillableWorkStatus.Settled;
@@ -188,5 +200,5 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
         w.Kind, w.Reference, w.Description, w.ServiceFrom, w.ServiceTo, w.Quantity, w.Unit, w.UnitPrice,
         decimal.Round(w.Quantity * w.UnitPrice, 2, MidpointRounding.AwayFromZero), w.VatRate, w.TaxTreatment,
         w.TaxEvidence, JsonSerializer.Deserialize<JsonElement>(w.PricingSnapshot), w.ExpressContractId, w.DigitalContractId,
-        w.Evidence, w.ManualReason, w.SelfBilling, w.Status, w.InvoiceId, w.HoldReason, w.ApprovedByUserId, w.ApprovedAt);
+        w.Evidence, w.ManualReason, w.SelfBilling, w.Status, w.InvoiceId, w.HoldReason, w.ApprovedByUserId, w.ApprovedAt, w.ApprovalEvidence);
 }
