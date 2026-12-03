@@ -50,9 +50,19 @@ public sealed class BillingWorkService(AppDbContext db, TimeProvider clock)
                     throw new ConflictException($"The booked pricing snapshot for order {order.Id} does not match the order.");
                 if (result?.PriceLines is not null && result.FinalNetSellingPrice != order.NetPrice)
                     throw new ConflictException($"The booked pricing breakdown for order {order.Id} does not match the order.");
+                PricingQuantities bookedQuantities;
+                try
+                {
+                    bookedQuantities = JsonSerializer.Deserialize<PricingRequest>(calculation.InputJson,
+                        ExpressContractPricingService.JsonOptions)?.Quantities ?? new PricingQuantities();
+                }
+                catch (JsonException)
+                {
+                    bookedQuantities = new PricingQuantities();
+                }
                 var lines = result?.PriceLines is null
                     ? new[] { new BillingSellingLine($"Delivery {order.Id}", 1, PricingUnit.Delivery, order.NetPrice, order.NetPrice) }
-                    : BillingSellingPrices.FromCalculation(result, null, new PricingQuantities());
+                    : BillingSellingPrices.FromCalculation(result, null, bookedQuantities);
                 pricingSnapshot = BillingSellingPrices.Snapshot("order", lines, orderId: order.Id);
             }
             else

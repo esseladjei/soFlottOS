@@ -228,11 +228,13 @@ public sealed class BillingWorkTests
         var profile = new PricingProfile { Name = "Booking", BusinessUnit = BusinessUnit.Express, Strategy = PricingStrategyType.RateCard };
         profile.Rates.Add(new PricingProfileRate { Label = "Base", Unit = PricingUnit.Fixed, Rate = 10 });
         profile.Rates.Add(new PricingProfileRate { Label = "Distance", Unit = PricingUnit.Kilometre, Rate = 2, SortOrder = 1 });
-        var result = PricingCalculator.Calculate(new(ServiceType.OnDemandDelivery, client.Id,
-                new(Kilometres: 3), Discounts: [new("Discount", 2)]),
+        var request = new PricingRequest(ServiceType.OnDemandDelivery, client.Id,
+            new(Kilometres: 3), Discounts: [new("Discount", 2)]);
+        var result = PricingCalculator.Calculate(request,
             profile, TaxTreatment.StandardGermanVat, .19m, new(2026, 1, 1));
         var calculation = new PricingCalculation { OrderId = order.Id, Currency = "EUR", FinalNetSellingPrice = 14,
-            BreakdownJson = JsonSerializer.Serialize(result, ExpressContractPricingService.JsonOptions) };
+            BreakdownJson = JsonSerializer.Serialize(result, ExpressContractPricingService.JsonOptions),
+            InputJson = JsonSerializer.Serialize(request, ExpressContractPricingService.JsonOptions) };
         db.PricingCalculations.Add(calculation);
         await db.SaveChangesAsync();
         order.PricingCalculationId = calculation.Id;
@@ -243,6 +245,7 @@ public sealed class BillingWorkTests
         Assert.Equal(14, work.NetTotal);
         var lines = ((JsonElement)work.PricingSnapshot).GetProperty("priceLines");
         Assert.Equal(3, lines.GetArrayLength());
+        Assert.Equal(3, lines[1].GetProperty("quantity").GetDecimal());
         Assert.Equal(-1, lines[2].GetProperty("quantity").GetDecimal());
         Assert.Equal(2, lines[2].GetProperty("unitPrice").GetDecimal());
         Assert.DoesNotContain("cost", JsonSerializer.Serialize(work.PricingSnapshot), StringComparison.OrdinalIgnoreCase);

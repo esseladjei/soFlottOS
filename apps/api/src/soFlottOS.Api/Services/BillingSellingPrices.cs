@@ -76,10 +76,11 @@ internal static class BillingSellingPrices
             }
             else if (profile is null && price.Unit is { } storedUnit && price.Rate is > 0)
             {
-                var inferred = price.Amount / price.Rate.Value;
-                if (inferred > 0 && decimal.Round(inferred, 4) == inferred)
+                var bookedQuantity = quantities.For(storedUnit);
+                if (bookedQuantity > 0 && decimal.Round(bookedQuantity, 4) == bookedQuantity &&
+                    bookedQuantity * price.Rate.Value == price.Amount)
                 {
-                    quantity = inferred;
+                    quantity = bookedQuantity;
                     unit = storedUnit;
                     unitPrice = price.Rate.Value;
                 }
