@@ -1,8 +1,9 @@
 # soFlottOS
 
-A B2B courier platform for a small German operator: customers book deliveries,
-an admin dispatches drivers, drivers deliver and capture a signature, and every
-order produces a VAT-compliant invoice automatically.
+A sales and operations platform for soFlott Express and Digital: customers book
+deliveries, admins manage contracts and prices, drivers capture delivery evidence,
+and approved completed work feeds shared invoicing. It is not a bookkeeping,
+annual-accounts or tax-filing application.
 
 Three applications, one repository, one shared PostgreSQL database:
 
@@ -103,6 +104,59 @@ password does not update existing accounts. After creating them, you can run
 `npm run seed:disable` to disable seeding on subsequent API starts; this does
 not delete the accounts.
 
+### Trying the application with local demo data
+
+Open **Help** in the admin menu for the English/German end-to-end manual,
+including setup, delivery, contracts, pricing, billing and a demo walkthrough.
+
+With your local PostgreSQL and API configuration ready, run:
+
+```bash
+npm run seed:demo
+```
+
+This one-shot command migrates the configured local database, adds clearly
+labelled `DEV-DEMO-*` records and exits without starting an API server or message
+workers. It requires Development and a loopback PostgreSQL host with database
+`soflott_db`, `soflott_demo` or `billing_test_*`; remote databases are rejected.
+The wrapper sets Development for this command only and refuses an explicitly
+configured non-development environment.
+
+The command creates three **separate demo accounts**, even when other users
+already exist. Login details and a generated password are saved in
+`.local/demo-credentials.json` with owner-only permissions. This directory is
+gitignored. Keep that file private and retain it for reruns.
+
+| Account | Application |
+|---|---|
+| `admin.demo@example.test` | admin, `http://localhost:3001` |
+| `customer.demo@example.test` | customer portal, `http://localhost:3000` |
+| `driver.demo@example.test` | driver portal, `http://localhost:3000` |
+
+Use the password in the credentials file. Optionally supply your own policy-valid
+password through `SOFLOTT_DEMO_PASSWORD` on the **first** run. Existing accounts'
+passwords are never reset; changing the password or role stops the seed.
+
+The dataset includes German, Irish and UK customers, two Express and three Digital
+agreements with frozen pricing, a cost/pricing example, a saved route simulation,
+five delivery statuses with synthetic POD, approved/pending/held work, incoming
+self-billing cases and a maintenance invoice draft. Repeating the command keeps
+existing records and edits. It can recover an interrupted seed, but is not a reset
+or a cleanup tool.
+
+Issuer settings and booking availability are preserved. No numbered invoices,
+payment entries, emails or SMS are fabricated. Use **Sync deliveries** to import
+the delivered demo order. To test issuance and documents locally, configure a
+complete fictional test issuer in Billing settings and the local
+[document engine](apps/api/src/soFlottOS.Api/Services/BillingDocuments/README.md#deployment).
+Any invoice issued against demo records is test-only. Never use demo documents
+or tax evidence for real business, and never copy this database to production.
+
+After starting the API and admin app, `npm run check:demo` verifies the Help page,
+demo logins, contract/billing reads and role restrictions without changing data.
+It defaults to API port 5235 and admin port 3001. Override local addresses with
+`SOFLOTT_DEMO_API_URL` and `SOFLOTT_DEMO_ADMIN_URL` if needed.
+
 ## Root scripts
 
 | Command | Does |
@@ -113,17 +167,24 @@ not delete the accounts.
 | `npm run tools:api` | restore the `dotnet-ef` CLI |
 | `npm run seed:password -- 'YOUR_PASSWORD'` | save the development accounts' password in local User Secrets |
 | `npm run seed:enable` / `seed:disable` | enable / disable development account creation on API startup |
+| `npm run seed:demo` | add repeatable, development-only localhost workflow examples |
+| `npm run check:demo` | check the running local demo, Help and account access without writes |
 | `npm run dev:web` / `dev:admin` | run the portal / admin console |
 | `npm run check:web` / `check:admin` | lint + typecheck + build the portal / admin console |
 
 ## The business flow end to end
 
 1. **Quote** — `POST /api/orders/quote` returns distance, net price, 19% MwSt and gross price.
-2. **Book** — `POST /api/orders` creates the order *and* its invoice (status `Sent`) in one step.
+2. **Book** — `POST /api/orders` creates the order. The legacy default also creates
+   an order invoice. Set `Invoicing:UseCompletedWorkBilling=true` once shared
+   billing is configured to defer invoicing until completed work is reviewed.
 3. **Dispatch** — an admin assigns an online driver; the driver becomes `Busy`. Admins can create driver accounts and review completed delivery and revenue totals.
 4. **Deliver** — the driver starts transit, then submits recipient name, signature and GPS.
 5. **Release** — with no active jobs left the driver automatically returns to `Online`.
-6. **Get paid** — the admin marks the invoice `Paid` after checking the bank account or PayPal. The client receives a payment confirmation; overdue invoices can be marked for a reminder.
+6. **Bill and get paid** — with shared billing enabled, sync delivered work,
+   approve it and create an invoice draft. Review and issue the validated
+   invoice, then explicitly send or download it. Record payments after checking
+   the bank or PayPal. Legacy invoices retain their separate paid/reminder controls.
 
 Clients and admins can book a delivery for a client. Pickup and drop-off addresses
 are entered as separate street, house number, postal code and city fields; contact

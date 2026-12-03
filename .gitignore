@@ -24,6 +24,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # Local environment files
+/.local/
 apps/web/.env*
 !apps/web/.env.example
 apps/admin/.env*
