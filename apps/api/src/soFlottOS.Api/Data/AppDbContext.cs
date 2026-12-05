@@ -35,6 +35,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ProofOfDelivery> ProofOfDeliveries => Set<ProofOfDelivery>();
 
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<BillableWork> BillableWorks => Set<BillableWork>();
+    public DbSet<BillingLine> BillingLines => Set<BillingLine>();
+    public DbSet<BillingPayment> BillingPayments => Set<BillingPayment>();
+    public DbSet<BillingSettings> BillingSettings => Set<BillingSettings>();
+    public DbSet<BillingNumberCounter> BillingNumberCounters => Set<BillingNumberCounter>();
+    public DbSet<BillingArtifact> BillingArtifacts => Set<BillingArtifact>();
+    public DbSet<SelfBillingSettlement> SelfBillingSettlements => Set<SelfBillingSettlement>();
 
     public DbSet<NotificationMessage> NotificationMessages => Set<NotificationMessage>();
 
@@ -78,6 +85,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         ConfigureOrders(modelBuilder);
         ConfigureProofOfDeliveries(modelBuilder);
         ConfigureInvoices(modelBuilder);
+        ConfigureBilling(modelBuilder);
         ConfigureNotifications(modelBuilder);
         ConfigureEmails(modelBuilder);
         ConfigureConsentRecords(modelBuilder);
@@ -333,7 +341,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         var invoice = modelBuilder.Entity<Invoice>();
         invoice.ToTable("Invoices");
         invoice.HasKey(entity => entity.Id);
-        invoice.Property(entity => entity.InvoiceNumber).HasMaxLength(50).IsRequired();
+        invoice.Property(entity => entity.InvoiceNumber).HasMaxLength(50);
+        invoice.Property(entity => entity.UpdatedAt).IsConcurrencyToken();
         invoice.Property(entity => entity.NetTotal).HasPrecision(10, 2).IsRequired();
         invoice.Property(entity => entity.VatRate).HasPrecision(5, 4).IsRequired();
         invoice.Property(entity => entity.VatTotal).HasPrecision(10, 2).IsRequired();
@@ -346,6 +355,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Invoice numbers must be unique (German bookkeeping requirement).
         invoice.HasIndex(entity => entity.InvoiceNumber).IsUnique();
+        invoice.HasIndex(entity => entity.CorrectionOfId).IsUnique()
+            .HasFilter("\"CorrectionOfId\" IS NOT NULL AND \"Status\" <> 'Cancelled'");
+        invoice.HasOne(x => x.CorrectionOf).WithMany(x => x.Corrections)
+            .HasForeignKey(x => x.CorrectionOfId).OnDelete(DeleteBehavior.Restrict);
         invoice.HasIndex(entity => entity.Status);
 
         invoice.HasOne(entity => entity.Client)
@@ -358,6 +371,49 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .WithOne(order => order.Invoice)
             .HasForeignKey<Invoice>(entity => entity.OrderId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureBilling(ModelBuilder modelBuilder)
+    {
+        var work = modelBuilder.Entity<BillableWork>();
+        work.HasIndex(x => new { x.Kind, x.Reference }).IsUnique();
+        work.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        work.Property(x => x.Reference).HasMaxLength(200);
+        work.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Unit).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.TaxTreatment).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Quantity).HasPrecision(18, 4);
+        work.Property(x => x.UnitPrice).HasPrecision(18, 4);
+        work.Property(x => x.VatRate).HasPrecision(5, 4);
+        work.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        work.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        var line = modelBuilder.Entity<BillingLine>();
+        line.HasOne(x => x.Invoice).WithMany(x => x.Lines).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        line.HasOne<BillableWork>().WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Restrict);
+        line.Property(x => x.Unit).HasConversion<string>().HasMaxLength(32);
+        line.Property(x => x.TaxTreatment).HasConversion<string>().HasMaxLength(32);
+        line.Property(x => x.Quantity).HasPrecision(18, 4);
+        line.Property(x => x.UnitPrice).HasPrecision(18, 4);
+        line.Property(x => x.NetTotal).HasPrecision(18, 2);
+        line.Property(x => x.VatRate).HasPrecision(5, 4);
+        var payment = modelBuilder.Entity<BillingPayment>();
+        payment.HasOne(x => x.Invoice).WithMany(x => x.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        payment.HasIndex(x => new { x.InvoiceId, x.Reference }).IsUnique();
+        payment.Property(x => x.Amount).HasPrecision(18, 2);
+        modelBuilder.Entity<BillingSettings>().HasIndex(x => x.Version).IsUnique();
+        modelBuilder.Entity<BillingNumberCounter>().HasKey(x => x.Year);
+        modelBuilder.Entity<BillingNumberCounter>().Property(x => x.NextValue).IsConcurrencyToken();
+        var artifact = modelBuilder.Entity<BillingArtifact>();
+        artifact.HasIndex(x => new { x.InvoiceId, x.Format }).IsUnique();
+        artifact.Property(x => x.Format).HasMaxLength(16);
+        artifact.Property(x => x.Sha256).HasMaxLength(64);
+        artifact.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        var settlement = modelBuilder.Entity<SelfBillingSettlement>();
+        settlement.HasIndex(x => x.WorkId).IsUnique();
+        settlement.HasOne(x => x.Work).WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Restrict);
+        settlement.Property(x => x.Amount).HasPrecision(18, 2);
     }
 
     private static void ConfigureNotifications(ModelBuilder modelBuilder)

@@ -16,6 +16,7 @@ using soFlottOS.Api.Services.Pricing;
 using soFlottOS.Api.Services.Notifications;
 using soFlottOS.Api.Services.Security;
 using soFlottOS.Api.Services.Email;
+using soFlottOS.Api.Services.BillingDocuments;
 
 // ---------------------------------------------------------------------------
 // Startup file ("composition root").
@@ -59,6 +60,8 @@ var privacyOptions = ReadOptions<PrivacyOptions>(builder.Configuration, PrivacyO
 privacyOptions.Validate();
 
 var databaseOptions = ReadOptions<DatabaseOptions>(builder.Configuration, DatabaseOptions.SectionName);
+var billingAutomationOptions = builder.Configuration.GetSection("BillingAutomation").Get<BillingAutomationOptions>() ?? new();
+billingAutomationOptions.Validate();
 
 builder.Services.AddSingleton(jwtOptions);
 builder.Services.AddSingleton(pricingOptions);
@@ -69,6 +72,7 @@ builder.Services.AddSingleton(seedOptions);
 builder.Services.AddSingleton(databaseOptions);
 builder.Services.AddSingleton(emailOptions);
 builder.Services.AddSingleton(privacyOptions);
+builder.Services.AddSingleton(billingAutomationOptions);
 builder.Services.AddSingleton(TimeProvider.System);
 // --- 2. Dependency injection ----------------------------------------------
 
@@ -76,6 +80,9 @@ builder.Services.AddSingleton(TimeProvider.System);
 var connectionString = NormalizePostgresConnectionString(
     builder.Configuration.GetConnectionString("Postgres")
     ?? throw new InvalidOperationException("ConnectionStrings:Postgres is missing."));
+var seedDemo = args.Contains("--seed-demo", StringComparer.Ordinal);
+if (seedDemo)
+    DevelopmentDemoSeeder.ValidateTarget(builder.Environment.EnvironmentName, connectionString);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure()));
@@ -94,6 +101,7 @@ builder.Services.AddScoped<IConsentRepository, ConsentRepository>();
 builder.Services.AddScoped<IPrivacyRequestRepository, PrivacyRequestRepository>();
 builder.Services.AddScoped<DataSeeder>();
 builder.Services.AddScoped<PricingSeeder>();
+builder.Services.AddScoped<DevelopmentDemoSeeder>();
 
 // 2b. Business logic (service layer).
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -113,6 +121,10 @@ builder.Services.AddScoped<IConsentService, ConsentService>();
 builder.Services.AddScoped<IPrivacyRequestService, PrivacyRequestService>();
 builder.Services.AddScoped<IDriverService, DriverService>();
 builder.Services.AddScoped<IInvoiceService, InvoiceService>();
+builder.Services.AddScoped<BillingWorkService>();
+builder.Services.AddScoped<BillingInvoiceService>();
+builder.Services.AddBillingDocuments(builder.Configuration);
+builder.Services.AddHostedService<BillingAutomationWorker>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPricingService, PricingService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -159,6 +171,8 @@ builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<DataRetentionService>();
 
 // 2d. Web layer.
+builder.Services.AddControllers().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.ConfigureHttpJsonOptions(options =>
     // Send enums as readable strings ("Pending") instead of numbers.
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -263,6 +277,21 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 var app = builder.Build();
 
+if (seedDemo)
+{
+    var demoPassword = builder.Configuration["DemoSeed:Password"]
+                       ?? throw new InvalidOperationException("Run npm run seed:demo to provide protected local demo credentials.");
+    PasswordPolicy.Validate(demoPassword);
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await database.Database.MigrateAsync();
+        await scope.ServiceProvider.GetRequiredService<DevelopmentDemoSeeder>().SeedAsync(demoPassword);
+    }
+    await app.DisposeAsync();
+    return;
+}
+
 // --- 3. HTTP pipeline (order matters) --------------------------------------
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
@@ -286,11 +315,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapHealthChecks("/healthz").AllowAnonymous();
+app.MapControllers();
 app.MapAuthEndpoints();
 app.MapClientEndpoints();
 app.MapDigitalEndpoints();
 app.MapOrderEndpoints();
 app.MapInvoiceEndpoints();
+app.MapBillingEndpoints();
+app.MapBillingDocumentEndpoints();
 app.MapDriverEndpoints();
 app.MapAdminEndpoints();
 app.MapBookingAvailabilityEndpoints();

@@ -20,13 +20,17 @@ const nav = [
     { href: "/clients", label: "Clients" },
     { href: "/drivers", label: "Drivers" },
   ] },
-  { id: "billing", label: "Billing", items: [{ href: "/invoices", label: "Invoices" }] },
+  { id: "billing", label: "Finance", paths: ["/invoices"], items: [
+    { href: "/billing/work", label: "Ready to invoice" },
+    { href: "/billing/invoices", label: "Invoices" },
+    { href: "/billing/settings", label: "Billing settings" },
+  ] },
   { id: "pricing", label: "Cost & pricing", items: [
     { href: "/pricing", label: "Overview" },
     { href: "/pricing/costs", label: "Cost items" },
     { href: "/pricing/simulator", label: "Simulator" },
   ] },
-  { id: "help", label: "Help", items: [{ href: "/help", label: "Costing & pricing guide" }] },
+  { id: "help", label: "Help", href: "/help", items: [] },
 ];
 
 test("active paths include every ancestor group", () => {
@@ -35,7 +39,8 @@ test("active paths include every ancestor group", () => {
     ["/orders/42", ["operations", "express", "deliveries"]],
     ["/availability", ["operations", "express", "deliveries"]],
     ["/clients", ["people"]], ["/clients/42", ["people"]],
-    ["/drivers", ["people"]], ["/invoices/42", ["billing"]],
+    ["/drivers", ["people"]], ["/invoices/42", ["billing"]], ["/billing/work/new", ["billing"]],
+    ["/billing/invoices/42", ["billing"]], ["/billing/settings", ["billing"]],
     ["/pricing", ["pricing"]], ["/pricing/costs", ["pricing"]], ["/pricing/simulator", ["pricing"]],
     ["/help", ["help"]], ["/help/pricing", ["help"]],
     ["/express/contracted-routes", ["operations", "express", "routes"]],
@@ -67,5 +72,13 @@ test("the most specific link wins inside a group", () => {
   assert.equal(activeItem(items, "/pricing/costs"), "/pricing/costs");
   assert.equal(activeItem(items, "/pricing/audit"), "/pricing");
   assert.equal(activeItem(items, "/clients"), undefined);
-  assert.equal(activeItem(nav[4].items, "/help"), "/help");
+  assert.equal(activeItem(nav[4].items, "/help"), undefined);
+});
+
+test("Help is a direct link without submenu items", () => {
+  const help = nav.find((group) => group.id === "help");
+  assert.equal(help.href, "/help");
+  assert.deepEqual(help.items, []);
+  assert.deepEqual(activeGroups([help], "/help"), ["help"]);
+  assert.deepEqual(activeGroups([help], "/helpful"), []);
 });

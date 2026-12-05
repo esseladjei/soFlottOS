@@ -15,7 +15,8 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     redirect("/login");
   }
 
-  const { shell } = getAppContent(await getRequestLocale());
+  const locale = await getRequestLocale();
+  const { shell } = getAppContent(locale);
   const nav: NavGroup[] = [
     {
       id: "operations",
@@ -66,8 +67,13 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     },
     {
       id: "billing",
-      label: shell.admin.nav.billing,
-      items: [{ href: "/invoices", label: shell.admin.nav.invoices }],
+      label: locale === "de" ? "Finanzen" : "Finance",
+      paths: ["/invoices"],
+      items: [
+        { href: "/billing/work", label: locale === "de" ? "Abrechnungsübersicht" : "Ready to invoice" },
+        { href: "/billing/invoices", label: shell.admin.nav.invoices },
+        { href: "/billing/settings", label: locale === "de" ? "Abrechnungseinstellungen" : "Billing settings" },
+      ],
     },
     {
       id: "pricing",
@@ -86,7 +92,8 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
     {
       id: "help",
       label: shell.admin.nav.help,
-      items: [{ href: "/help", label: shell.admin.nav.pricingGuide }],
+      href: "/help",
+      items: [],
     },
   ];
 

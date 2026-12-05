@@ -104,6 +104,41 @@ for required configuration, recipient policy, supported events, and extension po
 Tests use the operating system SQLite library (no bundled native SQLite dependency);
 Linux test runners need `libsqlite3`.
 
+## Shared billing
+
+`Invoicing:UseCompletedWorkBilling` defaults to `false`: existing bookings continue
+to create legacy order invoices. Enable it only when the shared billing workflow
+and document service are configured. New bookings then wait for completed work.
+`POST /api/billing/sync-deliveries` imports delivered orders with proof of delivery,
+excluding orders already invoiced. Admins record other completed work with
+`POST /api/billing/work`, approve it with evidence, and create drafts from approved
+work. Drafts reserve work; voiding a draft releases it. Self-billed work instead
+requires a matching incoming settlement and cannot enter an outgoing draft.
+
+Contract work uses an approved, effective-dated EUR snapshot. Optional actual
+quantities feed the frozen pricing calculation, including multiple rate-card
+components, allowances and minimum charges. Selling components are itemized;
+internal cost details are not included. Other commercial structures must be reviewed
+and configured before billing. A digital payer must be the contract client;
+intermediaries and end clients are not automatically substituted. Work dates
+cannot be in the future. Advance invoices, final settlement invoices and automatic
+recurring generation are not supported. `POST /api/billing/prepare-drafts` is an
+explicit, bounded operation grouping approved outgoing work through a chosen
+date by payer and tax treatment. It never issues invoices. Set each generated
+draft's buyer reference with `PUT /api/billing/invoices/{id}/buyer-reference`
+before issuing it.
+
+Billing decisions are explicit. Reverse-charge work requires an EU-format buyer
+VAT ID and recorded verification evidence; the API does not perform a live VIES
+check. Third-country work also requires tax-decision evidence. Administrators
+must verify the applicable treatment and VIES status independently. Drafts group
+one payer and tax treatment, and require a buyer reference. Issuance validates
+issuer and buyer details, freezes both snapshots, assigns a transactional number,
+and requires successful document generation. The `Sent` status means issued; it
+does not confirm email delivery. Payments are recorded separately and full
+corrections produce linked credit drafts. Client reads expose only their own
+issued invoices. Historical order-only endpoints remain separate.
+
 ## Privacy / consent
 
 The frontend keeps the visitor's cookie choice in a first-party cookie. The API

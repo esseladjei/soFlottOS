@@ -16,6 +16,8 @@ public sealed record LoginRequest
 
     [Required, MinLength(8), MaxLength(128)]
     public string Password { get; init; } = string.Empty;
+
+    public bool PersistLocalePreference { get; init; } = true;
 }
 
 /// <summary>Self-service signup for a B2B customer. Creates a User + a CRM Client record.</summary>

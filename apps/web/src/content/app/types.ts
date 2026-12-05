@@ -231,6 +231,8 @@ export interface AppContent {
     invoiceDetail: {
       heading: string;
       print: string;
+      downloadPdf: string;
+      downloadXml: string;
       issuer: string;
       customer: string;
       issuedAt: string;

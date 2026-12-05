@@ -1,5 +1,10 @@
 # Transactional email
 
+Shared service invoices use archived validated PDF and XML attachments rather
+than the legacy order-bound HTML invoice described below. See
+`../BillingDocuments/README.md` for shared billing configuration, immutable
+snapshots, dispatch idempotency and accounting retention requirements.
+
 Business services never call Resend directly. The integration is split into:
 
 | Component | Responsibility |

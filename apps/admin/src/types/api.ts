@@ -72,6 +72,7 @@ export type PricingAuditAction = (typeof pricingAuditActions)[number];
 export interface LoginRequest {
   email: string;
   password: string;
+  persistLocalePreference?: boolean;
 }
 
 export interface ForgotPasswordRequest {

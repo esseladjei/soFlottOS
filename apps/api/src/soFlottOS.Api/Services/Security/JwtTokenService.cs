@@ -12,7 +12,7 @@ public sealed record AccessToken(string Token, DateTimeOffset ExpiresAtUtc);
 
 public interface ITokenService
 {
-    AccessToken CreateToken(User user);
+    AccessToken CreateToken(User user, bool persistLocalePreference = true);
 }
 
 /// <summary>
@@ -25,7 +25,7 @@ public sealed class JwtTokenService(JwtOptions options) : ITokenService
 {
     private readonly JwtOptions _options = options;
 
-    public AccessToken CreateToken(User user)
+    public AccessToken CreateToken(User user, bool persistLocalePreference = true)
     {
         var expiresAt = DateTimeOffset.UtcNow.AddMinutes(_options.ExpirationMinutes);
 
@@ -41,6 +41,8 @@ public sealed class JwtTokenService(JwtOptions options) : ITokenService
             // Unique token id - useful when you later add token revocation.
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N"))
         };
+        if (!persistLocalePreference)
+            claims.Add(new(AccountSessionValidator.PersistLocalePreferenceClaim, "false"));
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.SigningKey));
         var token = new JwtSecurityToken(

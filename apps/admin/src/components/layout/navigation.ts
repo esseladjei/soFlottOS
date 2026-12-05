@@ -7,6 +7,7 @@ export interface NavGroup {
   id: "operations" | "express" | "digital" | "people" | "billing" | "pricing" | "help" | "routes" | "subcontracting" | "deliveries";
   label: string;
   items: NavItem[];
+  href?: string;
   paths?: string[];
   groups?: NavGroup[];
   emptyMessage?: string;
@@ -20,7 +21,8 @@ export function activeGroups(nav: NavGroup[], pathname: string): string[] {
   for (const group of nav) {
     const children = activeGroups(group.groups ?? [], pathname);
     if (children.length > 0) return [group.id, ...children];
-    if (group.items.some((item) => matchesPath(pathname, item.href)) ||
+    if ((group.href && matchesPath(pathname, group.href)) ||
+        group.items.some((item) => matchesPath(pathname, item.href)) ||
         group.paths?.some((path) => matchesPath(pathname, path))) return [group.id];
   }
   return [];

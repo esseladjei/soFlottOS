@@ -20,7 +20,7 @@ import { ContractPricing } from "./contract-pricing";
 const text = {
   en: {
     routes: "Contracted routes", sub: "Subcontracting", intro: "Manage agreements, filing references and agreed prices for this service.",
-    limits: "Contract pricing can be saved and calculated here. Contract jobs, reconciliation and invoicing are not yet connected.",
+    limits: "Record completed contract work in billing using the saved agreement and approved pricing.",
     partners: "Business partners", profiles: "Manage pricing profiles", add: "New contract", edit: "Edit contract", cancel: "Cancel",
     save: "Save contract", saved: "Saved", empty: "No contracts yet. Add a business partner, then create an agreement.",
     select: "Select a contract", noPartner: "Select a business partner", ref: "Contract reference", title: "Contract title",
@@ -59,7 +59,7 @@ const text = {
   },
   de: {
     routes: "Vertragstouren", sub: "Subunternehmerleistungen", intro: "Vereinbarungen, Ablage und vereinbarte Preise für diese Leistung verwalten.",
-    limits: "Vertragspreise können hier gespeichert und kalkuliert werden. Vertragsaufträge, Abstimmungen und Rechnungen sind noch nicht angebunden.",
+    limits: "Abgeschlossene Vertragsleistungen mit der gespeicherten Vereinbarung und den freigegebenen Preisen in der Abrechnung erfassen.",
     partners: "Geschäftspartner", profiles: "Preisprofile verwalten", add: "Neuer Vertrag", edit: "Vertrag bearbeiten", cancel: "Abbrechen",
     save: "Vertrag speichern", saved: "Gespeichert", empty: "Noch keine Verträge. Legen Sie zuerst einen Geschäftspartner und dann einen Vertrag an.",
     select: "Vertrag auswählen", noPartner: "Geschäftspartner auswählen", ref: "Vertragsreferenz", title: "Vertragstitel",
@@ -209,6 +209,7 @@ export function ContractsPage({ serviceType }: { serviceType: ExpressContractSer
         </button></li>)}</ul>
       </section>
       {selected ? <div className="space-y-6">
+        <Link className="inline-block text-sm font-semibold text-orange-700 underline focus-visible:outline-2 focus-visible:outline-orange-500" href={`/billing/work/new?serviceType=${serviceType}&contractId=${selected.id}`}>{serviceType === "ContractedRoute" ? (t === text.de ? "Vertragstour abrechnen" : "Record route work") : (t === text.de ? "Vertragsleistung abrechnen" : "Record contract work")}</Link>
         <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
           <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{selected.title}</h2>
             <p className="text-sm text-stone-600">{selected.reference} · {selected.clientName} · {t.statusNames[selected.status]}</p></div>
