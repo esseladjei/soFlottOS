@@ -90,6 +90,19 @@ export function middleware(request: NextRequest) {
     if (session) {
       return NextResponse.redirect(new URL(roleHomes[session.role], request.url));
     }
+
+    const authLocale = request.nextUrl.searchParams.get("locale");
+    if (isLocale(authLocale)) {
+      request.cookies.set(LOCALE_COOKIE_NAME, authLocale);
+      const response = NextResponse.next({ request: { headers: request.headers } });
+      response.cookies.set(LOCALE_COOKIE_NAME, authLocale, {
+        path: "/",
+        ...(mayRememberLocale(request) ? { maxAge: LOCALE_COOKIE_MAX_AGE } : {}),
+        sameSite: "lax",
+      });
+      return response;
+    }
+
     return NextResponse.next();
   }
 

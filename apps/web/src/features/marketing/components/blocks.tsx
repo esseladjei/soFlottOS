@@ -7,6 +7,7 @@ import Link from "next/link";
 import type {ReactNode} from "react";
 import type {ContentBlock, LinkItem, MarketingContent} from "@/content/marketing/types";
 import {EnquiryForm} from "@/features/marketing/components/enquiry-form";
+import {PortalLink} from "@/features/auth/components/portal-link";
 import {ExpressVisual, getExpressVisual} from "@/features/marketing/components/express-visual";
 import {MarketingIcon} from "@/features/marketing/components/icon";
 import {Section, SectionIntro} from "@/features/marketing/components/section";
@@ -45,9 +46,19 @@ export function CtaLink({
     variant?: "primary" | "secondary";
     className?: string;
 }) {
+    const classes = cn(buttonBase, theme.ring, variant === "primary" ? theme.button : theme.buttonOutline, className);
+    if (link.href === "/login" || link.href === "/register") {
+        return (
+            <PortalLink className={classes} href={link.href} locale={locale}>
+                {link.label}
+                {variant === "primary" ? <ArrowRight aria-hidden className="size-4"/> : null}
+            </PortalLink>
+        );
+    }
+
     return (
         <Link
-            className={cn(buttonBase, theme.ring, variant === "primary" ? theme.button : theme.buttonOutline, className)}
+            className={classes}
             href={resolveHref(locale, link)}
         >
             {link.label}

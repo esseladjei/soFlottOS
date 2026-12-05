@@ -95,6 +95,18 @@ export interface AppContent {
   validation: ValidationMessages;
 
   auth: {
+    portal: {
+      title: string;
+      description: string;
+      signIn: string;
+      signInAction: string;
+      createAccount: string;
+      newCustomer: string;
+      driverNote: string;
+      backToWebsite: string;
+      scopeNote: string;
+      contact: string;
+    };
     login: {
       metaTitle: string;
       eyebrow: string;
@@ -138,6 +150,10 @@ export interface AppContent {
       alreadyRegistered: string;
       signIn: string;
       emailInUse: string;
+      sections: { account: string; company: string; billing: string };
+      requiredHint: string;
+      nextStep: string;
+      submitting: string;
     };
     recovery: {
       forgotTitle: string;

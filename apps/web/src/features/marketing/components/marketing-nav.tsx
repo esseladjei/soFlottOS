@@ -1,10 +1,12 @@
 // Top navigation of the public website (corporate level).
 //
 // Links to the two divisions, About and Contact, plus the language switcher
-// and a contact call to action. Every label comes
+// and a discreet Direct B2B login link. Every label comes
 // from the content files, so the bar switches language automatically.
 
 import { BrandTagline } from "@/components/ui/brand-tagline";
+import { getAppContent } from "@/content/app";
+import { PortalLink } from "@/features/auth/components/portal-link";
 import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -25,6 +27,7 @@ export function navLabel(content: MarketingContent, page: MarketingPage): string
 
 export function MarketingNav({ locale, content }: { locale: Locale; content: MarketingContent }) {
   const { nav, common } = content;
+  const portal = getAppContent(locale).auth.portal;
   const links: MenuLink[] = nav.items.map((page) => ({
     href: localePath(locale, page),
     label: navLabel(content, page),
@@ -52,7 +55,7 @@ export function MarketingNav({ locale, content }: { locale: Locale; content: Mar
           <BrandTagline className="mt-2 hidden whitespace-nowrap text-xs leading-none text-orange-600 sm:block" locale={locale} />
         </Link>
 
-        <nav aria-label={nav.ariaLabel} className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={nav.ariaLabel} className="hidden items-center gap-1 xl:flex">
           {links.map((link) => (
             <Link
               className="whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-100 hover:text-stone-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900"
@@ -65,11 +68,14 @@ export function MarketingNav({ locale, content }: { locale: Locale; content: Mar
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <LanguageSwitcher label={common.languageLabel} locale={locale} />
+          <PortalLink className="inline-flex min-h-11 items-center rounded-lg px-1 text-sm font-semibold text-stone-600 underline-offset-4 hover:text-stone-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 sm:px-2" href="/login" locale={locale}>
+            {portal.signIn}
+          </PortalLink>
+          <LanguageSwitcher className="hidden sm:flex" label={common.languageLabel} locale={locale} />
           <Link className={cn(buttonBase, theme.button, theme.ring, "hidden sm:inline-flex")} href={cta.href}>
             {cta.label}
           </Link>
-          <MarketingMenu cta={cta} label={nav.menuLabel} links={links} navLabel={nav.ariaLabel} />
+          <MarketingMenu cta={cta} label={nav.menuLabel} links={links} locale={locale} navLabel={nav.ariaLabel} />
         </div>
       </div>
     </header>
