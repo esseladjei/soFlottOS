@@ -121,6 +121,53 @@ public sealed class BillingInvoiceTests
     }
 
     [Fact]
+    public async Task ClientFindsIssuedSharedInvoiceByOrderWithoutAccessingOtherCustomersOrders()
+    {
+        using var database = new EmailTestDatabase();
+        var db = database.Context;
+        var buyer = new Client
+        {
+            CompanyName = "Buyer",
+            User = new User
+            {
+                Email = "order-buyer@example.com", FullName = "Buyer", PasswordHash = "hash",
+                Role = UserRole.Client
+            }
+        };
+        var order = new Order { Client = buyer, PickupAddress = "A", DropoffAddress = "B" };
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+
+        var invoice = new Invoice
+        {
+            Client = buyer, IsSharedBilling = true, Status = InvoiceStatus.Draft, GrossTotal = 119m
+        };
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.BillableWorks.Add(new BillableWork
+        {
+            Client = buyer, Kind = BillableWorkKind.Delivery, Reference = $"order:{order.Id}",
+            Description = "Delivery", ServiceFrom = new(2026, 1, 1), ServiceTo = new(2026, 1, 1),
+            Quantity = 1, Unit = PricingUnit.Delivery, InvoiceId = invoice.Id,
+            Status = BillableWorkStatus.Allocated
+        });
+        await db.SaveChangesAsync();
+
+        var service = new BillingInvoiceService(db, new BusinessTransaction(db), EmailSamples.Seller(),
+            TimeProvider.System, new Documents());
+        var owner = new CurrentUser(buyer.User!.Id, UserRole.Client, buyer.User.Email);
+        Assert.Null(await service.GetForOrderAsync(order.Id, owner, default));
+
+        invoice.Status = InvoiceStatus.Sent;
+        invoice.InvoiceNumber = "SOFLOTT-BILL-2026-0001";
+        await db.SaveChangesAsync();
+        var result = await service.GetForOrderAsync(order.Id, owner, default);
+        Assert.Equal(invoice.Id, result!.Id);
+        await Assert.ThrowsAsync<ForbiddenException>(() => service.GetForOrderAsync(
+            order.Id, new CurrentUser(owner.UserId + 100, UserRole.Client, "other@example.com"), default));
+    }
+
+    [Fact]
     public async Task BatchGroupsEligibleWorkAndIsIdempotent()
     {
         using var database = new EmailTestDatabase();

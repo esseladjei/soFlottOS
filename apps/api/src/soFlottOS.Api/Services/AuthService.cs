@@ -50,12 +50,12 @@ public sealed class AuthService(
             throw new UnauthorizedException("The supplied email or password is invalid.");
         }
 
-        if (locale?.Selected is { } selected && user.PreferredLocale != selected)
+        if (request.PersistLocalePreference && locale?.Selected is { } selected && user.PreferredLocale != selected)
         {
             user.PreferredLocale = selected;
             await _userRepository.SaveChangesAsync(cancellationToken);
         }
-        return await CreateAuthResponseAsync(user, cancellationToken);
+        return await CreateAuthResponseAsync(user, request.PersistLocalePreference, cancellationToken);
     }
 
     public async Task<AuthResponse> RegisterClientAsync(
@@ -147,18 +147,19 @@ public sealed class AuthService(
             user.Role == UserRole.Driver ? user.Availability.ToString() : null);
     }
 
-    private async Task<AuthResponse> CreateAuthResponseAsync(User user, CancellationToken cancellationToken)
+    private async Task<AuthResponse> CreateAuthResponseAsync(User user, bool persistLocalePreference,
+        CancellationToken cancellationToken)
     {
         var clientId = user.Role == UserRole.Client
             ? (await _clientRepository.GetByUserIdAsync(user.Id, cancellationToken))?.Id
             : null;
 
-        return CreateAuthResponse(user, clientId);
+        return CreateAuthResponse(user, clientId, persistLocalePreference);
     }
 
-    private AuthResponse CreateAuthResponse(User user, int? clientId)
+    private AuthResponse CreateAuthResponse(User user, int? clientId, bool persistLocalePreference = true)
     {
-        var token = _tokenService.CreateToken(user);
+        var token = _tokenService.CreateToken(user, persistLocalePreference);
 
         return new AuthResponse(
             user.Id,

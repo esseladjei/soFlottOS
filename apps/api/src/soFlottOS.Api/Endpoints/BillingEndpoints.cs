@@ -42,6 +42,10 @@ public static class BillingEndpoints
         endpoints.MapGet("/api/billing/invoices/mine", async (HttpContext context, BillingInvoiceService service, CancellationToken ct) =>
                 Results.Ok(await service.ListMineAsync(context.User.GetCurrentUser(), ct)))
             .RequireAuthorization(policy => policy.RequireRole(Roles.Client)).WithTags("Billing");
+        endpoints.MapGet("/api/billing/invoices/order/{orderId:int}", async (int orderId, HttpContext context,
+                BillingInvoiceService service, CancellationToken ct) =>
+                Results.Ok(await service.GetForOrderAsync(orderId, context.User.GetCurrentUser(), ct)))
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Client)).WithTags("Billing");
         endpoints.MapGet("/api/billing/invoices/{id:int}", async (int id, HttpContext context, BillingInvoiceService service, CancellationToken ct) =>
                 Results.Ok(await service.GetAuthorizedAsync(id, context.User.GetCurrentUser(), ct)))
             .RequireAuthorization(policy => policy.RequireRole(Roles.Admin, Roles.Client)).WithTags("Billing");

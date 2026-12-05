@@ -68,6 +68,28 @@ public sealed class BillingInvoiceService(
                                                  x.Status != InvoiceStatus.Draft && x.Status != InvoiceStatus.Cancelled)
             .OrderByDescending(x => x.Id).ToListAsync(ct)).Select(x => Response(x)).ToArray();
 
+    public async Task<BillingInvoiceResponse?> GetForOrderAsync(int orderId, CurrentUser user, CancellationToken ct)
+    {
+        var order = await db.Orders.AsNoTracking()
+            .Where(x => x.Id == orderId)
+            .Select(x => new { x.ClientId, ClientUserId = x.Client.UserId })
+            .SingleOrDefaultAsync(ct) ?? throw new NotFoundException("Order not found.");
+        if (!user.IsAdmin && (!user.IsClient || order.ClientUserId != user.UserId))
+            throw new ForbiddenException("You may only view invoices for your own orders.");
+
+        var invoiceId = await db.BillableWorks
+            .Where(x => x.ClientId == order.ClientId && x.Kind == BillableWorkKind.Delivery &&
+                        x.Reference == $"order:{orderId}")
+            .Select(x => x.InvoiceId)
+            .SingleOrDefaultAsync(ct);
+        if (invoiceId is null) return null;
+
+        var invoice = await Query().AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == invoiceId && x.IsSharedBilling &&
+            x.Status != InvoiceStatus.Draft && x.Status != InvoiceStatus.Cancelled, ct);
+        return invoice is null ? null : await ResponseAsync(invoice, ct);
+    }
+
     public async Task<BillingInvoiceResponse> GetAuthorizedAsync(int id, CurrentUser user, CancellationToken ct)
     {
         var invoice = await Query().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct)

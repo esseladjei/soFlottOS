@@ -220,14 +220,24 @@ export async function proxyRequestToBackend(request: NextRequest, segments: stri
     throw error;
   }
 
-  const payload = backendResponse.status === 204 ? null : await backendResponse.text();
+  const responseHeaders = new Headers({
+    "content-type": backendResponse.headers.get("content-type") ?? "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  });
+  const disposition = backendResponse.headers.get("content-disposition");
+  if (disposition && /^(attachment|inline)(?:\s*;|$)/i.test(disposition) && !/[\r\n]/.test(disposition)) {
+    responseHeaders.set("content-disposition", disposition);
+  }
+  if (backendResponse.headers.get("x-content-type-options") === "nosniff") {
+    responseHeaders.set("x-content-type-options", "nosniff");
+  }
+  const payload = request.method === "HEAD" || [204, 205, 304].includes(backendResponse.status)
+    ? null
+    : backendResponse.body;
 
   const response = new NextResponse(payload, {
     status: backendResponse.status,
-    headers: {
-      "content-type": backendResponse.headers.get("content-type") ?? "application/json; charset=utf-8",
-      "cache-control": "no-store",
-    },
+    headers: responseHeaders,
   });
 
   if (backendResponse.status === 401) {

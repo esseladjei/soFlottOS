@@ -38,6 +38,7 @@ export const en: AppContent = {
       Sent: "Sent",
       Paid: "Paid",
       Overdue: "Overdue",
+      Cancelled: "Cancelled",
     },
     paymentMethod: {
       BankTransfer: "Bank transfer",
@@ -241,6 +242,8 @@ export const en: AppContent = {
     invoiceDetail: {
       heading: "Invoice",
       print: "Print / save as PDF",
+      downloadPdf: "Download PDF",
+      downloadXml: "Download XML",
       issuer: "Issued by",
       customer: "Customer",
       issuedAt: "Issued",

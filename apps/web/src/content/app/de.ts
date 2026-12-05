@@ -38,6 +38,7 @@ export const de: AppContent = {
       Sent: "Versendet",
       Paid: "Bezahlt",
       Overdue: "Überfällig",
+      Cancelled: "Storniert",
     },
     paymentMethod: {
       BankTransfer: "Überweisung",
@@ -243,6 +244,8 @@ export const de: AppContent = {
     invoiceDetail: {
       heading: "Rechnung",
       print: "Drucken / als PDF speichern",
+      downloadPdf: "PDF herunterladen",
+      downloadXml: "XML herunterladen",
       issuer: "Aussteller",
       customer: "Kunde",
       issuedAt: "Ausgestellt",

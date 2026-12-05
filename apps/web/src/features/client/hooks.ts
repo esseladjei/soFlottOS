@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { ApiError } from "@/lib/api/client";
 import { useAppContent } from "@/i18n/locale-provider";
 import type { CreateOrderRequest, QuoteOrderRequest } from "@/types/api";
-import { cancelOrder, createOrder, getClientInvoices, getClientOrder, getClientOrders, getInvoice, quoteOrder } from "./api";
+import { cancelOrder, createOrder, getClientInvoices, getClientOrder, getClientOrders, getInvoice, getOrderInvoice, quoteOrder } from "./api";
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
@@ -13,6 +13,7 @@ function errorMessage(error: unknown, fallback: string) {
 export const clientKeys = {
   orders: ["client", "orders"] as const,
   order: (id: number) => ["client", "orders", id] as const,
+  orderInvoice: (id: number) => ["client", "orders", id, "invoice"] as const,
   invoices: ["client", "invoices"] as const,
   invoice: (id: number) => ["client", "invoices", id] as const,
 };
@@ -23,6 +24,14 @@ export function useClientOrders() {
 
 export function useClientOrder(id: number) {
   return useQuery({ queryKey: clientKeys.order(id), queryFn: () => getClientOrder(id) });
+}
+
+export function useOrderInvoice(id: number, enabled = true) {
+  return useQuery({
+    queryKey: clientKeys.orderInvoice(id),
+    queryFn: () => getOrderInvoice(id),
+    enabled,
+  });
 }
 
 export function useQuoteOrder() {

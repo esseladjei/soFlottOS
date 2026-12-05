@@ -3,6 +3,7 @@ using soFlottOS.Api.Domain;
 using soFlottOS.Api.Domain.Entities;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services;
+using Microsoft.AspNetCore.Http;
 using Xunit;
 
 namespace soFlottOS.Api.Tests;
@@ -14,8 +15,9 @@ public sealed class AuthServiceTests
     private readonly FakeClientRepository _clients = new();
     private readonly FakePasswordHasher _passwordHasher = new();
     private readonly FakeEmailCommunications _emails = new();
+    private readonly FakeTokenService _tokens = new();
 
-    private AuthService CreateService() => new(_users, _clients, _passwordHasher, new FakeTokenService(), _emails);
+    private AuthService CreateService() => new(_users, _clients, _passwordHasher, _tokens, _emails);
 
     [Fact]
     public async Task RegistrationRejectsUnknownCountryBeforeCreatingAccountsOrEmails()
@@ -64,6 +66,30 @@ public sealed class AuthServiceTests
         Assert.Equal("Client", response.Role);
         Assert.Equal(7, response.ClientId);
         Assert.False(string.IsNullOrWhiteSpace(response.Token));
+    }
+
+    [Fact]
+    public async Task LoginCanCreateSessionWithoutPersistingLocalePreference()
+    {
+        var user = new User
+        {
+            Id = 1, Email = "admin@example.test", PasswordHash = _passwordHasher.Hash("Secret123!"),
+            FullName = "Admin", Role = UserRole.Admin, PreferredLocale = "en"
+        };
+        _users.Users.Add(user);
+        var context = new DefaultHttpContext();
+        context.Request.Headers[MessageLocale.HeaderName] = "de";
+        var locale = new MessageLocale(new HttpContextAccessor { HttpContext = context });
+        var service = new AuthService(_users, _clients, _passwordHasher, _tokens, _emails, locale);
+
+        await service.LoginAsync(new LoginRequest
+        {
+            Email = user.Email, Password = "Secret123!", PersistLocalePreference = false
+        });
+
+        Assert.Equal("en", user.PreferredLocale);
+        Assert.Equal(0, _users.SaveChangesCount);
+        Assert.False(_tokens.PersistLocalePreference);
     }
 
     [Fact]

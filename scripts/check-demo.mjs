@@ -21,7 +21,7 @@ const post = (body) => ({
 
 await request(new URL("/healthz", api));
 const session = await request(new URL("/api/auth/login", admin),
-  post({ email: credentials.admin, password: credentials.password }));
+  post({ email: credentials.admin, password: credentials.password, persistLocalePreference: false }));
 const cookie = session.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
 assert.ok(cookie, "Admin login must establish a session.");
 const help = await request(new URL("/help", admin), { headers: { cookie } });
