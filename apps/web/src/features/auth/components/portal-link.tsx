@@ -9,10 +9,16 @@ type PortalLinkProps = Omit<ComponentProps<"a">, "href"> & {
   locale: Locale;
 };
 
-export function PortalLink({ locale, onClick, ...props }: PortalLinkProps) {
+export function PortalLink({ href, locale, onClick, ...props }: PortalLinkProps) {
   // A full navigation reads the chosen locale before rendering the portal shell.
-  return <a {...props} onClick={(event) => {
-    rememberLocale(locale);
-    onClick?.(event);
-  }} />;
+  return (
+    <a
+      {...props}
+      href={`${href}?locale=${locale}`}
+      onClick={(event) => {
+        rememberLocale(locale);
+        onClick?.(event);
+      }}
+    />
+  );
 }
