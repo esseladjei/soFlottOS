@@ -74,21 +74,39 @@ public sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposito
 
     public async Task<decimal> SumGrossIssuedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
         await _dbContext.Invoices
-            .Where(invoice => invoice.IssuedAt >= since)
+            .Where(invoice => invoice.IssuedAt >= since &&
+                              (!invoice.IsSharedBilling ||
+                               (invoice.Status != InvoiceStatus.Draft && invoice.Status != InvoiceStatus.Cancelled)))
             .SumAsync(invoice => (decimal?)invoice.GrossTotal, cancellationToken) ?? 0m;
 
     public async Task<decimal> SumNetIssuedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
         await _dbContext.Invoices
-            .Where(invoice => invoice.IssuedAt >= since)
+            .Where(invoice => invoice.IssuedAt >= since &&
+                              (!invoice.IsSharedBilling ||
+                               (invoice.Status != InvoiceStatus.Draft && invoice.Status != InvoiceStatus.Cancelled)))
             .SumAsync(invoice => (decimal?)invoice.NetTotal, cancellationToken) ?? 0m;
 
     public async Task<decimal> SumOutstandingGrossAsync(CancellationToken cancellationToken = default) =>
-        await _dbContext.Invoices
-            .Where(invoice => OutstandingStatuses.Contains(invoice.Status))
-            .SumAsync(invoice => (decimal?)invoice.GrossTotal, cancellationToken) ?? 0m;
+        await OutstandingBalances()
+            .Where(balance => balance > 0m)
+            .SumAsync(balance => (decimal?)balance, cancellationToken) ?? 0m;
 
     public Task<int> CountOutstandingAsync(CancellationToken cancellationToken = default) =>
-        _dbContext.Invoices.CountAsync(invoice => OutstandingStatuses.Contains(invoice.Status), cancellationToken);
+        OutstandingBalances().CountAsync(balance => balance > 0m, cancellationToken);
+
+    private IQueryable<decimal> OutstandingBalances() =>
+        _dbContext.Invoices
+            .Where(invoice => OutstandingStatuses.Contains(invoice.Status) &&
+                              (!invoice.IsSharedBilling || invoice.Status != InvoiceStatus.Draft))
+            .Select(invoice => invoice.GrossTotal
+                               + (_dbContext.Invoices
+                                   .Where(correction => correction.CorrectionOfId == invoice.Id &&
+                                                        correction.Status != InvoiceStatus.Draft &&
+                                                        correction.Status != InvoiceStatus.Cancelled)
+                                   .Sum(correction => (decimal?)correction.GrossTotal) ?? 0m)
+                               - (_dbContext.BillingPayments
+                                   .Where(payment => payment.InvoiceId == invoice.Id)
+                                   .Sum(payment => (decimal?)payment.Amount) ?? 0m));
 
     private static IQueryable<Invoice> WithDetails(IQueryable<Invoice> query) =>
         query
