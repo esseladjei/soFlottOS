@@ -16,7 +16,6 @@ import type {MarketingContent} from "@/content/marketing/types";
 import {ContentBlocks, CtaLink} from "@/features/marketing/components/blocks";
 import {Breadcrumb} from "@/features/marketing/components/breadcrumb";
 import {getDigitalVisual} from "@/features/marketing/components/digital-visual";
-import {DivisionSubnav} from "@/features/marketing/components/division-subnav";
 import {ExpressVisual, getExpressVisual} from "@/features/marketing/components/express-visual";
 import {LandingHero} from "@/features/marketing/components/landing-hero";
 import {CustomerAccess} from "@/features/marketing/components/customer-access";
@@ -69,10 +68,6 @@ export function MarketingPageView({
 
     return (
         <>
-            {division !== "corporate" ? (
-                <DivisionSubnav content={content} current={page} division={division} locale={locale}/>
-            ) : null}
-
             {page === "home" || page === "digital" ? (
                 <LandingHero
                     breadcrumbLabel={content.common.breadcrumbLabel}
@@ -84,14 +79,14 @@ export function MarketingPageView({
                     pageLabel={data.label}
                 />
             ) : (
-                <div className={theme.hero}>
+                <div className={page === "express" ? "overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,var(--color-orange-100),transparent_50%),linear-gradient(145deg,var(--color-white),var(--color-orange-50))]" : theme.hero}>
                     <div
                         className={cn(
                             "mx-auto w-full max-w-6xl px-4 pb-14 pt-8 sm:px-6 md:pb-20 md:pt-10",
                             hasHeroVisual && "grid max-w-7xl items-center gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(20rem,1.1fr)] lg:gap-10",
                         )}
                     >
-                        {!isHome ? (
+                        {!isHome && page !== "express" ? (
                             <div className={hasHeroVisual ? "lg:col-span-2" : undefined}>
                                 <Breadcrumb items={trail} label={content.common.breadcrumbLabel} locale={locale}/>
                             </div>
@@ -139,15 +134,17 @@ export function MarketingPageView({
                             <div
                                 className={cn(
                                     "relative mx-auto w-full max-w-[40rem] overflow-hidden rounded-[2rem] border border-white/80 bg-stone-200 shadow-2xl shadow-stone-900/10",
-                                    page === "express" && "landing-hero-artwork max-w-[36rem]",
+                                    page === "express" && "landing-hero-artwork max-w-[38rem] bg-gradient-to-br from-orange-200 via-orange-50 to-white p-3 sm:p-4",
                                 )}>
+                                <div className={page === "express" ? "overflow-hidden rounded-[1.4rem]" : undefined}>
                                 {digitalVisual ? (
-                                    <MarketingVisual src={digitalVisual} priority
+                                    <MarketingVisual division="digital" locale={locale} src={digitalVisual} priority
                                                      sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, 100vw"/>
                                 ) : (
                                     <ExpressVisual locale={locale} page={page} priority
                                                    sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, 100vw"/>
                                 )}
+                                </div>
                                 <div aria-hidden
                                      className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15"/>
                             </div>
@@ -196,7 +193,7 @@ export function MarketingPageView({
                 </Section>
             ) : null}
 
-            {!isHome ? <BreadcrumbJsonLd items={trail} locale={locale}/> : null}
+            {!isHome && page !== "express" ? <BreadcrumbJsonLd items={trail} locale={locale}/> : null}
             {servicePages.includes(page) && division !== "corporate" ? (
                 <ServiceJsonLd
                     areaServed={division === "express" ? siteConfig.serviceArea : undefined}

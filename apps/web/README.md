@@ -1,6 +1,10 @@
 # soFlottOS Web
 
-Next.js frontend for the soFlottOS B2B courier platform. It uses the App Router, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod, sonner toasts, and a small PWA shell.
+Next.js frontend for the soFlott Express B2B courier platform. The customer,
+booking, order, invoice and driver portals belong to Express and must remain
+available on its deployment during the public-site split. It uses the App
+Router, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod, sonner
+toasts, and a small PWA shell.
 
 ## Folder structure
 
