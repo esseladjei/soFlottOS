@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/layout/states";
 import { InvoiceStatusBadge } from "@/components/invoice-status-badge";
 import { useInvoice } from "@/features/client/hooks";
@@ -17,6 +17,34 @@ export function InvoiceDocument({ invoiceId }: { invoiceId?: number }) {
   if (invoice.isLoading) return <LoadingState />;
   if (invoice.isError || !invoice.data) return <ErrorState message={invoice.error?.message || content.common.requestFailed} />;
   const data = invoice.data;
+  if (!("order" in data)) {
+    const issuer = data.issuer;
+    const buyer = data.buyer;
+    if (!issuer || !buyer) return <ErrorState message={content.common.requestFailed} />;
+    const taxId = issuer.taxNumber ?? issuer.vatId ?? content.common.none;
+    return <div className="invoice-page mx-auto max-w-4xl space-y-8 bg-white p-8 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div><h1 className="text-3xl font-extrabold">{t.heading}</h1><p className="text-stone-600">{data.invoiceNumber}</p></div>
+        <div className="flex flex-wrap items-center gap-3"><InvoiceStatusBadge status={data.status} /><Button className="print:hidden" onClick={() => window.print()}>{t.print}</Button>
+          <a className={`${buttonVariants({ variant: "outline" })} print:hidden`} href={`/api/proxy/billing/invoices/${data.id}/documents/pdf`}>{t.downloadPdf}</a>
+          <a className={`${buttonVariants({ variant: "outline" })} print:hidden`} href={`/api/proxy/billing/invoices/${data.id}/documents/xml`}>{t.downloadXml}</a>
+        </div>
+      </div>
+      <section className="grid gap-8 sm:grid-cols-2">
+        <div><h2 className="font-bold">{t.issuer}</h2><p>{issuer.companyName}<br />{issuer.street}<br />{issuer.postalCode} {issuer.city}<br />{issuer.countryCode}<br />{t.taxId}: {taxId}<br />{issuer.email}<br />{issuer.phone}</p></div>
+        <div><h2 className="font-bold">{t.customer}</h2><p>{buyer.companyName}<br />{buyer.street}<br />{buyer.postalCode} {buyer.city}<br />{buyer.countryCode}{buyer.taxIdNumber ? <><br />{t.taxId}: {buyer.taxIdNumber}</> : null}</p></div>
+      </section>
+      <section className="grid gap-2 text-sm sm:grid-cols-2"><p>{t.issuedAt}: {data.issuedAt ? formatDate(data.issuedAt) : content.common.none}</p><p>{t.dueDate}: {data.dueDate ? formatDate(data.dueDate) : content.common.none}</p><p>{content.common.status}: <InvoiceStatusBadge status={data.status} /></p><p>{t.paymentMethod}: {content.enums.paymentMethod.BankTransfer}</p></section>
+      <table className="w-full border-collapse text-sm"><thead><tr className="border-b text-left"><th className="py-3">{t.columns.position}</th><th>{t.columns.net}</th><th>{t.columns.vat}</th><th>{t.columns.gross}</th></tr></thead><tbody>
+        {data.lines.map((line) => {
+          const vat = Math.round(line.netTotal * line.vatRate * 100) / 100;
+          return <tr className="border-b" key={line.id}><td className="py-3">{line.description}</td><td>{formatCurrency(line.netTotal)}</td><td>{formatCurrency(vat)} ({Math.round(line.vatRate * 100)}%)</td><td>{formatCurrency(line.netTotal + vat)}</td></tr>;
+        })}
+      </tbody></table>
+      <section className="ml-auto max-w-sm space-y-2 text-sm"><p className="flex justify-between"><span>{t.netTotal}</span><strong>{formatCurrency(data.netTotal)}</strong></p><p className="flex justify-between"><span>{t.columns.vat}</span><strong>{formatCurrency(data.vatTotal)}</strong></p><p className="flex justify-between text-lg"><span>{t.grandTotal}</span><strong>{formatCurrency(data.grossTotal)}</strong></p></section>
+      <section className="rounded-xl bg-stone-50 p-4 text-sm"><h2 className="font-bold">{t.paymentNotes}</h2><p>{t.bankTransfer(data.paymentTermsDays, issuer.bankName ?? t.fallbackBank, issuer.iban ?? t.fallbackIban, issuer.bic ?? content.common.none)}</p></section>
+    </div>;
+  }
   const route = `${data.order.pickupAddress} → ${data.order.dropoffAddress}`;
   return <div className="invoice-page mx-auto max-w-4xl space-y-8 bg-white p-8 shadow-sm">
     <div className="flex flex-wrap items-start justify-between gap-4">

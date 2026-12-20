@@ -7,6 +7,9 @@
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { getAppContent } from "@/content/app";
+import type { Locale } from "@/i18n/config";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 export interface MenuLink {
   href: string;
@@ -18,6 +21,7 @@ export function MarketingMenu({
   cta,
   label,
   navLabel,
+  locale,
 }: {
   links: MenuLink[];
   cta: MenuLink;
@@ -25,6 +29,7 @@ export function MarketingMenu({
   label: string;
   /** Accessible name of the navigation landmark. */
   navLabel: string;
+  locale: Locale;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const close = () => {
@@ -33,7 +38,7 @@ export function MarketingMenu({
 
   return (
     <details
-      className="lg:hidden"
+      className="xl:hidden"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           close();
@@ -70,6 +75,7 @@ export function MarketingMenu({
             {cta.label}
           </Link>
         </div>
+        <LanguageSwitcher className="mt-4 w-fit sm:hidden" label={getAppContent(locale).common.languageLabel} locale={locale} />
       </div>
     </details>
   );

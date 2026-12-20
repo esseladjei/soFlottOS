@@ -8,6 +8,7 @@ namespace soFlottOS.Api.Services.Security;
 public sealed class AccountSessionValidator(AppDbContext dbContext, MessageLocale? locale = null)
 {
     public const string PasswordVersionClaim = "password_version";
+    public const string PersistLocalePreferenceClaim = "persist_locale_preference";
 
     public async Task<bool> IsCurrentAsync(ClaimsPrincipal principal, CancellationToken cancellationToken = default)
     {
@@ -19,7 +20,8 @@ public sealed class AccountSessionValidator(AppDbContext dbContext, MessageLocal
             return false;
         var user = await dbContext.Users.SingleOrDefaultAsync(u => u.Id == userId && u.PasswordVersion == version, cancellationToken);
         if (user is null) return false;
-        if (locale?.Selected is { } selected && user.PreferredLocale != selected)
+        if (principal.FindFirstValue(PersistLocalePreferenceClaim) != "false" &&
+            locale?.Selected is { } selected && user.PreferredLocale != selected)
         {
             user.PreferredLocale = selected;
             await dbContext.SaveChangesAsync(cancellationToken);

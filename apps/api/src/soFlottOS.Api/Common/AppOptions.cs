@@ -203,6 +203,7 @@ public sealed class InvoicingOptions
     public int StartingSequence { get; set; } = 1000;
 
     public int PaymentTermsDays { get; set; } = 14;
+    public bool UseCompletedWorkBilling { get; set; }
 
     // --- Seller (your UG) details required on a German Rechnung ------------
 

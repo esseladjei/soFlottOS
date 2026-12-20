@@ -12,8 +12,14 @@ RUN dotnet publish src/soFlottOS.Api/soFlottOS.Api.csproj \
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
+RUN apt-get update && apt-get install -y --no-install-recommends curl openjdk-21-jre-headless fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/billing \
+    && curl --fail --location --retry 3 \
+       https://github.com/ZUGFeRD/mustangproject/releases/download/core-2.26.0/Mustang-CLI-2.26.0.jar \
+       -o /opt/billing/Mustang-CLI-2.26.0.jar \
+    && echo "42d7868cb68264874a7b8cab4c3587b03b23ccc7cd72373da917f66758bb9736  /opt/billing/Mustang-CLI-2.26.0.jar" | sha256sum --check
 
 COPY --from=build /app/publish .
 

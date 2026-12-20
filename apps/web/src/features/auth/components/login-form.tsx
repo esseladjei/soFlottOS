@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, LoaderCircle, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Building2, LoaderCircle, PackageCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -19,6 +19,8 @@ import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import type { LoginRequest, Session, UserRole } from "@/types/api";
 import { createLoginSchema, type LoginFormValues } from "@/features/auth/schemas";
+import { AuthNavigation } from "@/features/auth/components/auth-navigation";
+import { localePath } from "@/i18n/routes";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -30,7 +32,7 @@ const demoAccounts = [
   { role: "Driver", email: "driver@soflott.local" },
 ] as const;
 
-const highlightIcons = [ShieldCheck, Truck];
+const highlightIcons = [PackageCheck, Building2];
 
 function roleHome(role: UserRole) {
   return role === "Client" ? "/client" : "/driver";
@@ -53,7 +55,8 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: "client@soflott.local",
+      email: "",
+      password: "",
     },
   });
 
@@ -65,52 +68,67 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
       router.replace(safeRedirect(redirectTo, session.role));
       router.refresh();
     },
-    onError: (error) => {
-      const message = error instanceof ApiError ? (error.status === 403 ? t.adminConsole : error.message) : t.failed;
-      toast.error(message);
-    },
   });
+  const loginError = loginMutation.error instanceof ApiError
+    ? (loginMutation.error.status === 403 ? t.adminConsole : loginMutation.error.message)
+    : loginMutation.error ? t.failed : null;
 
   const fillDemoAccount = (email: string) => {
     form.setValue("email", email, { shouldDirty: true, shouldValidate: true });
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+    <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
       <div className="space-y-8 lg:pr-12">
         <div className="flex items-center justify-between gap-4">
-          <Link className="flex w-fit items-center gap-3" href="/">
+          <Link aria-label={content.auth.portal.backToWebsite} className="flex w-fit items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={localePath(locale, "express/direct-b2b-delivery")}>
             <LogoMark />
             <span className="font-[family-name:var(--font-display)] text-xl font-extrabold text-stone-950">{siteConfig.name}</span>
           </Link>
           <LanguageSwitcher label={content.common.languageLabel} locale={locale} mode="cookie" />
         </div>
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.18em] text-orange-600">{t.eyebrow}</p>
-          <h1 className="mt-3 font-[family-name:var(--font-display)] text-5xl font-extrabold tracking-tight text-stone-950">{t.heading}</h1>
+          <p className="text-sm font-bold text-orange-700">{t.eyebrow}</p>
+          <h1 className="mt-3 break-words font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-tight text-stone-950 sm:text-5xl">{t.heading}</h1>
           <p className="mt-4 max-w-md text-lg leading-8 text-stone-600">{t.intro}</p>
         </div>
 
+      </div>
+
+      <Card className="p-1 shadow-xl shadow-stone-900/[0.06] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <CardHeader><AuthNavigation current="login" /><CardTitle>{t.formTitle}</CardTitle><CardDescription>{t.formDescription}</CardDescription></CardHeader>
+        <CardContent>
+          <form aria-busy={loginMutation.isPending} className="space-y-5" noValidate onSubmit={form.handleSubmit((values) => loginMutation.mutate(values))}>
+            {loginError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">{loginError}</p> : null}
+            <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="email">{t.emailLabel}</label><Input autoComplete="username" aria-describedby={form.formState.errors.email ? "email-error" : undefined} aria-invalid={!!form.formState.errors.email} disabled={loginMutation.isPending} id="email" type="email" {...form.register("email")} />{form.formState.errors.email ? <p id="email-error" className="text-sm text-rose-700">{form.formState.errors.email.message}</p> : null}</div>
+            <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="password">{t.passwordLabel}</label><Input autoComplete="current-password" aria-describedby={form.formState.errors.password ? "password-error" : undefined} aria-invalid={!!form.formState.errors.password} disabled={loginMutation.isPending} id="password" type="password" {...form.register("password")} />{form.formState.errors.password ? <p id="password-error" className="text-sm text-rose-700">{form.formState.errors.password.message}</p> : null}</div>
+            <Link className="block rounded text-sm font-bold text-orange-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href="/forgot-password">{t.forgotPassword}</Link>
+            <Button className="w-full bg-orange-700 hover:bg-orange-800" disabled={loginMutation.isPending} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />{t.submitting}</> : <>{t.submit}<ArrowRight aria-hidden className="size-4" /></>}</Button>
+          </form>
+          <div className="mt-6 border-t border-stone-200 pt-6 text-sm text-stone-600"><p>{content.auth.portal.newCustomer}</p><Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-3 h-auto min-h-12 w-full py-3 text-center")} href="/register">{t.createAccount}</Link></div>
+          <p className="mt-5 text-sm leading-6 text-stone-600">{content.auth.portal.scopeNote} <Link className="rounded font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={localePath(locale, "express/contact")}>{content.auth.portal.contact}</Link></p>
+          <p className="mt-4 text-sm leading-6 text-stone-500">{content.auth.portal.driverNote}</p>
+          <Link className="mt-4 inline-block rounded text-sm font-semibold text-stone-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={localePath(locale, "express/direct-b2b-delivery")}>{content.auth.portal.backToWebsite}</Link>
+        </CardContent>
+      </Card>
+      <div className="space-y-6 lg:col-start-1 lg:row-start-2 lg:self-start">
         <div className="grid gap-4 md:grid-cols-2">
           {t.highlights.map((highlight, index) => {
-            const Icon = highlightIcons[index] ?? ShieldCheck;
+            const Icon = highlightIcons[index] ?? PackageCheck;
             return (
-              <Card className={index === 0 ? "border-orange-100 bg-orange-50" : undefined} key={highlight.title}>
-                <CardContent className="flex items-start gap-3 p-6">
-                  <Icon className="mt-1 size-5 text-orange-600" />
-                  <div><p className="font-bold text-stone-900">{highlight.title}</p><p className="mt-1 text-sm text-stone-600">{highlight.description}</p></div>
-                </CardContent>
-              </Card>
+              <div className="flex items-start gap-3" key={highlight.title}>
+                <Icon aria-hidden className="mt-1 size-5 shrink-0 text-orange-700" />
+                <div><p className="font-bold text-stone-900">{highlight.title}</p><p className="mt-1 text-sm leading-6 text-stone-600">{highlight.description}</p></div>
+              </div>
             );
           })}
         </div>
-
         {showDemoAccounts ? (
           <Card>
             <CardHeader><CardTitle>{t.demoTitle}</CardTitle><CardDescription>{t.demoDescription}</CardDescription></CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2">
               {demoAccounts.map((account) => (
-                <button className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-left transition hover:border-orange-300 hover:bg-orange-50" key={account.role} onClick={() => fillDemoAccount(account.email)} type="button">
+                <button className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-left transition hover:border-orange-300 hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" key={account.role} onClick={() => fillDemoAccount(account.email)} type="button">
                   <p className="text-sm font-bold text-stone-900">{account.role}</p><p className="mt-1 text-sm text-stone-500">{account.email}</p>
                 </button>
               ))}
@@ -118,19 +136,6 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
           </Card>
         ) : null}
       </div>
-
-      <Card className="p-1 shadow-xl shadow-stone-900/[0.06]">
-        <CardHeader><CardTitle>{t.formTitle}</CardTitle><CardDescription>{t.formDescription}</CardDescription></CardHeader>
-        <CardContent>
-          <form className="space-y-5" onSubmit={form.handleSubmit((values) => loginMutation.mutate(values))}>
-            <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="email">{t.emailLabel}</label><Input autoComplete="email" id="email" placeholder="client@soflott.local" {...form.register("email")} />{form.formState.errors.email ? <p className="text-sm text-rose-600">{form.formState.errors.email.message}</p> : null}</div>
-            <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="password">{t.passwordLabel}</label><Input autoComplete="current-password" id="password" type="password" {...form.register("password")} />{form.formState.errors.password ? <p className="text-sm text-rose-600">{form.formState.errors.password.message}</p> : null}</div>
-            <Link className="block text-sm font-bold text-orange-600" href="/forgot-password">{t.forgotPassword}</Link>
-            <Button className="w-full" disabled={loginMutation.isPending} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle className="size-4 animate-spin" />{t.submitting}</> : <>{t.submit}<ArrowRight className="size-4" /></>}</Button>
-          </form>
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-stone-500"><span>{t.noAccount}</span><Link className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "px-0")} href="/register">{t.createAccount}</Link></div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

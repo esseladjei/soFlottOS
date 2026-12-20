@@ -137,7 +137,7 @@ public static class Mapping
             invoice.DueDate,
             invoicing.ToIssuerResponse(),
             invoice.Client.ToDetail(),
-            invoice.Order.ToResponse(),
+            invoice.Order!.ToResponse(),
             invoicing.PaymentTermsDays);
 
     public static InvoiceIssuerResponse ToIssuerResponse(this InvoicingOptions invoicing) =>

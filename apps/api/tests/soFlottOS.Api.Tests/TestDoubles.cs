@@ -13,6 +13,7 @@ namespace soFlottOS.Api.Tests;
 internal sealed class FakeUserRepository : IUserRepository
 {
     public List<User> Users { get; } = [];
+    public int SaveChangesCount { get; private set; }
 
     public Task<User?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Users.FirstOrDefault(user => user.Id == id));
@@ -30,7 +31,11 @@ internal sealed class FakeUserRepository : IUserRepository
         return Task.FromResult(user);
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SaveChangesCount++;
+        return Task.CompletedTask;
+    }
 
     public Task<IReadOnlyList<User>> ListDriversAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<User>>(Users.Where(user => user.Role == UserRole.Driver).ToList());
@@ -82,8 +87,16 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 
 internal sealed class FakeTokenService : ITokenService
 {
-    public AccessToken CreateToken(User user) =>
-        new($"token-for-{user.Email}", DateTimeOffset.UtcNow.AddHours(2));
+    public bool PersistLocalePreference { get; private set; } = true;
+
+    public AccessToken CreateToken(User user, bool persistLocalePreference = true) =>
+        SetPreference(persistLocalePreference, user);
+
+    private AccessToken SetPreference(bool persistLocalePreference, User user)
+    {
+        PersistLocalePreference = persistLocalePreference;
+        return new($"token-for-{user.Email}", DateTimeOffset.UtcNow.AddHours(2));
+    }
 }
 
 internal sealed class FakeEmailCommunications : IEmailCommunications

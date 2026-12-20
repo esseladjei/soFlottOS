@@ -19,7 +19,7 @@ export type DriverAvailability = (typeof driverAvailabilities)[number];
 export const orderStatuses = ["Pending", "Assigned", "InTransit", "Delivered", "Cancelled"] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
-export const invoiceStatuses = ["Draft", "Sent", "Paid", "Overdue"] as const;
+export const invoiceStatuses = ["Draft", "Sent", "Paid", "Overdue", "Cancelled"] as const;
 export type InvoiceStatus = (typeof invoiceStatuses)[number];
 
 export const paymentMethods = ["BankTransfer", "PayPal"] as const;
@@ -35,6 +35,7 @@ export type CargoCategory = (typeof cargoCategories)[number];
 export interface LoginRequest {
   email: string;
   password: string;
+  persistLocalePreference?: boolean;
 }
 
 export interface ForgotPasswordRequest {
@@ -289,7 +290,74 @@ export interface Invoice {
   paymentMethod: PaymentMethod;
   issuedAt: string;
   dueDate: string;
+  balance?: number;
 }
+
+export interface SharedBillingInvoice {
+  id: number;
+  invoiceNumber: string | null;
+  clientId: number;
+  clientCompanyName: string;
+  serviceType: string;
+  currency: string;
+  status: InvoiceStatus;
+  issuedAt: string | null;
+  dueDate: string | null;
+  netTotal: number;
+  vatTotal: number;
+  grossTotal: number;
+  paidTotal: number;
+  balance: number;
+  lines: {
+    id: number;
+    description: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    netTotal: number;
+    vatRate: number;
+    taxTreatment: string;
+    serviceFrom: string;
+    serviceTo: string;
+    workId: number | null;
+  }[];
+  payments: { id: number; amount: number; reference: string; paidAt: string }[];
+  issuer: {
+    companyName: string;
+    street: string;
+    city: string;
+    postalCode: string;
+    countryCode: string;
+    taxNumber: string | null;
+    vatId: string | null;
+    email: string;
+    phone: string;
+    iban: string | null;
+    bic: string | null;
+    bankName: string | null;
+    registrationCourt: string | null;
+    registrationNumber: string | null;
+    managingDirector: string | null;
+  } | null;
+  buyer: {
+    companyName: string;
+    street: string;
+    city: string;
+    postalCode: string;
+    countryCode: string;
+    taxIdNumber: string | null;
+    email: string;
+  } | null;
+  buyerReference: string | null;
+  paymentTermsDays: number;
+  correctionOfId: number | null;
+  correctionReason: string | null;
+  isSharedBilling: boolean;
+  partyDetailsProvisional: boolean;
+}
+
+export type ClientInvoice = Invoice | SharedBillingInvoice;
+export type ClientInvoiceDetail = InvoiceDetail | SharedBillingInvoice;
 
 /** Legal seller details printed on the German "Rechnung". */
 export interface InvoiceIssuer {

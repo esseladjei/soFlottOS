@@ -3,6 +3,18 @@
 Login and registration forms. The browser posts to Next.js route handlers, which call the backend server-side and store the JWT in an HTTP-only cookie.
 Only business customers can register publicly; administrators create driver accounts in the admin console.
 
+The public header and footer expose a discreet Direct B2B login link.
+Registration prompts and the account panel belong only to the Direct B2B
+delivery page; the Express overview introduces the account within that service's
+card. Contracted routes, subcontracting and Digital keep their enquiry flows.
+Login and registration explicitly describe this scope and link other Express
+customers to the team. `PortalLink` carries the selected language into the
+portal using the existing locale-cookie policy, including marketing CTAs.
+Login and registration share explicit navigation; registration groups the
+required fields into login details, company details and billing address.
+API failures remain visible in the forms, and development accounts are only
+filled when a development preset is selected.
+
 `/forgot-password` and `/reset-password` are public for every role, including
 visitors with an existing session. Recovery never signs the user in automatically.
 The reset token is read from the URL fragment and sent only in the POST body;

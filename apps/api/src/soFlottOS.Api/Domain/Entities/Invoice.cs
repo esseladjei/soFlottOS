@@ -1,27 +1,35 @@
 namespace soFlottOS.Api.Domain.Entities;
 
 /// <summary>
-/// A legally compliant German invoice (Rechnung) for exactly one order.
-/// It is created automatically when the client places the order, so the client can pay
-/// by bank transfer (Überweisung) or PayPal straight away.
-/// <para>
-/// The invoice number is consecutive per year and carries a three-letter service code so anyone can
-/// tell which service it bills (e.g. SOFLOTT-DLV-2026-1001 = on-demand delivery, SOFLOTT-SWD-2026-1002
-/// = software development), as required by German bookkeeping rules (§14 UStG).
-/// </para>
+/// Shared service invoice or preserved legacy order invoice.
+/// Shared drafts reserve approved work; issuance assigns the number and freezes
+/// party snapshots, selling-side lines and validated documents.
 /// </summary>
 public sealed class Invoice : BaseEntity
 {
-    public string InvoiceNumber { get; set; } = string.Empty;
+    public string? InvoiceNumber { get; set; }
 
     public int ClientId { get; set; }
 
     public Client Client { get; set; } = null!;
 
-    /// <summary>The single order this invoice bills.</summary>
-    public int OrderId { get; set; }
+    /// <summary>Legacy order association; shared invoices instead reserve billable work.</summary>
+    public int? OrderId { get; set; }
 
-    public Order Order { get; set; } = null!;
+    public Order? Order { get; set; }
+
+    public bool IsSharedBilling { get; set; }
+    public string Currency { get; set; } = "EUR";
+    public string? IssuerSnapshotJson { get; set; }
+    public string? BuyerSnapshotJson { get; set; }
+    public string? BuyerReference { get; set; }
+    public int PaymentTermsDays { get; set; }
+    public int? CorrectionOfId { get; set; }
+    public Invoice? CorrectionOf { get; set; }
+    public ICollection<Invoice> Corrections { get; } = new List<Invoice>();
+    public string? CorrectionReason { get; set; }
+    public ICollection<BillingLine> Lines { get; } = new List<BillingLine>();
+    public ICollection<BillingPayment> Payments { get; } = new List<BillingPayment>();
 
     public decimal NetTotal { get; set; }
 

@@ -23,11 +23,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<Client> Clients => Set<Client>();
 
+    public DbSet<ExpressContract> ExpressContracts => Set<ExpressContract>();
+    public DbSet<ExpressContractAmendment> ExpressContractAmendments => Set<ExpressContractAmendment>();
+    public DbSet<ExpressContractRate> ExpressContractRates => Set<ExpressContractRate>();
+    public DbSet<DigitalOpportunity> DigitalOpportunities => Set<DigitalOpportunity>();
+    public DbSet<DigitalContract> DigitalContracts => Set<DigitalContract>();
+    public DbSet<DigitalContractRate> DigitalContractRates => Set<DigitalContractRate>();
+
     public DbSet<Order> Orders => Set<Order>();
 
     public DbSet<ProofOfDelivery> ProofOfDeliveries => Set<ProofOfDelivery>();
 
     public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<BillableWork> BillableWorks => Set<BillableWork>();
+    public DbSet<BillingLine> BillingLines => Set<BillingLine>();
+    public DbSet<BillingPayment> BillingPayments => Set<BillingPayment>();
+    public DbSet<BillingSettings> BillingSettings => Set<BillingSettings>();
+    public DbSet<BillingNumberCounter> BillingNumberCounters => Set<BillingNumberCounter>();
+    public DbSet<BillingArtifact> BillingArtifacts => Set<BillingArtifact>();
+    public DbSet<SelfBillingSettlement> SelfBillingSettlements => Set<SelfBillingSettlement>();
 
     public DbSet<NotificationMessage> NotificationMessages => Set<NotificationMessage>();
 
@@ -65,9 +79,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     {
         ConfigureUsers(modelBuilder);
         ConfigureClients(modelBuilder);
+        ConfigureExpressContracts(modelBuilder);
+        ConfigureDigitalOpportunities(modelBuilder);
+        ConfigureDigitalContracts(modelBuilder);
         ConfigureOrders(modelBuilder);
         ConfigureProofOfDeliveries(modelBuilder);
         ConfigureInvoices(modelBuilder);
+        ConfigureBilling(modelBuilder);
         ConfigureNotifications(modelBuilder);
         ConfigureEmails(modelBuilder);
         ConfigureConsentRecords(modelBuilder);
@@ -81,6 +99,36 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         availability.HasData(new BookingAvailability());
 
         base.OnModelCreating(modelBuilder);
+    }
+
+    private static void ConfigureExpressContracts(ModelBuilder modelBuilder)
+    {
+        var contract = modelBuilder.Entity<ExpressContract>();
+        contract.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        contract.HasIndex(x => x.Reference).IsUnique();
+        contract.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        contract.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(32);
+        contract.Property(x => x.AgreementType).HasMaxLength(150).IsRequired();
+        contract.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        contract.Property(x => x.Status).HasMaxLength(32).IsRequired();
+        contract.Property(x => x.RenewalConditions).HasMaxLength(1000);
+        contract.Property(x => x.NoticePeriod).HasMaxLength(250);
+        contract.Property(x => x.PaymentTerms).HasMaxLength(250);
+        contract.Property(x => x.BillingFrequency).HasMaxLength(100);
+        contract.Property(x => x.PhysicalReference).HasMaxLength(250);
+        contract.Property(x => x.StorageLocation).HasMaxLength(250);
+        contract.Property(x => x.Notes).HasMaxLength(2000);
+        contract.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        var amendment = modelBuilder.Entity<ExpressContractAmendment>();
+        amendment.HasIndex(x => new { x.ExpressContractId, x.Reference }).IsUnique();
+        amendment.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        amendment.Property(x => x.Description).HasMaxLength(2000).IsRequired();
+        amendment.Property(x => x.PhysicalReference).HasMaxLength(250);
+        amendment.HasOne(x => x.Contract).WithMany(x => x.Amendments).HasForeignKey(x => x.ExpressContractId).OnDelete(DeleteBehavior.Restrict);
+        var rate = modelBuilder.Entity<ExpressContractRate>();
+        rate.Property(x => x.ProfileSnapshotJson).HasColumnType("text").IsRequired();
+        rate.HasOne(x => x.Contract).WithMany(x => x.Rates).HasForeignKey(x => x.ExpressContractId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<Domain.Entities.Pricing.PricingProfile>().WithMany().HasForeignKey(x => x.PricingProfileId).OnDelete(DeleteBehavior.Restrict);
     }
 
     /// <summary>Keeps CreatedAt/UpdatedAt correct without every service remembering to do it.</summary>
@@ -164,6 +212,65 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .OnDelete(DeleteBehavior.SetNull);
     }
 
+    private static void ConfigureDigitalContracts(ModelBuilder modelBuilder)
+    {
+        var contract = modelBuilder.Entity<DigitalContract>();
+        contract.ToTable("DigitalContracts");
+        contract.HasKey(x => x.Id);
+        contract.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        contract.HasIndex(x => x.Reference).IsUnique();
+        contract.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        contract.Property(x => x.ContractType).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(40).IsRequired();
+        contract.Property(x => x.BillingMethod).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.Status).HasMaxLength(50).IsRequired();
+        contract.Property(x => x.Currency).HasMaxLength(3).IsRequired();
+        contract.Property(x => x.ContractValue).HasPrecision(18, 2);
+        contract.Property(x => x.RenewalTerms).HasMaxLength(1000);
+        contract.Property(x => x.NoticePeriod).HasMaxLength(250);
+        contract.Property(x => x.PaymentTerms).HasMaxLength(250);
+        contract.Property(x => x.ScopeSummary).HasMaxLength(4000);
+        contract.Property(x => x.DocumentReference).HasMaxLength(500);
+        contract.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        contract.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<Client>().WithMany().HasForeignKey(x => x.IntermediaryId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<Client>().WithMany().HasForeignKey(x => x.EndClientId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne<DigitalOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+        contract.HasOne(x => x.Framework).WithMany().HasForeignKey(x => x.FrameworkId).OnDelete(DeleteBehavior.Restrict);
+        var rate = modelBuilder.Entity<DigitalContractRate>();
+        rate.ToTable("DigitalContractRates");
+        rate.HasKey(x => x.Id);
+        rate.Property(x => x.SnapshotJson).HasColumnType("text").IsRequired();
+        rate.HasOne(x => x.Contract).WithMany(x => x.Rates).HasForeignKey(x => x.DigitalContractId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<PricingProfile>().WithMany().HasForeignKey(x => x.PricingProfileId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<User>().WithMany().HasForeignKey(x => x.ApprovedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureDigitalOpportunities(ModelBuilder modelBuilder)
+    {
+        var opportunity = modelBuilder.Entity<DigitalOpportunity>();
+        opportunity.ToTable("DigitalOpportunities");
+        opportunity.HasKey(x => x.Id);
+        opportunity.Property(x => x.Reference).HasMaxLength(100).IsRequired();
+        opportunity.HasIndex(x => x.Reference).IsUnique();
+        opportunity.Property(x => x.Title).HasMaxLength(250).IsRequired();
+        opportunity.Property(x => x.ServiceCategory).HasMaxLength(150).IsRequired();
+        opportunity.Property(x => x.Source).HasConversion<string>().HasMaxLength(40);
+        opportunity.Property(x => x.Status).HasConversion<string>().HasMaxLength(40);
+        opportunity.Property(x => x.Description).HasMaxLength(4000);
+        opportunity.Property(x => x.Requirements).HasMaxLength(4000);
+        opportunity.Property(x => x.RequiredSkills).HasMaxLength(2000);
+        opportunity.Property(x => x.ExpectedDuration).HasMaxLength(150);
+        opportunity.Property(x => x.Notes).HasMaxLength(4000);
+        opportunity.Property(x => x.EstimatedValue).HasPrecision(18, 2);
+        opportunity.Property(x => x.ProposedRate).HasPrecision(18, 2);
+        opportunity.HasIndex(x => x.Status);
+        opportunity.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.Intermediary).WithMany().HasForeignKey(x => x.IntermediaryId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.EndClient).WithMany().HasForeignKey(x => x.EndClientId).OnDelete(DeleteBehavior.Restrict);
+        opportunity.HasOne(x => x.Owner).WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+    }
+
     private static void ConfigureOrders(ModelBuilder modelBuilder)
     {
         var order = modelBuilder.Entity<Order>();
@@ -234,7 +341,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         var invoice = modelBuilder.Entity<Invoice>();
         invoice.ToTable("Invoices");
         invoice.HasKey(entity => entity.Id);
-        invoice.Property(entity => entity.InvoiceNumber).HasMaxLength(50).IsRequired();
+        invoice.Property(entity => entity.InvoiceNumber).HasMaxLength(50);
+        invoice.Property(entity => entity.UpdatedAt).IsConcurrencyToken();
         invoice.Property(entity => entity.NetTotal).HasPrecision(10, 2).IsRequired();
         invoice.Property(entity => entity.VatRate).HasPrecision(5, 4).IsRequired();
         invoice.Property(entity => entity.VatTotal).HasPrecision(10, 2).IsRequired();
@@ -247,6 +355,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
         // Invoice numbers must be unique (German bookkeeping requirement).
         invoice.HasIndex(entity => entity.InvoiceNumber).IsUnique();
+        invoice.HasIndex(entity => entity.CorrectionOfId).IsUnique()
+            .HasFilter("\"CorrectionOfId\" IS NOT NULL AND \"Status\" <> 'Cancelled'");
+        invoice.HasOne(x => x.CorrectionOf).WithMany(x => x.Corrections)
+            .HasForeignKey(x => x.CorrectionOfId).OnDelete(DeleteBehavior.Restrict);
         invoice.HasIndex(entity => entity.Status);
 
         invoice.HasOne(entity => entity.Client)
@@ -259,6 +371,49 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             .WithOne(order => order.Invoice)
             .HasForeignKey<Invoice>(entity => entity.OrderId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigureBilling(ModelBuilder modelBuilder)
+    {
+        var work = modelBuilder.Entity<BillableWork>();
+        work.HasIndex(x => new { x.Kind, x.Reference }).IsUnique();
+        work.Property(x => x.UpdatedAt).IsConcurrencyToken();
+        work.Property(x => x.Reference).HasMaxLength(200);
+        work.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.ServiceType).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Unit).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.TaxTreatment).HasConversion<string>().HasMaxLength(32);
+        work.Property(x => x.Quantity).HasPrecision(18, 4);
+        work.Property(x => x.UnitPrice).HasPrecision(18, 4);
+        work.Property(x => x.VatRate).HasPrecision(5, 4);
+        work.HasOne(x => x.Client).WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.Restrict);
+        work.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        var line = modelBuilder.Entity<BillingLine>();
+        line.HasOne(x => x.Invoice).WithMany(x => x.Lines).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        line.HasOne<BillableWork>().WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Restrict);
+        line.Property(x => x.Unit).HasConversion<string>().HasMaxLength(32);
+        line.Property(x => x.TaxTreatment).HasConversion<string>().HasMaxLength(32);
+        line.Property(x => x.Quantity).HasPrecision(18, 4);
+        line.Property(x => x.UnitPrice).HasPrecision(18, 4);
+        line.Property(x => x.NetTotal).HasPrecision(18, 2);
+        line.Property(x => x.VatRate).HasPrecision(5, 4);
+        var payment = modelBuilder.Entity<BillingPayment>();
+        payment.HasOne(x => x.Invoice).WithMany(x => x.Payments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        payment.HasIndex(x => new { x.InvoiceId, x.Reference }).IsUnique();
+        payment.Property(x => x.Amount).HasPrecision(18, 2);
+        modelBuilder.Entity<BillingSettings>().HasIndex(x => x.Version).IsUnique();
+        modelBuilder.Entity<BillingNumberCounter>().HasKey(x => x.Year);
+        modelBuilder.Entity<BillingNumberCounter>().Property(x => x.NextValue).IsConcurrencyToken();
+        var artifact = modelBuilder.Entity<BillingArtifact>();
+        artifact.HasIndex(x => new { x.InvoiceId, x.Format }).IsUnique();
+        artifact.Property(x => x.Format).HasMaxLength(16);
+        artifact.Property(x => x.Sha256).HasMaxLength(64);
+        artifact.HasOne(x => x.Invoice).WithMany().HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        var settlement = modelBuilder.Entity<SelfBillingSettlement>();
+        settlement.HasIndex(x => x.WorkId).IsUnique();
+        settlement.HasOne(x => x.Work).WithMany().HasForeignKey(x => x.WorkId).OnDelete(DeleteBehavior.Restrict);
+        settlement.Property(x => x.Amount).HasPrecision(18, 2);
     }
 
     private static void ConfigureNotifications(ModelBuilder modelBuilder)

@@ -9,6 +9,7 @@ const variants = {
   Sent: "info",
   Paid: "success",
   Overdue: "danger",
+  Cancelled: "neutral",
 } as const;
 
 export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {

@@ -10,7 +10,7 @@ namespace soFlottOS.Api.Dtos;
 
 public record InvoiceResponse(
     int Id,
-    string InvoiceNumber,
+    string? InvoiceNumber,
     ServiceType ServiceType,
     string ServiceCode,
     string ServiceLabel,
@@ -18,7 +18,7 @@ public record InvoiceResponse(
     string? TaxNote,
     int ClientId,
     string ClientCompanyName,
-    int OrderId,
+    int? OrderId,
     decimal NetTotal,
     decimal VatRate,
     decimal VatTotal,
@@ -45,7 +45,7 @@ public sealed record InvoiceIssuerResponse(
 
 public sealed record InvoiceDetailResponse(
     int Id,
-    string InvoiceNumber,
+    string? InvoiceNumber,
     ServiceType ServiceType,
     string ServiceCode,
     string ServiceLabel,
@@ -53,7 +53,7 @@ public sealed record InvoiceDetailResponse(
     string? TaxNote,
     int ClientId,
     string ClientCompanyName,
-    int OrderId,
+    int? OrderId,
     decimal NetTotal,
     decimal VatRate,
     decimal VatTotal,

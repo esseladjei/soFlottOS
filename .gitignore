@@ -24,6 +24,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # Local environment files
+/.local/
 apps/web/.env*
 !apps/web/.env.example
 apps/admin/.env*
@@ -31,6 +32,7 @@ apps/admin/.env*
 
 # Local AI-agent notes; never commit requirements drafts
 /Requirements/
+/FeatureSpecs/
 
 # Rider user-specific solution settings
 *.sln.DotSettings.user

@@ -112,7 +112,7 @@ public sealed class MessageLocalizationTests
         Assert.Equal(de, NotificationTemplates.Render(eventType, order, "unsupported"));
         if (eventType == "order_created")
         {
-            Assert.Contains(order.Invoice.InvoiceNumber, en);
+            Assert.Contains(Assert.IsType<string>(order.Invoice.InvoiceNumber), en);
             Assert.Contains("29.75 EUR", en);
             Assert.Contains("29,75 EUR", de);
         }

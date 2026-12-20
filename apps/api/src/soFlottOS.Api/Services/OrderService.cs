@@ -48,7 +48,8 @@ public sealed class OrderService(
     INotificationQueue notificationQueue,
     IEmailCommunications emails,
     IBusinessTransaction transaction,
-    BookingAvailabilityService availability) : IOrderService
+    BookingAvailabilityService availability,
+    InvoicingOptions? invoicingOptions = null) : IOrderService
 {
     private readonly IOrderRepository _orderRepository = orderRepository;
     private readonly IClientRepository _clientRepository = clientRepository;
@@ -235,11 +236,14 @@ public sealed class OrderService(
             order.PricingCalculationId = await pricingEngine.SaveOrderSnapshotAsync(engineQuote, order.Id, client.Id, currentUser.UserId, cancellationToken);
         }
 
-        // Every order is invoiced immediately (German MVP flow: Rechnung first, payment later).
+        // Preserve legacy booking invoices unless completed-work billing is explicitly enabled.
         emails.OrderChanged(order, OrderEmailKind.Confirmed);
-        var invoice = await _invoiceService.CreateForOrderAsync(order, cancellationToken);
-        order.InvoiceId = invoice.Id;
-        order.Invoice = invoice;
+        if (invoicingOptions?.UseCompletedWorkBilling != true)
+        {
+            var invoice = await _invoiceService.CreateForOrderAsync(order, cancellationToken);
+            order.InvoiceId = invoice.Id;
+            order.Invoice = invoice;
+        }
         await _orderRepository.SaveChangesAsync(cancellationToken);
 
         await _notificationQueue.EnqueueAsync(

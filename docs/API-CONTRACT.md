@@ -46,6 +46,58 @@ Next.js frontend (`apps/web`). Every endpoint below is implemented by a Minimal 
 Driver accounts are created by administrators through `POST /api/admin/drivers`;
 drivers cannot register themselves.
 
+## Express contracts - `/api/admin/express/contracts` (Admin only)
+
+| Method | Route | Body / query | Response |
+| --- | --- | --- | --- |
+| GET | `/api/admin/express/contracts` | `?serviceType=ContractedRoute` or `Subcontracting` | `ExpressContract[]` |
+| POST | `/api/admin/express/contracts` | `SaveExpressContractRequest` | `ExpressContract` |
+| PUT | `/api/admin/express/contracts/{id}` | `SaveExpressContractRequest` | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/amendments` | reference, description, effectiveDate, signedDate, physicalReference | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/rates/review` | pricing (`AddExpressRateRequest`), quantities | `PricingResult` |
+| POST | `/api/admin/express/contracts/{id}/rates` | `AddExpressRateRequest` | `ExpressContract` |
+| POST | `/api/admin/express/contracts/{id}/calculate` | serviceDate, quantities | `{ rateId, result: PricingResult }` |
+| PUT | `/api/admin/express/contracts/{id}/rates/{rateId}/end` | effectiveTo | `ExpressContract` |
+
+`AddExpressRateRequest` contains `effectiveFrom`, nullable `effectiveTo` and
+exactly one of:
+- `pricingProfileId`: a compatible active reusable profile.
+- `customPricing`: `{ name, rates: [{ label, unit, rate, includedQuantity, sortOrder }], costProfileId?, conditions? }`.
+
+Custom rates are net EUR amounts. `unit` uses the existing `PricingUnit` enum.
+At least one rate must be positive; quantities/rates cannot be negative. A
+`Fixed` line is charged once per calculation; `Route`, `Day` and `Month`, for
+example, multiply the rate by the corresponding quantity. All lines are added.
+There is no inherited minimum charge, margin or markup on custom prices. An
+optional active Express cost profile affects estimated profit only. Conditions
+are recorded notes, not automatic event or rounding rules.
+
+The optional review calculates the supplied configuration using costs effective
+on its start date. Saving requires neither quantities nor a review token/reason.
+Review calls do not persist or reserve a quoted price: saving snapshots the
+configuration at assignment time. Use `/calculate` after saving to verify it.
+
+Rate responses include nullable `pricingProfileId`/`pricingProfileVersion` (null
+for custom prices), a saved `profile`, `pricingSource` (`SoFlottProfile` or
+`Custom`), assignment user/date and `hasCalculationSnapshot`. Historical
+`CustomerProposed` sources and review quantities/results/reasons remain readable.
+Custom prices do not create a reusable pricing profile.
+
+All new periods freeze prices, formulas and their entire cost configuration.
+`/calculate` selects the period by service date and uses only this snapshot,
+including for cost-plus/target-margin profiles. Live profile edits and
+deactivation cannot change it. Legacy periods without a calculation snapshot
+return 409 instead of silently reconstructing historical prices from live data.
+Missing service-date coverage returns 400. These are estimates, not invoices;
+VAT is resolved from current partner tax information and VAT configuration.
+Periods cannot overlap or be overwritten. Open-ended periods may be closed only
+from today onward, in Berlin time. The contract's partner and service cannot be
+changed after pricing is assigned.
+Direct B2B deliveries use the existing order booking endpoints, not contracts.
+For recovery, GET also accepts `OnDemandDelivery` to read any records created by
+the earlier implementation, but creating B2B contracts and adding amendments or
+pricing to them is rejected. Existing records are not deleted.
+
 ## Clients (CRM) - `/api/clients`
 
 | Method | Route | Roles | Response |
@@ -55,6 +107,22 @@ drivers cannot register themselves.
 | GET | `/api/clients/me` | Client | `ClientDetail` |
 | GET | `/api/clients/{id}` | Admin, owning Client | `ClientDetail` |
 | PUT | `/api/clients/{id}` | Admin, owning Client | `ClientDetail` |
+
+## Digital opportunities - `/api/digital/opportunities`
+
+Administrators can list and create opportunities (`GET`, `POST`) and retrieve or
+update one (`GET`, `PUT /{id}`). References are unique. `clientId`,
+`intermediaryId`, and `endClientId` independently reference existing CRM
+clients; `ownerId`, when provided, references an administrator. The source and
+status are named enums in `DigitalOpportunitySource` and `DigitalOpportunityStatus`.
+The Digital contract register is available at `/api/digital/contracts` (Admin):
+`GET` lists contracts, `POST` creates and `PUT /{id}` updates one. The
+contracting party is distinct from the intermediary and end client; assignments
+may reference a framework for the same contracting party. `POST /{id}/rates`
+assigns an active compatible pricing profile for a non-overlapping date period,
+capturing its version and calculation inputs. `PUT /{id}/rates/{rateId}/end`
+closes an open-ended period. These records do not generate invoices or projects;
+Digital proposals, delivery and finance workflows are not yet implemented.
 
 ## Orders - `/api/orders`
 

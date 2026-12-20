@@ -61,6 +61,6 @@ export function ExpressVisual({
     if (!visual) return null;
 
     return (
-        <MarketingVisual priority={priority} sizes={sizes} src={visual.src}/>
+        <MarketingVisual division="express" locale={locale} priority={priority} sizes={sizes} src={visual.src}/>
     );
 }

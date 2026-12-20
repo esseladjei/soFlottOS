@@ -14,18 +14,18 @@ import { siteConfig } from "@/lib/site";
 export const baseMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: `${siteConfig.brand} | Express & Digital`,
+    default: siteConfig.brand,
     template: `%s | ${siteConfig.brand}`,
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
   manifest: "/manifest.webmanifest",
   // Page-specific keywords live in the marketing content; these are generic.
-  keywords: ["soFlott", "soFlott Express", "soFlott Digital", "B2B"],
+  keywords: ["soFlott Express", "B2B Kurier", "Logistik"],
   openGraph: {
     type: "website",
     siteName: siteConfig.brand,
-    title: `${siteConfig.brand} | Express & Digital`,
+    title: siteConfig.brand,
     description: siteConfig.description,
     url: siteConfig.url,
     images: [
@@ -33,17 +33,16 @@ export const baseMetadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: `${siteConfig.brand} - Express & Digital`,
+        alt: siteConfig.brand,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.brand} | Express & Digital`,
+    title: siteConfig.brand,
     description: siteConfig.description,
     images: ["/twitter-image"],
   },
-  // Helps Google understand that the site is aimed at a German audience.
   other: {
     "geo.region": `${siteConfig.address.country}-BY`,
     "geo.placename": siteConfig.serviceArea,
