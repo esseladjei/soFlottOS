@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
   //   - the German short URLs of the legal pages (/datenschutz, /impressum, ...).
   async redirects() {
     const moved: [string, string][] = [
-      ["services", "express"],
+      ["services", ""],
       ["industries", "express/direct-b2b-delivery"],
       ["pricing", "express/request-a-quote"],
       ["platform", "express/how-it-works"],
@@ -60,8 +60,12 @@ const nextConfig: NextConfig = {
     ];
 
     return [
+      { source: "/:locale(de|en)/express", destination: "/:locale", permanent: true },
+      { source: "/:locale(de|en)/contact", destination: "/:locale/express/contact", permanent: true },
+      { source: "/:locale(de|en)/digital", destination: "https://soflott.com/:locale", permanent: true },
+      { source: "/:locale(de|en)/digital/:path+", destination: "https://soflott.com/:locale/digital/:path+", permanent: true },
       { source: "/platform", destination: "/de/express/how-it-works", permanent: true },
-      { source: "/operations", destination: "/de/express", permanent: true },
+      { source: "/operations", destination: "/de", permanent: true },
       { source: "/security", destination: "/de/legal/privacy", permanent: true },
       ...legalShortUrls.map(([from, to]) => ({
         source: `/${from}`,
@@ -70,7 +74,7 @@ const nextConfig: NextConfig = {
       })),
       ...moved.map(([from, to]) => ({
         source: `/:locale(de|en)/${from}`,
-        destination: `/:locale/${to}`,
+        destination: to ? `/:locale/${to}` : "/:locale",
         permanent: true,
       })),
     ];

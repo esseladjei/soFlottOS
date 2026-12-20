@@ -10,10 +10,10 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl, languageAlternates } from "@/features/marketing/lib/seo";
 import { locales } from "@/i18n/config";
-import { isIndexable, localePath, marketingPages } from "@/i18n/routes";
+import { isIndexable, localePath, publishedPages } from "@/i18n/routes";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = marketingPages.filter(isIndexable);
+  const pages = publishedPages.filter(isIndexable);
 
   return locales.flatMap((locale) =>
     pages.map((page) => ({

@@ -6,9 +6,9 @@ import { siteConfig } from "@/lib/site";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: siteConfig.name,
-    short_name: siteConfig.shortName,
-    description: siteConfig.description,
+    name: siteConfig.divisions.express.name,
+    short_name: siteConfig.divisions.express.name,
+    description: "Das Kunden- und Fahrerportal von soFlott Express.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

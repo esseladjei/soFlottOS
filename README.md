@@ -10,7 +10,8 @@ Three applications, one repository, one shared PostgreSQL database:
 | Folder | What it is | Local URL |
 |---|---|---|
 | `apps/api` | ASP.NET Core 10 backend (PostgreSQL, JWT, EF Core) | `http://localhost:5235` |
-| `apps/web` | public Next.js 16 site + customer/driver courier portal | `http://localhost:3000` |
+| `apps/web` | public Next.js 16 site + soFlott Express customer/driver portal | `http://localhost:3000` |
+| `apps/digital` | independent soFlott Digital Next.js site | `http://localhost:3002` |
 | `apps/admin` | internal Next.js 16 administration console, **not public**, deployed separately | `http://localhost:3001` |
 | `docs/API-CONTRACT.md` | the single contract both apps follow |
 | `compose.yml` | local PostgreSQL |
@@ -67,7 +68,29 @@ npm run dev:web               # 4. portal on http://localhost:3000
 cp apps/admin/.env.example apps/admin/.env.local
 npm run install:admin         # 5. admin console dependencies
 npm run dev:admin             # 6. admin console on http://localhost:3001
+
+cp apps/digital/.env.example apps/digital/.env.local
+npm run install:digital
+npm run dev:digital           # Digital website on http://localhost:3002
 ```
+
+### Public website deployments
+
+Deploy `apps/web` and `apps/digital` as separate Next.js projects. Set
+`NEXT_PUBLIC_SITE_URL=https://soflott.de` for Express and
+`NEXT_PUBLIC_SITE_URL=https://soflott.com` for Digital at build time. Give
+each project its own analytics identifiers and backend configuration; do not
+copy local `.env.local` values into production. Keep the API's
+`Email__FrontendBaseUrl` pointing to the Express portal.
+
+Deploy and verify Digital before deploying Express's permanent redirects from
+the old `/de/digital/*` and `/en/digital/*` URLs. The former division landing
+URLs redirect directly to the respective language homepage; service URLs
+retain their paths and query strings. The portal remains on Express.
+Enquiries currently open the visitor's email application; secure server-side
+enquiry delivery, abuse protection, conversion verification, domain-specific
+legal review, analytics setup and production SEO/accessibility/performance
+checks remain launch work. See `docs/division-split-audit.md`.
 
 ### Creating development accounts
 
