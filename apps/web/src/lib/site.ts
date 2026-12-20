@@ -28,14 +28,14 @@ export const siteConfig = {
   name: "soFlottOS",
   shortName: "soFlottOS",
   /** Customer-facing brand used on the public website. */
-  brand: "soFlott",
+  brand: "soFlott Express",
   /** Legal entity printed on invoices, in the imprint and in the footer. */
   companyName: "soFlott UG (haftungsbeschränkt)",
 
   description:
-    "soFlott UG (haftungsbeschränkt): B2B courier and logistics services through soFlott Express, digital solutions and IT consulting through soFlott Digital.",
+    "soFlott Express: B2B courier and logistics services, a division of soFlott UG (haftungsbeschränkt).",
 
-  url: resolveOrigin(env.NEXT_PUBLIC_SITE_URL, "http://localhost:3000"),
+  url: resolveOrigin(env.NEXT_PUBLIC_SITE_URL, "https://soflott.de"),
 
   // --- Contact -------------------------------------------------------------
   // PLACEHOLDER: replace with the real number before launch.
@@ -77,10 +77,7 @@ export const siteConfig = {
     country: env.NEXT_PUBLIC_ADDRESS_COUNTRY || "DE",
   },
 
-  /**
-   * Region named in metadata. OWNER DECISION: confirm the real Express service
-   * area before launch (brief section 14).
-   */
+  /** Default Express service area; can be overridden for deployment. */
   serviceArea: env.NEXT_PUBLIC_SERVICE_AREA || "Augsburg, Mering and Munich",
 
   /** Social or directory profiles. Leave empty until the profiles exist. */

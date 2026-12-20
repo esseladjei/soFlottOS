@@ -11,8 +11,8 @@
 
 import type { Metadata } from "next";
 import type { PageMeta } from "@/content/marketing/types";
-import { defaultLocale, locales, openGraphLocales, type Locale } from "@/i18n/config";
-import { localePath, type MarketingPage } from "@/i18n/routes";
+import { locales, openGraphLocales, type Locale } from "@/i18n/config";
+import { localePath, pageDivision, type MarketingPage } from "@/i18n/routes";
 import { siteConfig } from "@/lib/site";
 
 /** Absolute URL for a marketing page, e.g. https://example.com/de/express */
@@ -27,10 +27,6 @@ export function languageAlternates(page: MarketingPage): Record<string, string> 
   for (const locale of locales) {
     alternates[locale] = absoluteUrl(localePath(locale, page));
   }
-
-  // x-default is what Google shows when it knows no better - we point it at the
-  // default language.
-  alternates["x-default"] = absoluteUrl(localePath(defaultLocale, page));
 
   return alternates;
 }
@@ -48,6 +44,9 @@ export function buildPageMetadata({
   indexable?: boolean;
 }): Metadata {
   const canonical = absoluteUrl(localePath(locale, page));
+  const division = pageDivision(page);
+  const image = absoluteUrl(division === "corporate" ? `/social/express/${locale}` : `/social/${division}/${locale}`);
+  const imageAlt = division === "corporate" ? siteConfig.brand : siteConfig.divisions[division].name;
 
   return {
     title: meta.title.toLowerCase().includes(siteConfig.brand.toLowerCase())
@@ -66,7 +65,7 @@ export function buildPageMetadata({
       title: meta.title,
       description: meta.description,
       url: canonical,
-      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: siteConfig.brand }],
+      images: [{ url: image, width: 1200, height: 630, alt: imageAlt }],
       locale: openGraphLocales[locale],
       alternateLocale: locales
         .filter((item) => item !== locale)
@@ -76,7 +75,7 @@ export function buildPageMetadata({
       card: "summary_large_image",
       title: meta.title,
       description: meta.description,
-      images: ["/twitter-image"],
+      images: [{ url: image, alt: imageAlt }],
     },
   };
 }

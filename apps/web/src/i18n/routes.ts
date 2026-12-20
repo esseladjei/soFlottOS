@@ -56,6 +56,9 @@ export const corporatePages = [
 export const marketingPages = [...corporatePages, ...expressPages, ...digitalPages] as const;
 
 export type MarketingPage = (typeof marketingPages)[number];
+export const publishedPages: readonly MarketingPage[] = [
+  ...expressPages, "about", "legal/imprint", "legal/privacy", "legal/terms", "legal/cookies",
+];
 export type ExpressPage = (typeof expressPages)[number];
 export type DigitalPage = (typeof digitalPages)[number];
 
@@ -96,7 +99,7 @@ export function pageTrail(page: MarketingPage): MarketingPage[] {
 
   for (let index = 1; index <= parts.length; index += 1) {
     const candidate = parts.slice(0, index).join("/");
-    if (isMarketingPage(candidate)) trail.push(candidate);
+    if (candidate !== "express" && isMarketingPage(candidate)) trail.push(candidate);
   }
 
   return trail;
@@ -104,13 +107,13 @@ export function pageTrail(page: MarketingPage): MarketingPage[] {
 
 /** URL slug segments for the optional catch-all route. "home" -> []. */
 export function pageSlug(page: MarketingPage): string[] {
-  return page === "home" ? [] : page.split("/");
+  return page === "home" || page === "express" ? [] : page.split("/");
 }
 
 /** Inverse of `pageSlug`; returns null for unknown paths. */
 export function pageFromSlug(slug: readonly string[] | undefined): MarketingPage | null {
-  const key = !slug || slug.length === 0 ? "home" : slug.join("/");
-  return isMarketingPage(key) ? key : null;
+  const key = !slug || slug.length === 0 ? "express" : slug.join("/");
+  return isMarketingPage(key) && publishedPages.includes(key) ? key : null;
 }
 
 /**
@@ -119,7 +122,7 @@ export function pageFromSlug(slug: readonly string[] | undefined): MarketingPage
  * Always use this instead of writing "/de/..." by hand.
  */
 export function localePath(locale: Locale, page: MarketingPage = "home"): string {
-  return page === "home" ? `/${locale}` : `/${locale}/${page}`;
+  return page === "home" || page === "express" ? `/${locale}` : `/${locale}/${page}`;
 }
 
 /**

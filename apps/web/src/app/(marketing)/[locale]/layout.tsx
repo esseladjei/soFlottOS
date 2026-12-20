@@ -77,7 +77,7 @@ export default async function MarketingLocaleLayout({
           <MarketingFooter content={content} locale={locale} />
 
           {/* Invisible data that tells search engines who we are. */}
-          <OrganizationJsonLd description={content.pages.home.meta.description} locale={locale} />
+          <OrganizationJsonLd description={content.pages.express.meta.description} locale={locale} />
         </div>
 
         {/* Cookie consent: the banner, the settings dialog and the gate for optional scripts. */}

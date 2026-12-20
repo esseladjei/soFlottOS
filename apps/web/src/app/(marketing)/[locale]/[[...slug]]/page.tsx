@@ -13,14 +13,14 @@ import { getMarketingContent } from "@/content/marketing";
 import { MarketingPageView } from "@/features/marketing/components/marketing-page";
 import { buildPageMetadata } from "@/features/marketing/lib/seo";
 import { isLocale, locales } from "@/i18n/config";
-import { isIndexable, marketingPages, pageFromSlug, pageSlug } from "@/i18n/routes";
+import { isIndexable, publishedPages, pageFromSlug, pageSlug } from "@/i18n/routes";
 
 type Params = Promise<{ locale: string; slug?: string[] }>;
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return locales.flatMap((locale) => marketingPages.map((page) => ({ locale, slug: pageSlug(page) })));
+  return locales.flatMap((locale) => publishedPages.map((page) => ({ locale, slug: pageSlug(page) })));
 }
 
 async function resolve(params: Params) {
