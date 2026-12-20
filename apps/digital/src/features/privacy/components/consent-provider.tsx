@@ -18,10 +18,11 @@ import {
   saveConsent,
   subscribeConsent,
 } from "@/features/privacy/lib/consent-store";
-import { useLocale } from "@/i18n/locale-provider";
+import { rememberLocale, useLocale } from "@/i18n/locale-provider";
 
 export function ConsentProvider({ children }: { children: ReactNode }) {
-  const content = getPrivacyContent(useLocale());
+  const locale = useLocale();
+  const content = getPrivacyContent(locale);
   const consent = useSyncExternalStore(subscribeConsent, getConsentSnapshot, getServerConsentSnapshot);
 
   const [isSettingsOpen, setSettingsOpen] = useState(false);
@@ -30,10 +31,11 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
   const save = useCallback(
     (choices: ConsentChoices) => {
       saveConsent(choices);
+      if (choices.preferences) rememberLocale(locale);
       setSettingsOpen(false);
       setAnnouncement(content.settings.saved);
     },
-    [content.settings.saved],
+    [content.settings.saved, locale],
   );
 
   const api = useMemo<CookieConsentApi>(

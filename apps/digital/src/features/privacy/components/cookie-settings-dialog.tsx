@@ -15,7 +15,7 @@ import { useLocale } from "@/i18n/locale-provider";
  */
 export function CookieSettingsDialog() {
   const content = getPrivacyContent(useLocale()).settings;
-  const { isSettingsOpen, closeSettings } = useCookieConsent();
+  const { consent, isSettingsOpen, closeSettings } = useCookieConsent();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function CookieSettingsDialog() {
           >
             <X aria-hidden className="size-5" />
           </button>
-          <CookieSettingsPanel variant="dialog" />
+          <CookieSettingsPanel key={consent === undefined ? "pending" : (consent?.id ?? "none")} variant="dialog" />
         </>
       ) : null}
     </dialog>

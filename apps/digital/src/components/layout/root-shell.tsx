@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { DM_Sans, Nunito_Sans } from "next/font/google";
-import { AppProviders } from "@/components/providers/app-providers";
 import { LocaleProvider } from "@/i18n/locale-provider";
 import type { Locale } from "@/i18n/config";
 import "@/app/globals.css";
@@ -43,11 +42,9 @@ export function RootShell({ locale, children }: { locale: Locale; children: Reac
       <body
         className={`${sans.variable} ${display.variable} min-h-screen bg-stone-50 font-sans text-stone-900 antialiased`}
       >
-        <AppProviders>
-          <LocaleProvider locale={locale}>
-            {children}
-          </LocaleProvider>
-        </AppProviders>
+        <LocaleProvider locale={locale}>
+          {children}
+        </LocaleProvider>
       </body>
     </html>
   );
