@@ -92,6 +92,41 @@ enquiry delivery, abuse protection, conversion verification, domain-specific
 legal review, analytics setup and production SEO/accessibility/performance
 checks remain launch work. See `docs/division-split-audit.md`.
 
+### Google Analytics and cookie consent
+
+Both public sites reuse the existing cookie settings and Consent Mode v2.
+Google Analytics loads only after **Statistics & analytics** is accepted.
+Rejecting it never loads GA; withdrawing it disables measurement, removes known
+analytics cookies and reloads the page to stop the running scripts. The saved
+rejection remains in effect after reload, including on later visits.
+
+In Google Analytics, create a GA4 web data stream for each website. Find each
+**Measurement ID** (`G-...`) under **Admin > Data streams > your web stream**:
+
+| Site | Local configuration | Variable |
+|---|---|---|
+| Express (`soflott.de`) | `apps/web/.env.local` | `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-YOUR_EXPRESS_ID` |
+| Digital (`soflott.com`) | `apps/digital/.env.local` | `NEXT_PUBLIC_GA_MEASUREMENT_ID=G-YOUR_DIGITAL_ID` |
+
+Use your actual IDs, not these placeholders. No account ID, API key or
+Measurement Protocol secret is needed. Leaving the variable empty disables GA
+(the existing consent-controlled Vercel Analytics remains unchanged). Set the
+same variable separately in each production deployment **before building**, then
+rebuild/redeploy; locally, restart the development server.
+
+This integration sends one `page_view` when consent is accepted and on each
+subsequent pathname change, without URL query strings or fragments. In each GA4
+web stream, **turn off Enhanced measurement** to avoid automatic events and
+duplicate history-based page views. Keep Google signals disabled, set event-data
+retention to at most 14 months to match the privacy notice, and review the notice
+before launch. No custom conversion tracking is added.
+
+To verify a configured deployment, use the browser Network tab and GA4 Realtime:
+before consent or after rejection, no GA script or analytics collection request
+should occur; after acceptance, page views should appear once per navigation.
+Withdraw analytics in Cookie settings and confirm the page reloads, `_ga*`
+cookies disappear and GA requests stop, including after another reload.
+
 ### Creating development accounts
 
 Seeding automatically creates the three accounts below when the API starts.

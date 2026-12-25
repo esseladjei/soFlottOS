@@ -36,6 +36,7 @@ declare global {
     _fbq?: Fbq;
     _linkedin_data_partner_ids?: string[];
     _linkedin_partner_id?: string;
+    [key: `ga-disable-${string}`]: boolean | undefined;
   }
 }
 
@@ -49,6 +50,7 @@ const loadedScripts = new Set<string>();
 const configuredGoogleIds = new Set<string>();
 const lastPagePerTracker = new Map<string, string>();
 let gtagLoaded = false;
+let reloadRequired = false;
 
 function loadScript(src: string) {
   if (loadedScripts.has(src)) return;
@@ -71,6 +73,9 @@ function activateGoogle(ids: string[], path: string) {
   if (ids.length === 0) return;
 
   const gtag = ensureGtag();
+  const pageLocation = `${window.location.origin}${path}`;
+  const referrer = document.referrer ? new URL(document.referrer) : null;
+  const pageReferrer = referrer ? `${referrer.origin}${referrer.pathname}` : "";
 
   if (!gtagLoaded) {
     gtagLoaded = true;
@@ -81,14 +86,23 @@ function activateGoogle(ids: string[], path: string) {
   for (const id of ids) {
     if (!configuredGoogleIds.has(id)) {
       configuredGoogleIds.add(id);
-      gtag("config", id, { send_page_view: false });
+      gtag("config", id, {
+        send_page_view: false,
+        page_location: pageLocation,
+        page_referrer: pageReferrer,
+        ...(id === trackerIds.googleAnalytics ? {
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+        } : {}),
+      });
     }
 
     if (isNewPage(id, path)) {
       gtag("event", "page_view", {
         send_to: id,
         page_path: path,
-        page_location: `${window.location.origin}${path}`,
+        page_location: pageLocation,
+        page_referrer: pageReferrer,
       });
     }
   }
@@ -142,10 +156,9 @@ function activateMarketing(path: string) {
 }
 
 /** Tells Google's scripts to stop measuring right away, even before the reload completes. */
-function disableGoogleMeasurement() {
-  for (const id of [trackerIds.googleAnalytics, trackerIds.googleAds]) {
-    if (id) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = true;
-  }
+function syncGoogleMeasurement(choices: ConsentChoices) {
+  if (trackerIds.googleAnalytics) window[`ga-disable-${trackerIds.googleAnalytics}`] = !choices.analytics;
+  if (trackerIds.googleAds) window[`ga-disable-${trackerIds.googleAds}`] = !choices.marketing;
 }
 
 /**
@@ -157,12 +170,14 @@ export function applyConsent(decision: ConsentChoices | null, path: string): App
   const denied = optionalCategories.filter((category) => !choices[category]);
   const withdrawn = denied.filter((category) => running.has(category));
 
+  reloadRequired ||= withdrawn.length > 0;
+  // Disable first: a consent update must not send a cookieless analytics ping.
+  syncGoogleMeasurement(reloadRequired ? NO_CONSENT : choices);
   if (googleConfigured) updateGoogleConsent(choices);
 
   clearCookiesFor(denied);
 
-  if (withdrawn.length > 0) {
-    disableGoogleMeasurement();
+  if (reloadRequired) {
     return "reload";
   }
 
