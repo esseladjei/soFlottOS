@@ -85,26 +85,59 @@ for (const app of ["web", "digital"]) {
     assert.equal(scripts.length, 1);
     assert.match(scripts[0].src, new RegExp(`id=${measurementId}$`));
     assert.equal(window[`ga-disable-${measurementId}`], false);
-    const configs = commands().filter(([command]) => command === "config");
+    const allCommands = commands();
+    const configs = allCommands.filter(([command, , params]) => command === "config" && !params.update);
     assert.equal(configs.length, 1);
     assert.equal(configs[0][2].send_page_view, false);
     assert.equal(configs[0][2].allow_google_signals, false);
-    const views = commands().filter(([command, event]) => command === "event" && event === "page_view");
+    const views = allCommands.filter(([command, event]) => command === "event" && event === "page_view");
     assert.deepEqual(views.map(([, , params]) => params.page_path), ["/de", "/en/services", "/de"]);
-    for (const [, , params] of [...configs, ...views]) {
-      assert.equal(params.page_referrer, "https://example.com/start");
+    const updates = allCommands.filter(([command, , params]) => command === "config" && params.update);
+    assert.equal(updates.length, views.length);
+    const expectedReferrers = ["https://example.com/start", `${window.location.origin}/de`, `${window.location.origin}/en/services`];
+    assert.deepEqual(views.map(([, , params]) => params.page_referrer), expectedReferrers);
+    assert.deepEqual(views.map(([, , params]) => params.page_location), ["/de", "/en/services", "/de"].map((path) => `${window.location.origin}${path}`));
+    assert.equal(configs[0][2].page_referrer, expectedReferrers[0]);
+    for (const [, , params] of [...configs, ...updates, ...views]) {
       assert.equal(new URL(params.page_location).search, "");
       assert.equal(new URL(params.page_location).hash, "");
+      assert.equal(new URL(params.page_referrer).search, "");
+      assert.equal(new URL(params.page_referrer).hash, "");
     }
-    const allCommands = commands();
     const defaults = allCommands.find(([command, action]) => command === "consent" && action === "default");
     assert.equal(defaults[2].analytics_storage, "denied");
-    assert.ok(allCommands.indexOf(defaults) < allCommands.findIndex(([command]) => command === "config"));
+    const grantIndex = allCommands.findIndex(([command, action, signals]) => command === "consent" && action === "update" && signals.analytics_storage === "granted");
+    const configIndex = allCommands.findIndex(([command]) => command === "config");
+    assert.ok(allCommands.indexOf(defaults) < grantIndex && grantIndex < configIndex);
+    for (const [index, view] of views.entries()) {
+      const update = updates[index];
+      assert.deepEqual(update.slice(0, 2), ["config", measurementId]);
+      assert.equal(update[2].page_location, view[2].page_location);
+      assert.equal(update[2].page_referrer, view[2].page_referrer);
+      assert.equal(allCommands.indexOf(update) + 1, allCommands.indexOf(view));
+    }
+  });
+
+  test(`${app}: Google trackers maintain separate page histories`, async (t) => {
+    const adsId = "AW-123456789";
+    const { applyConsent, commands } = await setup(t, app, { ads: adsId });
+    applyConsent(analyticsOnly, "/de");
+    applyConsent({ ...analyticsOnly, marketing: true }, "/en");
+    applyConsent({ ...analyticsOnly, marketing: true }, "/fr");
+    const views = commands().filter(([command, event]) => command === "event" && event === "page_view");
+    assert.deepEqual(views.map(([, , { send_to, page_referrer }]) => [send_to, page_referrer]), [
+      [measurementId, "https://example.com/start"],
+      [measurementId, `${window.location.origin}/de`],
+      [adsId, "https://example.com/start"],
+      [measurementId, `${window.location.origin}/en`],
+      [adsId, `${window.location.origin}/en`],
+    ]);
   });
 
   test(`${app}: withdrawal disables even a pending script before updating consent and requires reload`, async (t) => {
-    const { applyConsent, cookies, commands } = await setup(t, app);
-    applyConsent(analyticsOnly, "/de");
+    const adsId = "AW-123456789";
+    const { applyConsent, cookies, commands } = await setup(t, app, { ads: adsId });
+    applyConsent({ ...analyticsOnly, marketing: true }, "/de");
     cookies.set("_ga", "visitor");
     cookies.set("_ga_TEST123456", "session");
     cookies.set("soflott_consent", "saved-rejection");
@@ -112,6 +145,7 @@ for (const app of ["web", "digital"]) {
     window.gtag = (...args) => {
       if (args[0] === "consent" && args[1] === "update") {
         assert.equal(window[`ga-disable-${measurementId}`], true);
+        assert.equal(window[`ga-disable-${adsId}`], true);
       }
       originalGtag(...args);
     };
@@ -120,8 +154,19 @@ for (const app of ["web", "digital"]) {
     assert.equal(cookies.has("_ga_TEST123456"), false);
     assert.equal(cookies.get("soflott_consent"), "saved-rejection");
     const count = commands().filter(([command]) => command === "event").length;
-    assert.equal(applyConsent(analyticsOnly, "/en"), "reload");
+    assert.equal(applyConsent({ analytics: true, marketing: true, preferences: true }, "/en"), "reload");
     assert.equal(window[`ga-disable-${measurementId}`], true);
+    assert.equal(window[`ga-disable-${adsId}`], true);
+    const consentUpdates = commands().filter(([command, action]) => command === "consent" && action === "update");
+    assert.deepEqual(consentUpdates.at(-1)[2], {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "denied",
+      functionality_storage: "denied",
+      personalization_storage: "denied",
+      security_storage: "granted",
+    });
     assert.equal(commands().filter(([command]) => command === "event").length, count);
   });
 

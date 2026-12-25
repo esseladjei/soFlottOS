@@ -97,12 +97,19 @@ function activateGoogle(ids: string[], path: string) {
       });
     }
 
+    const previousPath = lastPagePerTracker.get(id);
     if (isNewPage(id, path)) {
+      const currentReferrer = previousPath ? `${window.location.origin}${previousPath}` : pageReferrer;
+      gtag("config", id, {
+        update: true,
+        page_location: pageLocation,
+        page_referrer: currentReferrer,
+      });
       gtag("event", "page_view", {
         send_to: id,
         page_path: path,
         page_location: pageLocation,
-        page_referrer: pageReferrer,
+        page_referrer: currentReferrer,
       });
     }
   }
@@ -171,9 +178,10 @@ export function applyConsent(decision: ConsentChoices | null, path: string): App
   const withdrawn = denied.filter((category) => running.has(category));
 
   reloadRequired ||= withdrawn.length > 0;
+  const effectiveChoices = reloadRequired ? NO_CONSENT : choices;
   // Disable first: a consent update must not send a cookieless analytics ping.
-  syncGoogleMeasurement(reloadRequired ? NO_CONSENT : choices);
-  if (googleConfigured) updateGoogleConsent(choices);
+  syncGoogleMeasurement(effectiveChoices);
+  if (googleConfigured) updateGoogleConsent(effectiveChoices);
 
   clearCookiesFor(denied);
 
