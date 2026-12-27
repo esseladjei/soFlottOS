@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { forwardPublicPrivacyCall } from "@/lib/api/backend";
-import { trustedProxyHeaders, validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
+import { originAllowed, readLimitedText, trustedProxyHeaders, validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
 
 const schema = z.object({
   kind: z.enum(["contact", "digital-proposal"]),
@@ -16,11 +16,11 @@ const schema = z.object({
 export async function POST(request: Request) {
   const headers = { "cache-control": "no-store" };
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!originAllowed(request, origin)) {
     return NextResponse.json({ title: "Cross-origin enquiry rejected", status: 403 }, { status: 403, headers });
   }
-  const body = await request.text();
-  if (new TextEncoder().encode(body).length > 65536) {
+  const body = await readLimitedText(request, 65536);
+  if (body === null) {
     return NextResponse.json({ title: "Enquiry is too large", status: 413 }, { status: 413, headers });
   }
   let input: unknown;

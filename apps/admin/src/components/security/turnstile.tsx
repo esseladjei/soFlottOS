@@ -12,7 +12,7 @@ export function verificationFailureMessage(locale: Locale) {
 interface TurnstileHandle { reset(): void }
 interface TurnstileApi {
   render(container: HTMLElement, options: {
-    sitekey: string; action: string; language: Locale; size: "flexible"; retry: "never";
+    sitekey: string; action: string; language: Locale; size: "flexible" | "compact"; retry: "never";
     callback: (token: string) => void;
     "expired-callback": () => void;
     "error-callback": (code: string) => void;
@@ -75,7 +75,8 @@ export function Turnstile({ action, locale, onChange, ref }: {
     if (!siteKey || !ready || !container.current || !window.turnstile) return;
     const api = window.turnstile;
     const widget = api.render(container.current, {
-      sitekey: siteKey, action, language: locale, size: "flexible", retry: "never",
+      sitekey: siteKey, action, language: locale, retry: "never",
+      size: container.current.clientWidth < 300 ? "compact" : "flexible",
       callback: (token) => { setFailed(false); onChange(token); },
       "expired-callback": () => { onChange(""); if (widgetId.current) api.reset(widgetId.current); },
       "error-callback": (code) => {

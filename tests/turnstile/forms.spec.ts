@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 interface MockWidget {
   action: string;
+  size: string;
   callback: (token: string) => void;
   "error-callback": (code: string) => void;
 }
@@ -29,6 +30,11 @@ test.beforeEach(async ({ page, context, baseURL }) => {
         render: function(container, options) {
           var id = "widget-" + (++window.mockTurnstile.renders);
           window.mockTurnstile.widgets[id] = options;
+          var widthByName = { flexible: 300, compact: 150 };
+          var frame = document.createElement("div");
+          frame.style.width = widthByName[options.size] + "px";
+          frame.style.height = options.size === "compact" ? "120px" : "65px";
+          container.appendChild(frame);
           container.setAttribute("data-widget-id", id);
           return id;
         },
