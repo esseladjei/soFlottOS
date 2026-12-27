@@ -6,9 +6,9 @@ export function AiGeneratedLabel({
   division,
 }: {
   locale: Locale;
-  division: "corporate" | "express" | "digital";
+  division: "corporate" | "express";
 }) {
-  const accent = division === "express" ? "text-orange-300" : division === "digital" ? "text-sky-300" : "text-white";
+  const accent = division === "express" ? "text-orange-300" : "text-white";
 
   return (
     <span className="absolute bottom-1 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-[11px] font-semibold leading-none text-white shadow-lg backdrop-blur-md">

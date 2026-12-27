@@ -15,7 +15,6 @@ import {CheckCircle2, Info} from "lucide-react";
 import type {MarketingContent} from "@/content/marketing/types";
 import {ContentBlocks, CtaLink} from "@/features/marketing/components/blocks";
 import {Breadcrumb} from "@/features/marketing/components/breadcrumb";
-import {getDigitalVisual} from "@/features/marketing/components/digital-visual";
 import {ExpressVisual, getExpressVisual} from "@/features/marketing/components/express-visual";
 import {LandingHero} from "@/features/marketing/components/landing-hero";
 import {CustomerAccess} from "@/features/marketing/components/customer-access";
@@ -64,8 +63,7 @@ export function MarketingPageView({
     const faqs = data.blocks.flatMap((block) => (block.kind === "faq" ? block.items : []));
     const showLegalDraft = page.startsWith("legal/") && !siteConfig.legal.reviewed;
     const hasExpressVisual = division === "express" && getExpressVisual(locale, page) !== null;
-    const digitalVisual = division === "digital" ? getDigitalVisual(locale, page) : undefined;
-    const hasHeroVisual = hasExpressVisual || digitalVisual !== undefined;
+    const hasHeroVisual = hasExpressVisual;
 
     return (
         <>
@@ -138,13 +136,8 @@ export function MarketingPageView({
                                     page === "express" && "landing-hero-artwork max-w-[38rem] bg-gradient-to-br from-orange-200 via-orange-50 to-white p-3 sm:p-4",
                                 )}>
                                 <div className={page === "express" ? "overflow-hidden rounded-[1.4rem]" : undefined}>
-                                {digitalVisual ? (
-                                    <MarketingVisual division="digital" locale={locale} src={digitalVisual} priority
-                                                     sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, 100vw"/>
-                                ) : (
                                     <ExpressVisual locale={locale} page={page} priority
                                                    sizes="(min-width: 1280px) 640px, (min-width: 1024px) 55vw, 100vw"/>
-                                )}
                                 </div>
                                 <div aria-hidden
                                      className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/15"/>
