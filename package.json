@@ -1,6 +1,9 @@
 {
   "name": "soflottos-monorepo",
   "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.57.0"
+  },
   "scripts": {
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",

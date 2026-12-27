@@ -66,6 +66,14 @@ job generation, reconciliation and invoicing are not connected yet.
 Password-reset e-mails link to `Email:FrontendBaseUrl` (the customer portal).
 The new password works in both apps.
 
+Login and both recovery forms require a single-use Turnstile token. Set
+`TURNSTILE_SITEKEY` before building and at runtime. The shared API uses
+`TURNSTILE_SECRET`, `TURNSTILE_EXPECTED_HOSTNAMES` and
+`TURNSTILE_EXPECTED_ACTIONS=login,signup,contact,password_reset`. Include the
+console's actual hostname (for example `admin.soflott.de`) on both the widget
+and API allowlist before deployment. See
+[the API's Turnstile deployment contract](../api/src/soFlottOS.Api/Services/Security/README.md#turnstile).
+
 ## Folder structure
 
 - `src/app/(auth)` – login and password recovery.

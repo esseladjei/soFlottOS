@@ -3,6 +3,7 @@ import test from "node:test";
 import { publicRegistrationSchema } from "./public-registration.ts";
 
 const payload = {
+  turnstileToken: "fresh-token",
   companyName: "Example", contactPerson: "Example", email: "customer@example.com",
   password: "Example1!", phone: "123", street: "Example 1", city: "Berlin",
   postalCode: "10115", country: "Deutschland", taxIdNumber: null,

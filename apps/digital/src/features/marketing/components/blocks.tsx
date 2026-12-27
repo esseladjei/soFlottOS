@@ -12,11 +12,11 @@ import {MarketingIcon} from "@/features/marketing/components/icon";
 import {Section, SectionIntro} from "@/features/marketing/components/section";
 import {CookieSettingsInline} from "@/features/privacy/components/cookie-settings-inline";
 import {PrivacyRequestForm} from "@/features/privacy/components/privacy-request-form";
-import {resolveHref} from "@/features/marketing/lib/links";
+import {enquiryHref, resolveHref} from "@/features/marketing/lib/links";
 import {buttonBase, divisionThemes, type DivisionTheme} from "@/features/marketing/lib/theme";
 import type {Locale} from "@/i18n/config";
 import {localePath, type Division, type MarketingPage} from "@/i18n/routes";
-import {mailtoHref, siteConfig, telHref} from "@/lib/site";
+import {siteConfig, telHref} from "@/lib/site";
 import {cn} from "@/lib/utils";
 
 export interface BlockContext {
@@ -372,11 +372,7 @@ function Block({block, ctx, index}: { block: ContentBlock; ctx: BlockContext; in
                     <div className="max-w-3xl">
                         <EnquiryForm
                             defaultTopic={topic}
-                            emails={{
-                                express: siteConfig.divisions.express.email,
-                                digital: siteConfig.divisions.digital.email,
-                                general: siteConfig.email,
-                            }}
+                            locale={locale}
                             forms={content.forms}
                             intro={block.intro}
                             kind={block.form}
@@ -400,7 +396,7 @@ function Block({block, ctx, index}: { block: ContentBlock; ctx: BlockContext; in
                             <Mail aria-hidden className={cn("size-5", theme.accent)}/>
                             <p className="mt-3 text-xs font-bold uppercase tracking-wider text-stone-500">{content.common.email}</p>
                             <a className="mt-1 block break-all font-semibold text-stone-950 hover:underline"
-                               href={`mailto:${email}`}>
+                               href={enquiryHref(locale, ctx.division)}>
                                 {email}
                             </a>
                         </li>
@@ -484,13 +480,16 @@ function Block({block, ctx, index}: { block: ContentBlock; ctx: BlockContext; in
                     <>
                         {content.common.phone}: <a className="underline" href={telHref}>{siteConfig.phone}</a>
                         <br/>
-                        {content.common.email}: <a className="underline" href={mailtoHref}>{siteConfig.email}</a>
-                        {[siteConfig.divisions.express, siteConfig.divisions.digital].map((d) => (
-                            <span key={d.email}>
-                <br/>
-                                {d.name}: <a className="underline" href={`mailto:${d.email}`}>{d.email}</a>
-              </span>
-                        ))}
+                        {content.common.email}: <a className="underline" href={enquiryHref(locale)}>{siteConfig.email}</a>
+                        {(["express", "digital"] as const).map((division) => {
+                            const d = siteConfig.divisions[division];
+                            return (
+                                <span key={d.email}>
+                                    <br/>
+                                    {d.name}: <a className="underline" href={enquiryHref(locale, division)}>{d.email}</a>
+                                </span>
+                            );
+                        })}
                     </>,
                 ],
                 [content.imprint.divisions, `${siteConfig.divisions.express.name}, ${siteConfig.divisions.digital.name}`],

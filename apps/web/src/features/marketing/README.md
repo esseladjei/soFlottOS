@@ -42,13 +42,31 @@ The Express overview uses its localized delivery artwork in an orange-gradient
 frame. The content-and-artwork entrance is disabled for reduced-motion
 preferences; there is no automatic rotation.
 
-## Enquiry forms (Phase 1)
+## Enquiry forms
 
-There is no enquiry backend yet. Forms validate in the browser and open the
-visitor's email program with a prepared message to the division inbox
-(`NEXT_PUBLIC_EXPRESS_EMAIL`, `NEXT_PUBLIC_DIGITAL_EMAIL`, general enquiries use
-`NEXT_PUBLIC_CONTACT_EMAIL`). Nothing is stored. To add a backend later,
-replace `submitEnquiry` in `enquiry-form.tsx`.
+Forms submit to the same-origin `POST /api/enquiries` adapter, which forwards to
+the existing API using `SOFLOTT_API_BASE_URL`. The API validates fields, privacy
+consent and a single-use Cloudflare Turnstile token, then sends through Resend
+from `dispatch@soflott.de` to `info@soflott.de`. Subjects start with
+`New business enquiry – soFlott Express`; Reply-To is the visitor's address.
+All former email links now lead to a localized enquiry form, including legal
+and footer links. The API owns routing; public email settings only affect
+displayed contact details, not delivery.
+
+Set `TURNSTILE_SITEKEY=0x4AAAAAAHEXYNAhuh_cx5cO` on the frontend before building;
+the server root shell injects the public key into the shared security component.
+There is no client fallback. Enquiries use the explicit `contact` action; B2B
+login, account creation and recovery use `login`, `signup` and `password_reset`.
+Configure `TURNSTILE_SECRET`, `TURNSTILE_EXPECTED_HOSTNAMES` and
+`TURNSTILE_EXPECTED_ACTIONS` on the API. Verification failures return generic
+403 responses. See the API's `Services/Security/README.md` for trusted visitor-IP,
+manual existing-widget setup, deployment and local-test configuration.
+Missing backend secrets/failed verification block submission. Each form retains
+its widget ID and calls `turnstile.reset` after an attempt. The form retains details on
+failure and requires a fresh challenge on retry; success is shown only after
+Resend accepts the email. Enquiries are not stored in the application database.
+The existing division themes, typography and layout are preserved; sending
+feedback uses accessible status/alert panels and prevents duplicate clicks.
 `/express/request-a-quote?type=subcontracting` preselects the subcontracting form.
 
 ## Legal pages

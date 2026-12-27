@@ -4,6 +4,7 @@ import { serverEnv } from "@/lib/server-env";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { getSessionFromRequest } from "@/lib/auth/session";
 import { getRequestLocale } from "@/i18n/server";
+import { trustedProxyHeaders } from "@/lib/security/trusted-proxy";
 import type { ApiProblemDetails, AuthResponse, ForgotPasswordRequest, LoginRequest, RegisterClientRequest, ResetPasswordRequest } from "@/types/api";
 
 export class BackendError extends Error {
@@ -96,13 +97,15 @@ async function readJsonOrText(response: Response) {
   return response.text();
 }
 
-async function authenticateAgainstBackend(path: string, body: LoginRequest | RegisterClientRequest) {
+async function authenticateAgainstBackend(path: string, body: LoginRequest | RegisterClientRequest, source: Request) {
   const response = await fetchFromBackend(path, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       accept: "application/json",
+      ...trustedProxyHeaders(source),
     },
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
 
@@ -114,21 +117,23 @@ async function authenticateAgainstBackend(path: string, body: LoginRequest | Reg
   return responseBody as AuthResponse;
 }
 
-export function loginAgainstBackend(request: LoginRequest) {
-  return authenticateAgainstBackend("/api/auth/login", request);
+export function loginAgainstBackend(request: LoginRequest, source: Request) {
+  return authenticateAgainstBackend("/api/auth/login", request, source);
 }
 
-export function registerClientAgainstBackend(request: RegisterClientRequest) {
-  return authenticateAgainstBackend("/api/auth/register/client", request);
+export function registerClientAgainstBackend(request: RegisterClientRequest, source: Request) {
+  return authenticateAgainstBackend("/api/auth/register/client", request, source);
 }
 
 export async function recoverPasswordAgainstBackend(
   action: "forgot-password" | "reset-password",
   body: ForgotPasswordRequest | ResetPasswordRequest,
+  source: Request,
 ) {
   const response = await fetchFromBackend(`/api/auth/${action}`, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: { "content-type": "application/json", accept: "application/json", ...trustedProxyHeaders(source) },
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
   if (!response.ok) {
@@ -140,15 +145,17 @@ export async function recoverPasswordAgainstBackend(
  * answer. Used for cookie-consent evidence and GDPR data requests, which anyone
  * may send. Only the status, the body and `Retry-After` are passed back.
  */
-export async function forwardPublicPrivacyCall(path: string, init: { method: "GET" | "POST"; body?: string }) {
+export async function forwardPublicPrivacyCall(path: string, init: { method: "GET" | "POST"; body?: string; signal?: AbortSignal; headers?: Record<string, string> }) {
   let backendResponse: Response;
 
   try {
     backendResponse = await fetchFromBackend(path, {
       method: init.method,
+      signal: init.signal,
       headers: {
         accept: "application/json",
         ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+        ...init.headers,
       },
       body: init.body,
     });

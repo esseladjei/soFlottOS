@@ -3,6 +3,7 @@ import { publicRegistrationSchema } from "@/features/auth/public-registration";
 import { BackendError, BackendUnavailableError, registerClientAgainstBackend } from "@/lib/api/backend";
 import { setSession } from "@/lib/auth/session";
 import { toPublicSession } from "@/lib/auth/session-cookie";
+import { validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
 
 export function GET() {
   return NextResponse.json(
@@ -14,11 +15,13 @@ export function GET() {
 export async function POST(request: Request) {
   try {
     const body: unknown = await request.json();
+    if (!validTurnstileToken(typeof body === "object" && body !== null && "payload" in body ? body.payload : undefined))
+      return verificationFailure(request);
     const parsed = publicRegistrationSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ title: "Invalid registration request", status: 400 }, { status: 400 });
     }
-    const session = await registerClientAgainstBackend(parsed.data.payload);
+    const session = await registerClientAgainstBackend(parsed.data.payload, request);
 
     await setSession(session);
     return NextResponse.json(toPublicSession(session));

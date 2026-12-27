@@ -86,7 +86,3 @@ export const siteConfig = {
 
 /** `tel:` links must not contain spaces or brackets. */
 export const telHref = `tel:${siteConfig.phone.replace(/[^+\d]/g, "")}`;
-
-export const expressMailtoHref = `mailto:${siteConfig.divisions.express.email}`;
-export const digitalMailtoHref = `mailto:${siteConfig.divisions.digital.email}`;
-export const mailtoHref = `mailto:${siteConfig.email}`;

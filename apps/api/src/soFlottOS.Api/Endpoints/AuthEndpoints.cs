@@ -4,6 +4,7 @@ using soFlottOS.Api.Common;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.Security;
+using soFlottOS.Api.Services.Email;
 
 namespace soFlottOS.Api.Endpoints;
 
@@ -15,32 +16,47 @@ public static class AuthEndpoints
         var authRoutes = endpoints.MapGroup("/api/auth")
             .WithTags("Auth")
             .RequireRateLimiting("auth")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .AddEndpointFilter(EndpointFilters.NoStore);
 
-        authRoutes.MapPost("forgot-password", ForgotPasswordAsync).AllowAnonymous();
+        authRoutes.MapPost("forgot-password", async (
+            ForgotPasswordRequest request, ITurnstileVerifier verifier,
+            PasswordResetService passwordReset, CancellationToken cancellationToken) =>
+        {
+            await verifier.VerifyAsync(request.TurnstileToken, "password_reset", cancellationToken);
+            return await ForgotPasswordAsync(request, passwordReset, cancellationToken);
+        }).AllowAnonymous();
 
         authRoutes.MapPost("reset-password", async (
             ResetPasswordRequest request,
+            ITurnstileVerifier verifier,
             PasswordResetService passwordReset,
             CancellationToken cancellationToken) =>
         {
+            await verifier.VerifyAsync(request.TurnstileToken, "password_reset", cancellationToken);
             await passwordReset.ResetAsync(request, cancellationToken);
             return Results.NoContent();
         }).AllowAnonymous().ProducesProblem(StatusCodes.Status400BadRequest);
 
         authRoutes.MapPost("login", async (
                     LoginRequest request,
+                    ITurnstileVerifier verifier,
                     IAuthService authService,
                     CancellationToken cancellationToken) =>
-                Results.Ok(await authService.LoginAsync(request, cancellationToken)))
+        {
+            await verifier.VerifyAsync(request.TurnstileToken, "login", cancellationToken);
+            return Results.Ok(await authService.LoginAsync(request, cancellationToken));
+        })
             .AllowAnonymous()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         authRoutes.MapPost("register/client", async (
             RegisterClientRequest request,
+            ITurnstileVerifier verifier,
             IAuthService authService,
             CancellationToken cancellationToken) =>
         {
+            await verifier.VerifyAsync(request.TurnstileToken, "signup", cancellationToken);
             var response = await authService.RegisterClientAsync(request, cancellationToken);
             return Results.Created($"/api/clients/{response.ClientId}", response);
         }).AllowAnonymous().ProducesProblem(StatusCodes.Status409Conflict);

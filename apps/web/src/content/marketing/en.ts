@@ -1456,11 +1456,13 @@ export const en: MarketingContent = {
   forms: {
     required: "required",
     optional: "optional",
-    submit: "Prepare email",
-    submitting: "Preparing…",
-    successTitle: "Your email is ready to send",
+    submit: "Send enquiry",
+    submitting: "Sending…",
+    successTitle: "Your enquiry has been sent",
+    failureTitle: "Your enquiry could not be sent",
+    captchaLabel: "Security verification",
     successText:
-      "Your email program should now show the prepared message. Please send it to complete your request. If nothing opened, write to us directly at {email}.",
+      "Your enquiry is on its way to {email}. Our team will reply to the email address you provided. Thank you for contacting us.",
     privacyConsent: "I agree that soFlott UG may use my details to answer this enquiry.",
     privacyLink: "Privacy notice",
     errors: {
@@ -1468,6 +1470,11 @@ export const en: MarketingContent = {
       email: "Please enter a valid email address.",
       consent: "Please confirm so we can answer your enquiry.",
       summary: "Please check the highlighted fields.",
+      captcha: "Please complete the security verification before sending.",
+      captchaUnavailable: "Security verification is unavailable. Reload this page or try again later.",
+      rateLimited: "Too many enquiries. Wait a minute, complete a new security verification and try again.",
+      rejected: "Please check your details and complete a new security verification, then try again.",
+      unavailable: "We could not confirm sending your enquiry. Your details are still here. Complete a new security verification and try again later, or contact us by phone.",
     },
     fields: {
       company: { label: "Company" },

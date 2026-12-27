@@ -32,6 +32,9 @@ public sealed class UnauthorizedException(string message) : AppException(message
 /// <summary>403 - the caller is signed in but may not touch this resource.</summary>
 public sealed class ForbiddenException(string message) : AppException(message);
 
+public sealed class MalformedTurnstileTokenException()
+    : AppException("Security verification failed. Please complete a new challenge.");
+
 /// <summary>404 - the resource does not exist.</summary>
 public sealed class NotFoundException(string message) : AppException(message);
 

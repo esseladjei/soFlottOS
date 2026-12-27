@@ -48,6 +48,8 @@ invoicingOptions.Validate();
 
 var emailOptions = ReadOptions<EmailOptions>(builder.Configuration, EmailOptions.SectionName);
 emailOptions.Validate();
+var turnstileOptions = TurnstileOptions.Read(builder.Configuration);
+turnstileOptions.Validate(builder.Environment.IsDevelopment());
 emailOptions.ValidateInvoicing(invoicingOptions);
 if (emailOptions.Enabled && !builder.Environment.IsDevelopment() &&
     new Uri(emailOptions.FrontendBaseUrl).Scheme != Uri.UriSchemeHttps)
@@ -71,6 +73,7 @@ builder.Services.AddSingleton(invoicingOptions);
 builder.Services.AddSingleton(seedOptions);
 builder.Services.AddSingleton(databaseOptions);
 builder.Services.AddSingleton(emailOptions);
+builder.Services.AddSingleton(turnstileOptions);
 builder.Services.AddSingleton(privacyOptions);
 builder.Services.AddSingleton(billingAutomationOptions);
 builder.Services.AddSingleton(TimeProvider.System);
@@ -166,6 +169,12 @@ builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
     client.Timeout = TimeSpan.FromSeconds(emailOptions.TimeoutSeconds);
 }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHostedService<EmailWorker>();
+builder.Services.AddHttpClient<ITurnstileVerifier, TurnstileVerifier>(client =>
+{
+    client.BaseAddress = new Uri("https://challenges.cloudflare.com/turnstile/v0/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<IEnquiryService, EnquiryService>();
 
 // Daily job that deletes consent evidence and finished privacy requests once their retention expires.
 builder.Services.AddHostedService<DataRetentionService>();
@@ -241,13 +250,27 @@ builder.Services.AddRateLimiter(options =>
                 AutoReplenishment = true
             }));
 
-    options.AddFixedWindowLimiter("auth", limiter =>
-    {
-        limiter.PermitLimit = 5;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 0;
-        limiter.AutoReplenishment = true;
-    });
+    options.AddPolicy("enquiries", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
 
     // The IP only keys the in-memory counter; it is never stored or logged.
     options.AddPolicy("privacy", httpContext =>
@@ -266,16 +289,20 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("database");
 
-// Behind Render's TLS-terminating proxy: trust X-Forwarded-* so the client IP (rate limiting)
-// and scheme are correct. The proxy is not loopback, so the default trusted lists are cleared.
+// Only explicitly trusted ingress proxies may supply X-Forwarded-*.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    foreach (var value in builder.Configuration.GetSection("Proxy:KnownProxies").Get<string[]>() ?? [])
+        options.KnownProxies.Add(System.Net.IPAddress.Parse(value));
 });
 
 var app = builder.Build();
+if (turnstileOptions.ExpectedHostnames.Length == 0 || turnstileOptions.ExpectedActions.Length == 0 ||
+    string.IsNullOrEmpty(turnstileOptions.Secret))
+    app.Logger.LogWarning("Turnstile configuration is incomplete; protected actions will return 403.");
+if (!app.Environment.IsDevelopment() && string.IsNullOrEmpty(turnstileOptions.ProxySecret))
+    app.Logger.LogWarning("TURNSTILE_PROXY_SECRET is not configured; visitor IP forwarding is disabled.");
 
 if (seedDemo)
 {
@@ -294,6 +321,11 @@ if (seedDemo)
 
 // --- 3. HTTP pipeline (order matters) --------------------------------------
 app.UseForwardedHeaders();
+app.Use(async (context, next) =>
+{
+    TrustedClientIp.Apply(context, turnstileOptions);
+    await next(context);
+});
 app.UseExceptionHandler();
 
 // The proxy handles HTTP->HTTPS; the container itself only listens on plain HTTP.
@@ -327,6 +359,7 @@ app.MapDriverEndpoints();
 app.MapAdminEndpoints();
 app.MapBookingAvailabilityEndpoints();
 app.MapPrivacyEndpoints();
+app.MapEnquiryEndpoints();
 
 // --- 4. Database preparation ----------------------------------------------
 await InitializeDatabaseAsync(app);

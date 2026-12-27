@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { BackendError, BackendUnavailableError, loginAgainstBackend } from "@/lib/api/backend";
 import { ADMIN_ROLE } from "@/lib/auth/constants";
 import { setSession } from "@/lib/auth/session";
 import { toPublicSession } from "@/lib/auth/session-cookie";
-import type { LoginRequest } from "@/types/api";
+import { validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
+
+const loginSchema = z.object({
+  email: z.string(), password: z.string(), turnstileToken: z.string(), persistLocalePreference: z.boolean().optional(),
+});
 
 export function GET() {
   return NextResponse.json(
@@ -14,8 +19,11 @@ export function GET() {
 
 export async function POST(request: Request) {
   try {
-    const credentials = (await request.json()) as LoginRequest;
-    const session = await loginAgainstBackend(credentials);
+    const input: unknown = await request.json();
+    if (!validTurnstileToken(input)) return verificationFailure(request);
+    const credentials = loginSchema.safeParse(input);
+    if (!credentials.success) return NextResponse.json({ title: "Invalid login request", status: 400 }, { status: 400 });
+    const session = await loginAgainstBackend(credentials.data, request);
 
     // Valid credentials for a client or driver still must not open the
     // internal console. No cookie is written for them.
@@ -29,6 +37,7 @@ export async function POST(request: Request) {
     await setSession(session);
     return NextResponse.json(toPublicSession(session));
   } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ title: "Invalid JSON", status: 400 }, { status: 400 });
     if (error instanceof BackendError) {
       return NextResponse.json(error.body, { status: error.status });
     }
@@ -37,6 +46,7 @@ export async function POST(request: Request) {
       return NextResponse.json(error.problem, { status: error.problem.status ?? 503 });
     }
 
+    console.error("Login request failed.", error);
     return NextResponse.json(
       { title: "Authentication failed", detail: "An unexpected error occurred while signing you in.", status: 500 },
       { status: 500 },
