@@ -927,7 +927,7 @@ export const de: MarketingContent = {
       meta: {
         title: "Softwareentwicklung & IT-Beratung | soFlott Digital",
         description:
-          "Digitale Lösungen und IT-Beratung für Unternehmen und Selbstständige in Deutschland, Europa, Großbritannien, Irland und den VAE.",
+          "Softwareentwicklung, API-Integration und IT-Beratung für Unternehmen in Deutschland und international. Besprechen Sie Ihr Projekt mit soFlott Digital.",
         keywords: [
           "IT-Beratung",
           "digitale Lösungen",
@@ -1010,7 +1010,7 @@ export const de: MarketingContent = {
           title: "Aus dem echten Betrieb heraus",
           paragraphs: [
             "soFlott betreibt seinen eigenen Kurierdienst auf einer selbst entworfenen und entwickelten Plattform: eine ASP.NET-Core-API, Next.js-Webanwendungen, eine Fahrer-App, Zustellnachweis und Rechnungsstellung. Diesen praxisnahen, betriebsorientierten Ansatz bringen wir in Kundenprojekte ein.",
-            "Wir arbeiten mit Kunden in Deutschland und sind offen für Projekte mit Unternehmen in Großbritannien, Irland, den VAE und anderswo. Diese Projekte betreuen wir remote und auf Englisch.",
+            "Von Deutschland aus freuen wir uns über Anfragen aus den USA, Irland, den Vereinigten Arabischen Emiraten, Großbritannien und anderen Ländern. Internationale Projekte können wir remote auf Englisch betreuen.",
           ],
         },
       ],

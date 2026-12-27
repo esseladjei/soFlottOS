@@ -34,7 +34,13 @@ const copy = {
     engagementTitle: "Work together in a way that fits.",
     engagementIntro: "We work with businesses and independent contractors on technical questions, defined projects and engineering capacity. Scope, delivery and commercial terms are agreed for each engagement.",
     marketsTitle: "Working across borders",
-    marketsText: "Based in Germany, we welcome enquiries from businesses across Europe, the UK, Ireland and the United Arab Emirates, including Dubai and Abu Dhabi. International projects can be delivered remotely in English.",
+    marketsText: "Based in Germany, soFlott Digital welcomes enquiries from businesses in the United States, Ireland, the United Arab Emirates, including Dubai and Abu Dhabi, the UK and other countries. International projects can be delivered remotely in English.",
+    faqTitle: "Working with soFlott Digital",
+    faqs: [
+      { question: "Can international businesses work with soFlott Digital remotely?", answer: "Yes. We welcome enquiries from organisations in the United States, Ireland, the UAE, Germany and elsewhere. International projects can be delivered remotely in English; the working arrangement is agreed for each engagement." },
+      { question: "What software services does soFlott Digital offer?", answer: "soFlott Digital offers custom software development, IT consulting, API and systems integration, application modernisation, contract software engineering, and support and maintenance." },
+      { question: "How do we start a software project?", answer: "Send us an enquiry describing your goals, existing systems and the support you need. We will discuss the scope and a suitable engagement before work begins." },
+    ],
     engagements: [
       { title: "Advice & direction", text: "Architecture reviews, technical decisions and project planning." },
       { title: "Project delivery", text: "Defined work delivered by scope, time and materials, or agreed milestones." },
@@ -63,7 +69,13 @@ const copy = {
     engagementTitle: "Zusammenarbeit, die zu Ihrem Vorhaben passt.",
     engagementIntro: "Wir unterstützen Unternehmen und selbstständige Auftragnehmer bei technischen Fragen, konkreten Projekten und zusätzlichem Engineering-Bedarf. Umfang und Konditionen vereinbaren wir für jeden Einsatz.",
     marketsTitle: "Zusammenarbeit über Grenzen hinweg",
-    marketsText: "Von Deutschland aus freuen wir uns über Anfragen aus ganz Europa, Großbritannien, Irland und den Vereinigten Arabischen Emiraten, darunter Dubai und Abu Dhabi. Internationale Projekte können wir remote auf Englisch betreuen.",
+    marketsText: "Von Deutschland aus freut sich soFlott Digital über Anfragen aus den USA, Irland, den Vereinigten Arabischen Emiraten, darunter Dubai und Abu Dhabi, Großbritannien und anderen Ländern. Internationale Projekte können wir remote auf Englisch betreuen.",
+    faqTitle: "Zusammenarbeit mit soFlott Digital",
+    faqs: [
+      { question: "Können internationale Unternehmen remote mit soFlott Digital zusammenarbeiten?", answer: "Ja. Wir freuen uns über Anfragen von Unternehmen aus den USA, Irland, den VAE, Deutschland und anderen Ländern. Internationale Projekte können remote auf Englisch stattfinden; die Zusammenarbeit wird für jeden Einsatz vereinbart." },
+      { question: "Welche Softwareleistungen bietet soFlott Digital an?", answer: "soFlott Digital bietet individuelle Softwareentwicklung, IT-Beratung, API- und Systemintegration, Anwendungsmodernisierung, Software-Engineering auf Vertragsbasis sowie Support und Wartung." },
+      { question: "Wie beginnen wir ein Softwareprojekt?", answer: "Senden Sie uns eine Anfrage mit Ihren Zielen, bestehenden Systemen und dem gewünschten Unterstützungsbedarf. Vor Beginn besprechen wir den Umfang und eine passende Zusammenarbeit." },
+    ],
     engagements: [
       { title: "Beratung & Orientierung", text: "Architektur-Reviews, technische Entscheidungen und Projektplanung." },
       { title: "Projektumsetzung", text: "Definierte Leistungen nach Umfang, Aufwand oder vereinbarten Meilensteinen." },
@@ -79,6 +91,7 @@ const copy = {
   approachTitle: string; approachIntro: string; steps: { title: string; text: string }[];
   experienceTitle: string; experienceText: string;
   engagementTitle: string; engagementIntro: string; marketsTitle: string; marketsText: string; engagements: { title: string; text: string }[];
+  faqTitle: string; faqs: { question: string; answer: string }[];
   finalTitle: string; finalText: string;
 }>;
 
@@ -178,6 +191,19 @@ export function DigitalHome({ locale, content }: { locale: Locale; content: Mark
           <div className="mt-10 flex max-w-3xl items-start gap-4 border-t border-sky-200 pt-8">
             <Globe2 aria-hidden className="mt-0.5 size-5 shrink-0 text-sky-700" />
             <div><h3 className="font-bold text-slate-950">{t.marketsTitle}</h3><p className="mt-2 text-sm leading-7 text-slate-600">{t.marketsText}</p></div>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="faq-title" className="bg-white py-20 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <h2 id="faq-title" className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t.faqTitle}</h2>
+          <div className="mt-8 max-w-3xl divide-y divide-slate-200 border-y border-slate-200">
+            {t.faqs.map((faq) => (
+              <article className="py-6" key={faq.question}>
+                <h3 className="text-lg font-bold text-slate-950">{faq.question}</h3>
+                <p className="mt-3 text-base leading-7 text-slate-600">{faq.answer}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
