@@ -10,6 +10,7 @@ Components that render the public website. Copy lives in
 | `components/express-visual.tsx` | Localized Express artwork; static image dimensions and automatic height preserve the full image without cropping or stretching |
 | `components/digital-visual.ts` | Localized Digital hero and service artwork |
 | `components/marketing-visual.tsx` | Shared responsive image renderer with a localized AI-generated disclosure |
+| `components/service-area-map.tsx` | Localized schematic of the Express focus region, without external map requests or fixed coverage boundaries |
 | `components/ai-generated-label.tsx` | Branded AI-generated disclosure for public marketing artwork |
 | `components/blocks.tsx` | One renderer per content block kind (`cards`, `links`, `divisions`, `steps`, `compare`, `checklist`, `text`, `notice`, `faq`, `form`, `contact`, `imprint`) |
 | `components/enquiry-form.tsx` | Express quote / subcontracting, Digital proposal and contact forms |

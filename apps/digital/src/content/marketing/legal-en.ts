@@ -35,7 +35,7 @@ export const legalPagesEn: Pick<MarketingContent["pages"], "legal/privacy" | "le
             title: "Controller and contact",
             paragraphs: [
               "The controller within the meaning of the GDPR is soFlott UG (haftungsbeschränkt), Mandichostr. 1a, 86504 Merching, Germany. soFlott Express and soFlott Digital are divisions of this company. Further details are in the imprint.",
-              "For privacy questions and to exercise your rights, contact us at info@soflott.de. The divisions can also be reached at dispatch@soflott.de (Express) and digital@soflott.de (Digital).",
+              "For privacy questions and to exercise your rights, contact us at info@soflott.de. The divisions can also be reached at dispatch@soflott.de (Express) and digital@soflott.com (Digital).",
             ],
             links: [{ label: "Imprint", page: "legal/imprint" }],
           },

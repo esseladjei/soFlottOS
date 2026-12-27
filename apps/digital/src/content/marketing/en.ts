@@ -62,6 +62,7 @@ export const en: MarketingContent = {
         "digital/contract-software-engineering",
         "digital/support-and-maintenance",
         "digital/case-studies",
+        "digital/testimonials",
         "digital/contact",
       ],
       cta: { label: "Request a proposal", page: "digital/request-a-proposal" },
@@ -1363,6 +1364,20 @@ export const en: MarketingContent = {
       },
     },
 
+    "digital/testimonials": {
+      label: "Testimonials",
+      meta: {
+        title: "Client Testimonials",
+        description: "Read what KOADEL Group and Seapanda Interactive say about working with soFlott Digital.",
+      },
+      hero: {
+        eyebrow: "soFlott Digital",
+        title: "What our clients say.",
+        intro: "Building reliable digital solutions through technical expertise and collaborative delivery.",
+      },
+      blocks: [],
+    },
+
     "digital/case-studies": {
       label: "Case studies",
       meta: {
@@ -1373,7 +1388,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Digital · Case studies",
         title: "Project examples.",
         intro:
-          "We only publish client projects with the client’s approval. Until then, here is the project we know best: our own platform.",
+          "We only publish client projects with the client’s approval. Here is the project we know best: our own platform.",
       },
       blocks: [
         {

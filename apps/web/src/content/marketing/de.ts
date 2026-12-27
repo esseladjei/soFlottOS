@@ -293,7 +293,7 @@ export const de: MarketingContent = {
         eyebrow: "soFlott Express",
         title: "Kurier- und Logistikleistungen für Unternehmen.",
         intro:
-          "Wir stellen einzelne Sendungen zu, fahren regelmäßige Touren für Unternehmen und bieten Logistikunternehmen zusätzliche Zustellkapazität.",
+          "In Augsburg, Mering, München und Umgebung in Bayern stellen wir einzelne Sendungen zu, fahren regelmäßige Touren und bieten Logistikunternehmen zusätzliche Zustellkapazität.",
         primaryCta: { label: "Ich brauche eine Zustellung", page: "express/direct-b2b-delivery" },
         secondaryCta: { label: "Ich bin ein Logistikunternehmen", page: "express/logistics-subcontracting" },
       },
@@ -723,7 +723,7 @@ export const de: MarketingContent = {
         eyebrow: "soFlott Express · Einsatzgebiete",
         title: "Wo wir tätig sind.",
         intro:
-          "soFlott Express konzentriert sich auf den Raum Augsburg, Mering und München. Die Konzentration auf eine Region ermöglicht realistische Tourenplanung und verlässliche Zusagen.",
+          "soFlott Express konzentriert sich auf Augsburg, Mering, München und Umgebung in Bayern. Die Konzentration auf eine Region ermöglicht realistische Tourenplanung und verlässliche Zusagen.",
         primaryCta: { label: "Strecke anfragen", page: "express/request-a-quote" },
       },
       blocks: [

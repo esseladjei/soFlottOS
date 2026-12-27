@@ -38,6 +38,7 @@ export const digitalPages = [
   "digital/contract-software-engineering",
   "digital/support-and-maintenance",
   "digital/case-studies",
+  "digital/testimonials",
   "digital/request-a-proposal",
   "digital/contact",
 ] as const;

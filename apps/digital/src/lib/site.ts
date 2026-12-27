@@ -53,7 +53,7 @@ export const siteConfig = {
     },
     digital: {
       name: "soFlott Digital",
-      email: env.NEXT_PUBLIC_DIGITAL_EMAIL || "digital@soflott.de",
+      email: env.NEXT_PUBLIC_DIGITAL_EMAIL || "digital@soflott.com",
     },
   },
 

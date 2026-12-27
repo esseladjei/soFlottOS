@@ -22,6 +22,7 @@ import {CustomerAccess} from "@/features/marketing/components/customer-access";
 import {navLabel} from "@/features/marketing/components/marketing-nav";
 import {MarketingVisual} from "@/features/marketing/components/marketing-visual";
 import {Section} from "@/features/marketing/components/section";
+import {ServiceAreaMap} from "@/features/marketing/components/service-area-map";
 import {
     BreadcrumbJsonLd,
     FaqJsonLd,
@@ -163,6 +164,9 @@ export function MarketingPageView({
             )}
 
             {page === "express/direct-b2b-delivery" ? <CustomerAccess locale={locale}/> : null}
+            {page === "express" || page === "express/service-areas" ? (
+                <ServiceAreaMap isServiceAreaPage={page === "express/service-areas"} locale={locale}/>
+            ) : null}
 
             <ContentBlocks blocks={data.blocks} ctx={{locale, page, division, theme, content}}/>
 

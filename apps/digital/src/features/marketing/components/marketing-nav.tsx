@@ -41,6 +41,7 @@ export function MarketingNav({ locale, content }: { locale: Locale; content: Mar
           links={[
             { href: `${localePath(locale)}#approach`, label: locale === "de" ? "Arbeitsweise" : "Our approach" },
             { href: `${localePath(locale)}#engagement`, label: locale === "de" ? "Zusammenarbeit" : "Work with us" },
+            { href: localePath(locale, "digital/testimonials"), label: content.pages["digital/testimonials"].label },
           ]}
           contact={{ href: localePath(locale, "digital/contact"), label: content.pages["digital/contact"].label }}
           cta={{ href: localePath(locale, "digital/request-a-proposal"), label: locale === "de" ? "Projekt besprechen" : "Discuss your project" }}
