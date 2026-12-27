@@ -11,7 +11,7 @@ export function MarketingVisual({
 }: {
     src: StaticImageData;
     locale: Locale;
-    division: "express" | "digital";
+    division: "express";
     priority?: boolean;
     sizes?: string;
 }) {

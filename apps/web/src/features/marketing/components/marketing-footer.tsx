@@ -2,8 +2,6 @@ import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getPrivacyContent } from "@/content/privacy";
-import { getAppContent } from "@/content/app";
-import { PortalLink } from "@/features/auth/components/portal-link";
 import type { MarketingContent } from "@/content/marketing/types";
 import { PrivacyFooterLink } from "@/features/privacy/components/privacy-footer-link";
 import type { Locale } from "@/i18n/config";
@@ -15,7 +13,6 @@ const linkClass = "rounded-sm text-stone-700 hover:text-orange-700 hover:underli
 
 export function MarketingFooter({ locale, content }: { locale: Locale; content: MarketingContent }) {
   const { footer, common, pages } = content;
-  const portal = getAppContent(locale).auth.portal;
   const { street, postalCode, city } = siteConfig.address;
 
   return (
@@ -57,7 +54,6 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
 
         <div className="border-t border-stone-200 py-6">
           <ul className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
-            <li><PortalLink className={linkClass} href="/login" locale={locale}>{portal.signIn}</PortalLink></li>
             {legalPages.map((page) => <li key={page}><Link className={linkClass} href={localePath(locale, page)}>{pages[page].label}</Link></li>)}
             <li><PrivacyFooterLink className={linkClass} label={getPrivacyContent(locale).settings.open} /></li>
           </ul>

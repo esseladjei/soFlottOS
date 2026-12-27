@@ -5,7 +5,7 @@
 riderModule.iml
 __pycache__/
 *.py[cod]
-
+.vscode/
 
 # .NET
 **/bin/

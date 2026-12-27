@@ -6,10 +6,10 @@ Components that render the public website. Copy lives in
 | File | Purpose |
 | --- | --- |
 | `components/marketing-page.tsx` | Renders any page: division sub-nav, hero, blocks, closing CTA, JSON-LD |
-| `components/landing-hero.tsx` | Wide corporate and Digital landing heroes with localized artwork and division-specific CTAs |
+| `components/landing-hero.tsx` | Wide corporate landing hero with localized artwork and division-specific CTAs |
 | `components/express-visual.tsx` | Localized Express artwork; static image dimensions and automatic height preserve the full image without cropping or stretching |
-| `components/digital-visual.ts` | Localized Digital hero and service artwork |
 | `components/marketing-visual.tsx` | Shared responsive image renderer with a localized AI-generated disclosure |
+| `components/service-area-map.tsx` | Localized schematic of the Express focus region, without external map requests or fixed coverage boundaries |
 | `components/ai-generated-label.tsx` | Branded AI-generated disclosure for public marketing artwork |
 | `components/blocks.tsx` | One renderer per content block kind (`cards`, `links`, `divisions`, `steps`, `compare`, `checklist`, `text`, `notice`, `faq`, `form`, `contact`, `imprint`) |
 | `components/enquiry-form.tsx` | Express quote / subcontracting, Digital proposal and contact forms |
@@ -33,15 +33,11 @@ Express pages use localized Open Graph and Twitter images at
 colour. Digital has its own image routes in `apps/digital`, using sky-700.
 Set each application's own production origin.
 
-The corporate and Digital overview heroes display wide, uncropped artwork below
-the localized headline and action links. The corporate hero uses
-`soFlott_divisions_de-4.png` / `soFlott_divisions_en-4.png`; the Digital overview
-uses `hero_digital_de_3.png` / `hero_digital_en_4.png`. Static image imports
-provide intrinsic dimensions and the hero image loads with priority.
-Corporate and Digital artwork is capped at 1240px wide; the Express overview
-artwork is capped at 36rem. Original proportions are preserved to reduce height
-without cropping embedded labels. Digital hero actions remain in one row,
-with labels wrapping within their buttons on small screens.
+The corporate overview hero displays wide, uncropped artwork below the localized
+headline and action links. Static image imports provide intrinsic dimensions and
+the hero image loads with priority. Corporate artwork is capped at 1240px wide;
+the Express overview artwork is capped at 36rem. Original proportions are
+preserved to reduce height without cropping embedded labels.
 The Express overview uses its localized delivery artwork in an orange-gradient
 frame. The content-and-artwork entrance is disabled for reduced-motion
 preferences; there is no automatic rotation.

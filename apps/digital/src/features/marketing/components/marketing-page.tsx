@@ -19,6 +19,7 @@ import {DigitalHome} from "@/features/marketing/components/digital-home";
 import {LandingHero} from "@/features/marketing/components/landing-hero";
 import {navLabel} from "@/features/marketing/components/marketing-nav";
 import {Section} from "@/features/marketing/components/section";
+import {TestimonialsPage} from "@/features/marketing/components/testimonials-page";
 import {
     BreadcrumbJsonLd,
     FaqJsonLd,
@@ -61,6 +62,14 @@ export function MarketingPageView({
     const showLegalDraft = page.startsWith("legal/") && !siteConfig.legal.reviewed;
     if (page === "digital") {
         return <DigitalHome content={content} locale={locale}/>;
+    }
+    if (page === "digital/testimonials") {
+        return (
+            <>
+                <TestimonialsPage content={content} locale={locale} trail={trail}/>
+                <BreadcrumbJsonLd items={trail} locale={locale}/>
+            </>
+        );
     }
 
     return (

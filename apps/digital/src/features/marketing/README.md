@@ -14,6 +14,9 @@ division's accent color.
 The engagement section describes the markets Digital welcomes enquiries from;
 it does not imply local offices. English is the `x-default` language alternate.
 `marketing-page.tsx` and `blocks.tsx` render service, contact and legal pages.
+`testimonials-page.tsx` presents the client-approved endorsements in English
+and identifies the German quotations as translations. It also distinguishes
+the in-house soFlottOS project from client testimonials.
 `marketing-nav.tsx` and `digital-navigation.tsx` provide the responsive
 navigation. `structured-data.tsx` supplies the site's structured data.
 The footer links to Digital content and includes a small localized cross-link
@@ -31,3 +34,6 @@ The enquiry forms currently open the visitor's email application with a
 prepared message; they do not submit to a backend. Legal values continue to
 come from `siteConfig`. Set `NEXT_PUBLIC_SITE_URL` to the public origin for
 canonical URLs and sharing metadata.
+The Digital inbox defaults to `digital@soflott.com`. Set
+`NEXT_PUBLIC_DIGITAL_EMAIL` accordingly in the Digital deployment before
+building, because public environment variables override the default.

@@ -36,7 +36,7 @@ export const legalPagesDe: Pick<MarketingContent["pages"], "legal/privacy" | "le
             title: "Verantwortlicher und Kontakt",
             paragraphs: [
               "Verantwortlich im Sinne der DSGVO ist die soFlott UG (haftungsbeschränkt), Mandichostr. 1a, 86504 Merching. soFlott Express und soFlott Digital sind Geschäftsbereiche dieser Gesellschaft. Weitere Angaben finden Sie im Impressum.",
-              "Für Fragen zum Datenschutz und zur Ausübung Ihrer Rechte erreichen Sie uns unter info@soflott.de. Die Geschäftsbereiche erreichen Sie zusätzlich unter dispatch@soflott.de (Express) und digital@soflott.de (Digital).",
+              "Für Fragen zum Datenschutz und zur Ausübung Ihrer Rechte erreichen Sie uns unter info@soflott.de. Die Geschäftsbereiche erreichen Sie zusätzlich unter dispatch@soflott.de (Express) und digital@soflott.com (Digital).",
             ],
             links: [{ label: "Impressum", page: "legal/imprint" }],
           },

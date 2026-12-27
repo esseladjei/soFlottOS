@@ -296,7 +296,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Express",
         title: "Courier and logistics services for business.",
         intro:
-          "We deliver individual shipments, operate recurring routes for businesses and provide delivery capacity for logistics companies.",
+          "In Augsburg, Mering, Munich and the surrounding areas of Bavaria, we deliver individual shipments, operate recurring routes and provide delivery capacity for logistics companies.",
         primaryCta: { label: "I need a delivery", page: "express/direct-b2b-delivery" },
         secondaryCta: { label: "I am a logistics company", page: "express/logistics-subcontracting" },
       },
@@ -730,7 +730,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Express · Service areas",
         title: "Where we operate.",
         intro:
-          "soFlott Express focuses on the Augsburg, Mering and Munich area in Bavaria. Concentrating on one region lets us plan routes realistically and keep the commitments we make.",
+          "soFlott Express focuses on Augsburg, Mering, Munich and the surrounding areas of Bavaria. Concentrating on one region lets us plan routes realistically and keep the commitments we make.",
         primaryCta: { label: "Check your route", page: "express/request-a-quote" },
       },
       blocks: [
