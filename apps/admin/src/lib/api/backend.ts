@@ -4,6 +4,7 @@ import { serverEnv } from "@/lib/server-env";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { getSessionFromRequest } from "@/lib/auth/session";
 import { getRequestLocale } from "@/i18n/server";
+import { trustedProxyHeaders } from "@/lib/security/trusted-proxy";
 import type { ApiProblemDetails, AuthResponse, ForgotPasswordRequest, LoginRequest, ResetPasswordRequest } from "@/types/api";
 import { proxyResponseParts } from "./proxy-response";
 
@@ -97,13 +98,15 @@ async function readJsonOrText(response: Response) {
   return response.text();
 }
 
-async function authenticateAgainstBackend(path: string, body: LoginRequest) {
+async function authenticateAgainstBackend(path: string, body: LoginRequest, source: Request) {
   const response = await fetchFromBackend(path, {
     method: "POST",
     headers: {
       "content-type": "application/json",
       accept: "application/json",
+      ...trustedProxyHeaders(source),
     },
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
 
@@ -115,17 +118,19 @@ async function authenticateAgainstBackend(path: string, body: LoginRequest) {
   return responseBody as AuthResponse;
 }
 
-export function loginAgainstBackend(request: LoginRequest) {
-  return authenticateAgainstBackend("/api/auth/login", request);
+export function loginAgainstBackend(request: LoginRequest, source: Request) {
+  return authenticateAgainstBackend("/api/auth/login", request, source);
 }
 
 export async function recoverPasswordAgainstBackend(
   action: "forgot-password" | "reset-password",
   body: ForgotPasswordRequest | ResetPasswordRequest,
+  source: Request,
 ) {
   const response = await fetchFromBackend(`/api/auth/${action}`, {
     method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: { "content-type": "application/json", accept: "application/json", ...trustedProxyHeaders(source) },
+    signal: AbortSignal.timeout(30000),
     body: JSON.stringify(body),
   });
   if (!response.ok) {
@@ -150,6 +155,7 @@ export async function proxyRequestToBackend(request: NextRequest, segments: stri
     authorization: `Bearer ${session.token}`,
   });
 
+  for (const [name, value] of Object.entries(trustedProxyHeaders(request))) headers.set(name, value);
   const contentType = request.headers.get("content-type");
   if (contentType) {
     headers.set("content-type", contentType);

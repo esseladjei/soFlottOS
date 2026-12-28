@@ -293,7 +293,7 @@ export const de: MarketingContent = {
         eyebrow: "soFlott Express",
         title: "Kurier- und Logistikleistungen für Unternehmen.",
         intro:
-          "Wir stellen einzelne Sendungen zu, fahren regelmäßige Touren für Unternehmen und bieten Logistikunternehmen zusätzliche Zustellkapazität.",
+          "In Augsburg, Mering, München und Umgebung in Bayern stellen wir einzelne Sendungen zu, fahren regelmäßige Touren und bieten Logistikunternehmen zusätzliche Zustellkapazität.",
         primaryCta: { label: "Ich brauche eine Zustellung", page: "express/direct-b2b-delivery" },
         secondaryCta: { label: "Ich bin ein Logistikunternehmen", page: "express/logistics-subcontracting" },
       },
@@ -723,7 +723,7 @@ export const de: MarketingContent = {
         eyebrow: "soFlott Express · Einsatzgebiete",
         title: "Wo wir tätig sind.",
         intro:
-          "soFlott Express konzentriert sich auf den Raum Augsburg, Mering und München. Die Konzentration auf eine Region ermöglicht realistische Tourenplanung und verlässliche Zusagen.",
+          "soFlott Express konzentriert sich auf Augsburg, Mering, München und Umgebung in Bayern. Die Konzentration auf eine Region ermöglicht realistische Tourenplanung und verlässliche Zusagen.",
         primaryCta: { label: "Strecke anfragen", page: "express/request-a-quote" },
       },
       blocks: [
@@ -1456,11 +1456,13 @@ export const de: MarketingContent = {
   forms: {
     required: "Pflichtfeld",
     optional: "optional",
-    submit: "E-Mail vorbereiten",
-    submitting: "Wird vorbereitet…",
-    successTitle: "Ihre E-Mail ist bereit zum Senden",
+    submit: "Anfrage senden",
+    submitting: "Wird gesendet…",
+    successTitle: "Ihre Anfrage wurde gesendet",
+    failureTitle: "Ihre Anfrage konnte nicht gesendet werden",
+    captchaLabel: "Sicherheitsprüfung",
     successText:
-      "Ihr E-Mail-Programm sollte jetzt die vorbereitete Nachricht anzeigen. Bitte senden Sie sie ab, um Ihre Anfrage abzuschließen. Falls sich nichts geöffnet hat, schreiben Sie uns direkt an {email}.",
+      "Ihre Anfrage ist unterwegs an {email}. Unser Team antwortet Ihnen an die angegebene E-Mail-Adresse. Vielen Dank für Ihre Nachricht.",
     privacyConsent: "Ich bin einverstanden, dass die soFlott UG meine Angaben zur Beantwortung dieser Anfrage verwendet.",
     privacyLink: "Datenschutzerklärung",
     errors: {
@@ -1468,6 +1470,14 @@ export const de: MarketingContent = {
       email: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       consent: "Bitte bestätigen Sie, damit wir Ihre Anfrage beantworten können.",
       summary: "Bitte prüfen Sie die markierten Felder.",
+      captcha: "Bitte schließen Sie vor dem Senden die Sicherheitsprüfung ab.",
+      captchaUnavailable: "Die Sicherheitsprüfung ist nicht verfügbar. Laden Sie die Seite neu oder versuchen Sie es später erneut.",
+      emailTooLong: "Bitte verwenden Sie eine E-Mail-Adresse mit höchstens 254 Zeichen.",
+      fieldsTooLong: "Ihre Anfrage ist zu lang. Kürzen Sie Ihre Angaben auf insgesamt höchstens 20.000 Zeichen.",
+      rateLimited: "Zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es mit einer neuen Sicherheitsprüfung erneut.",
+      rejected: "Bitte prüfen Sie Ihre Angaben und schließen Sie eine neue Sicherheitsprüfung ab. Versuchen Sie es dann erneut.",
+      tooLarge: "Ihre Anfrage ist zu lang zum Senden. Kürzen Sie Ihre Nachricht und versuchen Sie es erneut.",
+      unavailable: "Der Versand Ihrer Anfrage konnte nicht bestätigt werden. Ihre Angaben bleiben erhalten. Versuchen Sie es später mit einer neuen Sicherheitsprüfung erneut oder kontaktieren Sie uns telefonisch.",
     },
     fields: {
       company: { label: "Unternehmen" },

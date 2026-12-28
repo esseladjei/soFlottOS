@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using soFlottOS.Api.Services.Security;
 
 namespace soFlottOS.Api.Dtos;
@@ -11,6 +12,9 @@ namespace soFlottOS.Api.Dtos;
 
 public sealed record LoginRequest
 {
+    [JsonConverter(typeof(TurnstileTokenConverter))]
+    public string? TurnstileToken { get; init; }
+
     [Required, EmailAddress, MaxLength(255)]
     public string Email { get; init; } = string.Empty;
 
@@ -23,6 +27,9 @@ public sealed record LoginRequest
 /// <summary>Self-service signup for a B2B customer. Creates a User + a CRM Client record.</summary>
 public sealed record RegisterClientRequest
 {
+    [JsonConverter(typeof(TurnstileTokenConverter))]
+    public string? TurnstileToken { get; init; }
+
     [Required, MaxLength(250)]
     public string CompanyName { get; init; } = string.Empty;
 
@@ -75,6 +82,9 @@ public sealed record RegisterDriverRequest
 
 public sealed record ForgotPasswordRequest
 {
+    [JsonConverter(typeof(TurnstileTokenConverter))]
+    public string? TurnstileToken { get; init; }
+
     [Required, EmailAddress, MaxLength(255)]
     public string Email { get; init; } = string.Empty;
 
@@ -84,6 +94,9 @@ public sealed record ForgotPasswordRequest
 
 public sealed record ResetPasswordRequest
 {
+    [JsonConverter(typeof(TurnstileTokenConverter))]
+    public string? TurnstileToken { get; init; }
+
     [Required, RegularExpression("^[A-F0-9]{64}$"), MaxLength(64)]
     public string Token { get; init; } = string.Empty;
 

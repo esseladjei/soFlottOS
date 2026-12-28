@@ -43,8 +43,11 @@ export function LanguageSwitcher({
 
   const select = (next: Locale) => {
     rememberLocale(next);
-    // The server reads the cookie through `middleware.ts`, so re-rendering the
-    // current route is enough - no navigation needed.
+    const url = new URL(window.location.href);
+    if ((pathname === "/login" || pathname === "/register") && url.searchParams.has("locale")) {
+      url.searchParams.set("locale", next);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
     router.refresh();
   };
 

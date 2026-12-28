@@ -5,7 +5,7 @@ than the legacy order-bound HTML invoice described below. See
 `../BillingDocuments/README.md` for shared billing configuration, immutable
 snapshots, dispatch idempotency and accounting retention requirements.
 
-Business services never call Resend directly. The integration is split into:
+Lifecycle business services never call Resend directly. The integration is split into:
 
 | Component | Responsibility |
 | --- | --- |
@@ -15,6 +15,45 @@ Business services never call Resend directly. The integration is split into:
 | `IEmailRepository` / `EmailRepository` | Persisted outbox, atomic claims, expiring leases and completion/failure state |
 | `EmailDispatcher` / `EmailWorker` | Background processing, bounded retries and failure logging |
 | `IEmailSender` / `ResendEmailSender` | Resend HTTP contract, authentication, attachments, idempotency and provider error classification |
+
+## Public website enquiries
+
+`POST /api/enquiries` is anonymous, rate-limited (10/minute per trusted client IP)
+and does not create a database/outbox record. `EnquiryService` validates fields,
+consent and Turnstile before calling the existing `IEmailSender` synchronously,
+so a 200 response means Resend returned a message ID, not confirmed inbox
+delivery. Failure returns Problem Details and never reports success.
+
+| Website | From | To | Subject |
+| --- | --- | --- | --- |
+| Express | `dispatch@soflott.de` | `info@soflott.de` | New business enquiry – soFlott Express |
+| Digital | `digital@soflott.com` | `info@soflott.de` | New contract enquiry – soFlott Digital |
+
+Reply-To is the validated visitor email; no visitor controls recipients,
+subjects or sender addresses. HTML values are encoded. Existing transactional
+emails still use `Email:From` / `Email:ReplyTo` unless explicitly overridden
+by trusted server code.
+
+Enable the existing `Email` configuration below and verify **both** `soflott.de`
+and `soflott.com` in Resend with a key permitted to send from both domains.
+Configure `TURNSTILE_SITEKEY=0x4AAAAAAHEXYNAhuh_cx5cO` on each frontend before
+building. The root shell injects only this public key; there is no hardcoded
+client fallback or `NEXT_PUBLIC_TURNSTILE_SITE_KEY` setting.
+On the API configure `TURNSTILE_SECRET`, `TURNSTILE_EXPECTED_HOSTNAMES` and
+`TURNSTILE_EXPECTED_ACTIONS=login,signup,contact,password_reset`.
+Enquiries use `contact`. Invalid verification always returns a generic `403`;
+email delivery failures still return `502`.
+See [account security](../Security/README.md#turnstile) for the full deployment,
+trusted-IP, test-key and existing-widget setup contract.
+The Next.js adapters fix the source division, reject cross-origin submissions,
+and relay the API response without caching. Authenticated Cloudflare origin
+headers forward the real visitor IP to Siteverify and the API's rate limiter.
+Without this origin configuration, the API can only count connecting proxy IPs.
+Retries reuse the submission UUID for Resend idempotency until form data changes;
+each attempt uses a new Turnstile token. No automatic email retry is performed.
+The frontend retains each widget's ID and resets it after an attempt rather
+than reusing a redeemed token.
+Update/review the published privacy notice and processor agreements before launch.
 
 ## Configuration
 

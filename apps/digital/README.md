@@ -21,3 +21,16 @@ The existing enquiry form opens a prepared email; it does not submit to a
 server or confirm delivery. Legal texts remain the existing drafts and need
 review for this deployment. See `docs/division-split-audit.md` and the
 deployment notes in the repository README before going live.
+
+## International search
+
+The English site addresses international business enquiries, including the
+United States, Ireland and the UAE; the German site serves German-language
+visitors. Both use language-level alternates rather than duplicate country
+landing pages. International availability and commercial terms are agreed
+per engagement; the site does not claim offices in its target markets.
+
+After deployment, verify `https://soflott.com` in Google Search Console and
+Bing Webmaster Tools, submit `/sitemap.xml`, and check indexing and search
+performance by country and query. Review relevant AI-search prompts in each
+target market periodically; rankings and citations are not guaranteed.

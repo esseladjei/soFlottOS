@@ -210,6 +210,7 @@ complete fictional test issuer in Billing settings and the local
 Any invoice issued against demo records is test-only. Never use demo documents
 or tax evidence for real business, and never copy this database to production.
 
+Set `SOFLOTT_DEMO_TURNSTILE_TOKENS` to three fresh comma-separated `login` Turnstile tokens (one per login).
 After starting the API and admin app, `npm run check:demo` verifies the Help page,
 demo logins, contract/billing reads and role restrictions without changing data.
 It defaults to API port 5235 and admin port 3001. Override local addresses with

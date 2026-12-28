@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ENGLISH marketing copy.
 //
-// English serves international prospects (UK, Ireland, UAE and others) and is
+// English serves international prospects (US, UK, Ireland, UAE and others) and is
 // the main language for soFlott Digital. It must contain exactly the same
 // pages and fields as `de.ts` - TypeScript enforces this.
 //
@@ -62,6 +62,7 @@ export const en: MarketingContent = {
         "digital/contract-software-engineering",
         "digital/support-and-maintenance",
         "digital/case-studies",
+        "digital/testimonials",
         "digital/contact",
       ],
       cta: { label: "Request a proposal", page: "digital/request-a-proposal" },
@@ -931,9 +932,9 @@ export const en: MarketingContent = {
     digital: {
       label: "Overview",
       meta: {
-        title: "Software Engineering & IT Consulting | soFlott Digital",
+        title: "Custom Software Development & IT Consulting",
         description:
-          "Digital solutions and IT consulting for businesses and independent contractors across Germany, Europe, the UK, Ireland and the UAE.",
+          "Custom software, API integration and IT consulting for businesses in Germany and internationally. Discuss your project with soFlott Digital.",
         keywords: [
           "IT consulting Germany",
           "digital engineering",
@@ -945,9 +946,9 @@ export const en: MarketingContent = {
       hero: {
         eyebrow: "soFlott Digital",
         descriptor: "Digital Solutions & IT Consulting",
-        title: "Digital solutions built around your work.",
+        title: "Custom software development for your business.",
         intro:
-          "We help businesses and independent contractors plan, build and maintain software. From IT consulting to connected applications, our work starts with your goals.",
+          "soFlott Digital helps businesses plan, build, integrate and maintain software. From IT consulting to web applications, we work around your goals and existing systems.",
         primaryCta: { label: "Discuss your project", page: "digital/request-a-proposal" },
         secondaryCta: { label: "Discuss a contract engagement", page: "digital/contract-software-engineering" },
       },
@@ -1016,7 +1017,7 @@ export const en: MarketingContent = {
           title: "Built on real operations",
           paragraphs: [
             "soFlott runs its own courier business on a platform we designed and built: an ASP.NET Core API, Next.js web applications, a driver app, proof of delivery and invoicing. We bring the same practical, production-minded approach to client work.",
-            "We work with clients in Germany and are open to engagements with businesses in the UK, Ireland, the UAE and elsewhere, delivered remotely in English.",
+            "Based in Germany, we welcome enquiries from businesses in the United States, Ireland, the United Arab Emirates, the UK and elsewhere. International projects can be delivered remotely in English.",
           ],
         },
       ],
@@ -1089,9 +1090,9 @@ export const en: MarketingContent = {
     "digital/software-development": {
       label: "Software development",
       meta: {
-        title: "Custom Software Development and Full-Stack Web Applications",
+        title: "Custom Software Development for Business",
         description:
-          "Custom B2B software development by soFlott Digital: full-stack web applications with ASP.NET Core / .NET and modern web technologies, delivered as fixed-price, milestone or time-and-materials projects.",
+          "Build business web applications, portals and internal tools with soFlott Digital. Discuss a custom software project or engineering engagement.",
         keywords: [
           "software development services",
           "B2B software development",
@@ -1162,7 +1163,7 @@ export const en: MarketingContent = {
     "digital/api-integration": {
       label: "API integration",
       meta: {
-        title: "API Development and System Integration Services",
+        title: "API Development & Systems Integration",
         description:
           "API integration services from soFlott Digital: design and development of REST APIs and integrations between business systems, partners and third-party services.",
         keywords: ["API integration services", "system integration", "REST API development"],
@@ -1213,16 +1214,16 @@ export const en: MarketingContent = {
     "digital/application-modernisation": {
       label: "Modernisation",
       meta: {
-        title: "Legacy Application Modernisation",
+        title: "Legacy Application Modernisation & Migration",
         description:
-          "Legacy application modernisation by soFlott Digital: assessment, step-by-step migration and re-engineering of ageing business software without stopping daily operations.",
+          "Modernise legacy business applications with assessment, migration planning and staged development from soFlott Digital.",
         keywords: ["legacy application modernisation", "software modernisation", ".NET migration"],
       },
       hero: {
         eyebrow: "soFlott Digital · Modernisation",
         title: "Modernise legacy applications at a manageable pace.",
         intro:
-          "Ageing software is often business-critical and hard to change. We assess it, define a realistic migration path and modernise it in stages while your business keeps running.",
+          "Ageing software is often business-critical and hard to change. We assess it, define a realistic migration path and plan modernization in stages around your business operations.",
         primaryCta: { label: "Discuss a project", page: "digital/request-a-proposal" },
       },
       blocks: [
@@ -1363,6 +1364,20 @@ export const en: MarketingContent = {
       },
     },
 
+    "digital/testimonials": {
+      label: "Testimonials",
+      meta: {
+        title: "Client Testimonials",
+        description: "Read what KOADEL Group and Seapanda Interactive say about working with soFlott Digital.",
+      },
+      hero: {
+        eyebrow: "soFlott Digital",
+        title: "What our clients say.",
+        intro: "Building reliable digital solutions through technical expertise and collaborative delivery.",
+      },
+      blocks: [],
+    },
+
     "digital/case-studies": {
       label: "Case studies",
       meta: {
@@ -1373,7 +1388,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Digital · Case studies",
         title: "Project examples.",
         intro:
-          "We only publish client projects with the client’s approval. Until then, here is the project we know best: our own platform.",
+          "We only publish client projects with the client’s approval. Here is the project we know best: our own platform.",
       },
       blocks: [
         {
@@ -1456,11 +1471,13 @@ export const en: MarketingContent = {
   forms: {
     required: "required",
     optional: "optional",
-    submit: "Prepare email",
-    submitting: "Preparing…",
-    successTitle: "Your email is ready to send",
+    submit: "Send enquiry",
+    submitting: "Sending…",
+    successTitle: "Your enquiry has been sent",
+    failureTitle: "Your enquiry could not be sent",
+    captchaLabel: "Security verification",
     successText:
-      "Your email program should now show the prepared message. Please send it to complete your request. If nothing opened, write to us directly at {email}.",
+      "Your enquiry is on its way to {email}. Our team will reply to the email address you provided. Thank you for contacting us.",
     privacyConsent: "I agree that soFlott UG may use my details to answer this enquiry.",
     privacyLink: "Privacy notice",
     errors: {
@@ -1468,6 +1485,14 @@ export const en: MarketingContent = {
       email: "Please enter a valid email address.",
       consent: "Please confirm so we can answer your enquiry.",
       summary: "Please check the highlighted fields.",
+      captcha: "Please complete the security verification before sending.",
+      captchaUnavailable: "Security verification is unavailable. Reload this page or try again later.",
+      emailTooLong: "Please use an email address with no more than 254 characters.",
+      fieldsTooLong: "Your enquiry is too long. Shorten the details to a total of 20,000 characters or fewer.",
+      rateLimited: "Too many enquiries. Wait a minute, complete a new security verification and try again.",
+      rejected: "Please check your details and complete a new security verification, then try again.",
+      tooLarge: "Your enquiry is too long to send. Shorten your message and try again.",
+      unavailable: "We could not confirm sending your enquiry. Your details are still here. Complete a new security verification and try again later, or contact us by phone.",
     },
     fields: {
       company: { label: "Company" },

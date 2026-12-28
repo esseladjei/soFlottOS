@@ -4,7 +4,11 @@ using soFlottOS.Api.Dtos;
 namespace soFlottOS.Api.Services.Email;
 
 public sealed record EmailAttachment(string Filename, string Content, string ContentType);
-public sealed record EmailContent(string Subject, string Html, string Text, IReadOnlyList<EmailAttachment> Attachments);
+public sealed record EmailContent(string Subject, string Html, string Text, IReadOnlyList<EmailAttachment> Attachments)
+{
+    public string? From { get; init; }
+    public string? ReplyTo { get; init; }
+}
 public enum EmailAudience { Customer, Driver }
 public enum OrderEmailKind { Confirmed, Assigned, AssignmentRemoved, Cancelled, EnRoute, Delivered }
 public enum InvoiceEmailKind { Issued, Sent, Paid, Overdue }

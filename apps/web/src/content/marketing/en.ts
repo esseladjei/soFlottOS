@@ -296,7 +296,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Express",
         title: "Courier and logistics services for business.",
         intro:
-          "We deliver individual shipments, operate recurring routes for businesses and provide delivery capacity for logistics companies.",
+          "In Augsburg, Mering, Munich and the surrounding areas of Bavaria, we deliver individual shipments, operate recurring routes and provide delivery capacity for logistics companies.",
         primaryCta: { label: "I need a delivery", page: "express/direct-b2b-delivery" },
         secondaryCta: { label: "I am a logistics company", page: "express/logistics-subcontracting" },
       },
@@ -730,7 +730,7 @@ export const en: MarketingContent = {
         eyebrow: "soFlott Express · Service areas",
         title: "Where we operate.",
         intro:
-          "soFlott Express focuses on the Augsburg, Mering and Munich area in Bavaria. Concentrating on one region lets us plan routes realistically and keep the commitments we make.",
+          "soFlott Express focuses on Augsburg, Mering, Munich and the surrounding areas of Bavaria. Concentrating on one region lets us plan routes realistically and keep the commitments we make.",
         primaryCta: { label: "Check your route", page: "express/request-a-quote" },
       },
       blocks: [
@@ -1456,11 +1456,13 @@ export const en: MarketingContent = {
   forms: {
     required: "required",
     optional: "optional",
-    submit: "Prepare email",
-    submitting: "Preparing…",
-    successTitle: "Your email is ready to send",
+    submit: "Send enquiry",
+    submitting: "Sending…",
+    successTitle: "Your enquiry has been sent",
+    failureTitle: "Your enquiry could not be sent",
+    captchaLabel: "Security verification",
     successText:
-      "Your email program should now show the prepared message. Please send it to complete your request. If nothing opened, write to us directly at {email}.",
+      "Your enquiry is on its way to {email}. Our team will reply to the email address you provided. Thank you for contacting us.",
     privacyConsent: "I agree that soFlott UG may use my details to answer this enquiry.",
     privacyLink: "Privacy notice",
     errors: {
@@ -1468,6 +1470,14 @@ export const en: MarketingContent = {
       email: "Please enter a valid email address.",
       consent: "Please confirm so we can answer your enquiry.",
       summary: "Please check the highlighted fields.",
+      captcha: "Please complete the security verification before sending.",
+      captchaUnavailable: "Security verification is unavailable. Reload this page or try again later.",
+      emailTooLong: "Please use an email address with no more than 254 characters.",
+      fieldsTooLong: "Your enquiry is too long. Shorten the details to a total of 20,000 characters or fewer.",
+      rateLimited: "Too many enquiries. Wait a minute, complete a new security verification and try again.",
+      rejected: "Please check your details and complete a new security verification, then try again.",
+      tooLarge: "Your enquiry is too long to send. Shorten your message and try again.",
+      unavailable: "We could not confirm sending your enquiry. Your details are still here. Complete a new security verification and try again later, or contact us by phone.",
     },
     fields: {
       company: { label: "Company" },

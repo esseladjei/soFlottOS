@@ -2,20 +2,18 @@ import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { getPrivacyContent } from "@/content/privacy";
-import { getAppContent } from "@/content/app";
-import { PortalLink } from "@/features/auth/components/portal-link";
 import type { MarketingContent } from "@/content/marketing/types";
 import { PrivacyFooterLink } from "@/features/privacy/components/privacy-footer-link";
 import type { Locale } from "@/i18n/config";
 import { localePath, type MarketingPage } from "@/i18n/routes";
 import { siteConfig, telHref } from "@/lib/site";
+import { enquiryHref } from "@/features/marketing/lib/links";
 
 const legalPages: readonly MarketingPage[] = ["legal/imprint", "legal/privacy", "legal/terms"];
 const linkClass = "rounded-sm text-stone-700 hover:text-orange-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-700";
 
 export function MarketingFooter({ locale, content }: { locale: Locale; content: MarketingContent }) {
   const { footer, common, pages } = content;
-  const portal = getAppContent(locale).auth.portal;
   const { street, postalCode, city } = siteConfig.address;
 
   return (
@@ -48,8 +46,8 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
             <p className="text-sm font-bold text-stone-950">{footer.contactTitle}</p>
             <ul className="mt-5 grid gap-3 text-sm">
               <li><a className={`${linkClass} inline-flex items-center gap-2`} href={telHref}><Phone aria-hidden className="size-4 shrink-0 text-orange-700" /><span className="sr-only">{common.phone}: </span>{siteConfig.phone}</a></li>
-              <li><a className={`${linkClass} inline-flex items-center gap-2`} href={`mailto:${siteConfig.divisions.express.email}`}><Mail aria-hidden className="size-4 shrink-0 text-orange-700" /><span className="sr-only">{common.email} ({siteConfig.divisions.express.name}): </span>{siteConfig.divisions.express.email}</a></li>
-              <li><a className={`${linkClass} inline-flex items-center gap-2`} href={`mailto:${siteConfig.email}`}><Mail aria-hidden className="size-4 shrink-0 text-orange-700" /><span className="sr-only">{common.email} ({siteConfig.brand}): </span>{siteConfig.email}</a></li>
+              <li><Link className={`${linkClass} inline-flex items-center gap-2`} href={enquiryHref(locale)}><Mail aria-hidden className="size-4 shrink-0 text-orange-700" /><span className="sr-only">{common.email} ({siteConfig.divisions.express.name}): </span>{siteConfig.divisions.express.email}</Link></li>
+              <li><Link className={`${linkClass} inline-flex items-center gap-2`} href={enquiryHref(locale)}><Mail aria-hidden className="size-4 shrink-0 text-orange-700" /><span className="sr-only">{common.email} ({siteConfig.brand}): </span>{siteConfig.email}</Link></li>
               {city ? <li className="flex items-start gap-2 leading-6 text-stone-600"><MapPin aria-hidden className="mt-1 size-4 shrink-0 text-orange-700" /><span><span className="sr-only">{common.address}: </span>{street ? <>{street}<br /></> : null}{postalCode ? `${postalCode} ` : ""}{city}</span></li> : null}
             </ul>
           </div>
@@ -57,7 +55,6 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
 
         <div className="border-t border-stone-200 py-6">
           <ul className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
-            <li><PortalLink className={linkClass} href="/login" locale={locale}>{portal.signIn}</PortalLink></li>
             {legalPages.map((page) => <li key={page}><Link className={linkClass} href={localePath(locale, page)}>{pages[page].label}</Link></li>)}
             <li><PrivacyFooterLink className={linkClass} label={getPrivacyContent(locale).settings.open} /></li>
           </ul>

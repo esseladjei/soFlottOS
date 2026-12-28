@@ -59,6 +59,7 @@ export const de: MarketingContent = {
         "digital/contract-software-engineering",
         "digital/support-and-maintenance",
         "digital/case-studies",
+        "digital/testimonials",
         "digital/contact",
       ],
       cta: { label: "Angebot anfragen", page: "digital/request-a-proposal" },
@@ -927,7 +928,7 @@ export const de: MarketingContent = {
       meta: {
         title: "Softwareentwicklung & IT-Beratung | soFlott Digital",
         description:
-          "Digitale Lösungen und IT-Beratung für Unternehmen und Selbstständige in Deutschland, Europa, Großbritannien, Irland und den VAE.",
+          "Softwareentwicklung, API-Integration und IT-Beratung für Unternehmen in Deutschland und international. Besprechen Sie Ihr Projekt mit soFlott Digital.",
         keywords: [
           "IT-Beratung",
           "digitale Lösungen",
@@ -1010,7 +1011,7 @@ export const de: MarketingContent = {
           title: "Aus dem echten Betrieb heraus",
           paragraphs: [
             "soFlott betreibt seinen eigenen Kurierdienst auf einer selbst entworfenen und entwickelten Plattform: eine ASP.NET-Core-API, Next.js-Webanwendungen, eine Fahrer-App, Zustellnachweis und Rechnungsstellung. Diesen praxisnahen, betriebsorientierten Ansatz bringen wir in Kundenprojekte ein.",
-            "Wir arbeiten mit Kunden in Deutschland und sind offen für Projekte mit Unternehmen in Großbritannien, Irland, den VAE und anderswo. Diese Projekte betreuen wir remote und auf Englisch.",
+            "Von Deutschland aus freuen wir uns über Anfragen aus den USA, Irland, den Vereinigten Arabischen Emiraten, Großbritannien und anderen Ländern. Internationale Projekte können wir remote auf Englisch betreuen.",
           ],
         },
       ],
@@ -1363,6 +1364,20 @@ export const de: MarketingContent = {
       },
     },
 
+    "digital/testimonials": {
+      label: "Kundenstimmen",
+      meta: {
+        title: "Kundenstimmen",
+        description: "Erfahren Sie, was KOADEL Group und Seapanda Interactive über die Zusammenarbeit mit soFlott Digital sagen.",
+      },
+      hero: {
+        eyebrow: "soFlott Digital",
+        title: "Was unsere Kunden sagen.",
+        intro: "Zuverlässige digitale Lösungen durch technisches Know-how und partnerschaftliche Zusammenarbeit.",
+      },
+      blocks: [],
+    },
+
     "digital/case-studies": {
       label: "Projektbeispiele",
       meta: {
@@ -1373,7 +1388,7 @@ export const de: MarketingContent = {
         eyebrow: "soFlott Digital · Projektbeispiele",
         title: "Projektbeispiele.",
         intro:
-          "Kundenprojekte veröffentlichen wir nur mit Zustimmung des Kunden. Bis dahin zeigen wir das Projekt, das wir am besten kennen: unsere eigene Plattform.",
+          "Kundenprojekte veröffentlichen wir nur mit Zustimmung des Kunden. Hier zeigen wir das Projekt, das wir am besten kennen: unsere eigene Plattform.",
       },
       blocks: [
         {
@@ -1456,11 +1471,13 @@ export const de: MarketingContent = {
   forms: {
     required: "Pflichtfeld",
     optional: "optional",
-    submit: "E-Mail vorbereiten",
-    submitting: "Wird vorbereitet…",
-    successTitle: "Ihre E-Mail ist bereit zum Senden",
+    submit: "Anfrage senden",
+    submitting: "Wird gesendet…",
+    successTitle: "Ihre Anfrage wurde gesendet",
+    failureTitle: "Ihre Anfrage konnte nicht gesendet werden",
+    captchaLabel: "Sicherheitsprüfung",
     successText:
-      "Ihr E-Mail-Programm sollte jetzt die vorbereitete Nachricht anzeigen. Bitte senden Sie sie ab, um Ihre Anfrage abzuschließen. Falls sich nichts geöffnet hat, schreiben Sie uns direkt an {email}.",
+      "Ihre Anfrage ist unterwegs an {email}. Unser Team antwortet Ihnen an die angegebene E-Mail-Adresse. Vielen Dank für Ihre Nachricht.",
     privacyConsent: "Ich bin einverstanden, dass die soFlott UG meine Angaben zur Beantwortung dieser Anfrage verwendet.",
     privacyLink: "Datenschutzerklärung",
     errors: {
@@ -1468,6 +1485,14 @@ export const de: MarketingContent = {
       email: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       consent: "Bitte bestätigen Sie, damit wir Ihre Anfrage beantworten können.",
       summary: "Bitte prüfen Sie die markierten Felder.",
+      captcha: "Bitte schließen Sie vor dem Senden die Sicherheitsprüfung ab.",
+      captchaUnavailable: "Die Sicherheitsprüfung ist nicht verfügbar. Laden Sie die Seite neu oder versuchen Sie es später erneut.",
+      emailTooLong: "Bitte verwenden Sie eine E-Mail-Adresse mit höchstens 254 Zeichen.",
+      fieldsTooLong: "Ihre Anfrage ist zu lang. Kürzen Sie Ihre Angaben auf insgesamt höchstens 20.000 Zeichen.",
+      rateLimited: "Zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es mit einer neuen Sicherheitsprüfung erneut.",
+      rejected: "Bitte prüfen Sie Ihre Angaben und schließen Sie eine neue Sicherheitsprüfung ab. Versuchen Sie es dann erneut.",
+      tooLarge: "Ihre Anfrage ist zu lang zum Senden. Kürzen Sie Ihre Nachricht und versuchen Sie es erneut.",
+      unavailable: "Der Versand Ihrer Anfrage konnte nicht bestätigt werden. Ihre Angaben bleiben erhalten. Versuchen Sie es später mit einer neuen Sicherheitsprüfung erneut oder kontaktieren Sie uns telefonisch.",
     },
     fields: {
       company: { label: "Unternehmen" },

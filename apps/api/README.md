@@ -54,6 +54,12 @@ npm run build:api
 npm run test:api
 ```
 
+For VS Code debugging, open the repository root, install the .NET 10 SDK and
+the C# Dev Kit extension, start PostgreSQL with `npm run db:up`, and select
+**C#: soFlottOS.Api [http]** in Run and Debug. This uses the `http` launch
+profile and listens on `http://localhost:5235`. Configure the required settings
+below before starting.
+
 From `apps/api` (EF Core CLI needs this working directory):
 
 ```bash

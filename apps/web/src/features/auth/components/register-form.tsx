@@ -17,6 +17,7 @@ import { apiFetch, ApiError } from "@/lib/api/client";
 import { AuthNavigation } from "@/features/auth/components/auth-navigation";
 import { localePath } from "@/i18n/routes";
 import type { RegisterClientRequest, Session } from "@/types/api";
+import { Turnstile, useTurnstileForm, verificationFailureMessage } from "@/components/security/turnstile";
 import {
   createRegisterClientSchema,
   type RegisterClientValues,
@@ -28,6 +29,7 @@ export function RegisterForm() {
   const content = useAppContent();
   const locale = useLocale();
   const t = content.auth.register;
+  const captcha = useTurnstileForm();
   const clientSchema = useMemo(() => createRegisterClientSchema(content.validation), [content.validation]);
   const clientForm = useForm<RegisterClientValues>({ resolver: zodResolver(clientSchema), defaultValues: { country: "Deutschland" } });
 
@@ -59,8 +61,10 @@ export function RegisterForm() {
       router.replace("/client");
       router.refresh();
     },
+    onSettled: () => captcha.reset(),
   });
   const registrationError = mutation.error instanceof ApiError && mutation.error.status === 409 ? t.emailInUse
+    : mutation.error instanceof ApiError && mutation.error.status === 403 ? verificationFailureMessage(locale)
     : mutation.error instanceof ApiError && mutation.error.problem?.errors?.Password ? content.validation.passwordPolicy
     : mutation.error ? t.failed : null;
 
@@ -79,7 +83,10 @@ export function RegisterForm() {
         <p className="text-sm leading-6 text-stone-600">{content.auth.portal.scopeNote} <Link className="rounded font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={localePath(locale, "express/contact")}>{content.auth.portal.contact}</Link></p>
       </CardHeader>
       <CardContent>
-        <form aria-busy={mutation.isPending} className="space-y-8" noValidate onSubmit={clientForm.handleSubmit((values) => mutation.mutate({ role: "Client", payload: { ...values, taxIdNumber: values.taxIdNumber || null } }))}>
+        <form aria-busy={mutation.isPending} className="space-y-8" noValidate onSubmit={clientForm.handleSubmit((values) => {
+          const turnstileToken = captcha.takeToken();
+          if (turnstileToken) mutation.mutate({ role: "Client", payload: { ...values, taxIdNumber: values.taxIdNumber || null, turnstileToken } });
+        })}>
           <p className="text-sm text-stone-600">{t.requiredHint}</p>
           {registrationError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">{registrationError}</p> : null}
           {fieldGroups.map((group) => (
@@ -106,7 +113,8 @@ export function RegisterForm() {
           ))}
           <div className="border-t border-stone-200 pt-6">
             <p className="mb-4 text-sm leading-6 text-stone-600">{t.nextStep}</p>
-            <Button className="h-auto min-h-12 w-full bg-orange-700 py-3 hover:bg-orange-800" disabled={mutation.isPending} size="lg" type="submit">{mutation.isPending ? <><LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />{t.submitting}</> : t.submitClient}</Button>
+            <div className="mb-4"><Turnstile action="signup" locale={locale} {...captcha.widgetProps} /></div>
+            <Button className="h-auto min-h-12 w-full bg-orange-700 py-3 hover:bg-orange-800" disabled={mutation.isPending || !captcha.token} size="lg" type="submit">{mutation.isPending ? <><LoaderCircle aria-hidden className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />{t.submitting}</> : t.submitClient}</Button>
           </div>
         </form>
         <p className="mt-6 text-sm text-stone-600">{t.alreadyRegistered} <Link className="rounded font-bold text-orange-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href="/login">{t.signIn}</Link></p>

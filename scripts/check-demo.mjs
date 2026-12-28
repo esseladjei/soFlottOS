@@ -15,13 +15,19 @@ const request = async (url, init) => {
   assert.ok(response.ok, `${url.pathname}: HTTP ${response.status}`);
   return response;
 };
+const loginTokens = (process.env.SOFLOTT_DEMO_TURNSTILE_TOKENS ?? "").split(",").map((token) => token.trim()).filter(Boolean);
+const nextLoginToken = () => {
+  const token = loginTokens.shift();
+  assert.ok(token, "Provide one fresh single-use Turnstile 'login' token per demo login (3) in SOFLOTT_DEMO_TURNSTILE_TOKENS, comma-separated.");
+  return token;
+};
 const post = (body) => ({
   method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
 });
 
 await request(new URL("/healthz", api));
 const session = await request(new URL("/api/auth/login", admin),
-  post({ email: credentials.admin, password: credentials.password, persistLocalePreference: false }));
+  post({ email: credentials.admin, password: credentials.password, persistLocalePreference: false, turnstileToken: nextLoginToken() }));
 const cookie = session.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
 assert.ok(cookie, "Admin login must establish a session.");
 const help = await request(new URL("/help", admin), { headers: { cookie } });
@@ -45,7 +51,7 @@ for (const [email, path] of [
   [credentials.customer, "/api/billing/invoices/mine"],
   [credentials.driver, "/api/driver/jobs"],
 ]) {
-  const login = await request(new URL("/api/auth/login", api), post({ email, password: credentials.password }));
+  const login = await request(new URL("/api/auth/login", api), post({ email, password: credentials.password, turnstileToken: nextLoginToken() }));
   const auth = await login.json();
   await request(new URL(path, api), { headers: { authorization: `Bearer ${auth.token}` } });
   const forbidden = await fetch(new URL("/api/admin/express/contracts?serviceType=ContractedRoute", api), {

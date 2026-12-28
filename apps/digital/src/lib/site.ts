@@ -53,7 +53,7 @@ export const siteConfig = {
     },
     digital: {
       name: "soFlott Digital",
-      email: env.NEXT_PUBLIC_DIGITAL_EMAIL || "digital@soflott.de",
+      email: env.NEXT_PUBLIC_DIGITAL_EMAIL || "digital@soflott.com",
     },
   },
 
@@ -86,7 +86,3 @@ export const siteConfig = {
 
 /** `tel:` links must not contain spaces or brackets. */
 export const telHref = `tel:${siteConfig.phone.replace(/[^+\d]/g, "")}`;
-
-export const expressMailtoHref = `mailto:${siteConfig.divisions.express.email}`;
-export const digitalMailtoHref = `mailto:${siteConfig.divisions.digital.email}`;
-export const mailtoHref = `mailto:${siteConfig.email}`;

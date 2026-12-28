@@ -186,6 +186,8 @@ export interface FormsContent {
   submit: string;
   submitting: string;
   successTitle: string;
+  failureTitle: string;
+  captchaLabel: string;
   /** `{email}` is replaced with the receiving address. */
   successText: string;
   privacyConsent: string;
@@ -195,6 +197,14 @@ export interface FormsContent {
     email: string;
     consent: string;
     summary: string;
+    captcha: string;
+    captchaUnavailable: string;
+    emailTooLong: string;
+    fieldsTooLong: string;
+    rateLimited: string;
+    rejected: string;
+    tooLarge: string;
+    unavailable: string;
   };
   fields: {
     company: FieldText;

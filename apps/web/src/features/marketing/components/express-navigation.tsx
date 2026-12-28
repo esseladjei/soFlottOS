@@ -2,10 +2,12 @@
 
 import { Boxes, CalendarRange, ChevronDown, Menu, Truck } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { PortalLink } from "@/features/auth/components/portal-link";
 import type { Locale } from "@/i18n/config";
+import { localePath } from "@/i18n/routes";
 
 type NavLink = { href: string; label: string };
 type ServiceLink = NavLink & { description: string };
@@ -42,6 +44,8 @@ export function ExpressNavigation({
 }) {
   const desktop = useRef<HTMLDetailsElement>(null);
   const mobile = useRef<HTMLDetailsElement>(null);
+  const pathname = usePathname();
+  const showSignIn = pathname?.replace(/\/$/, "") === localePath(locale, "express/direct-b2b-delivery");
 
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -76,7 +80,7 @@ export function ExpressNavigation({
         {links.slice(2).map((link) => <Link className={navLink} href={link.href} key={link.href}>{link.label}</Link>)}
       </nav>
       <div className="flex items-center gap-2">
-        <PortalLink className="hidden rounded-full px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 xl:inline-flex" href="/login" locale={locale}>{signIn}</PortalLink>
+        {showSignIn ? <PortalLink className="hidden rounded-full px-3 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 xl:inline-flex" href="/login" locale={locale}>{signIn}</PortalLink> : null}
         <LanguageSwitcher className="hidden xl:flex" label={languageLabel} locale={locale} />
         <Link className="hidden min-h-11 items-center rounded-full bg-orange-700 px-5 text-sm font-bold text-white hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2 xl:inline-flex" href={cta.href}>{cta.label}</Link>
         <details className="xl:hidden" ref={mobile} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(mobile.current, true); } }}>
@@ -91,7 +95,7 @@ export function ExpressNavigation({
             </nav>
             <div className="mt-3 flex flex-wrap items-center gap-3 px-4">
               <Link className="rounded-full bg-orange-700 px-5 py-3 text-sm font-bold text-white" href={cta.href} onClick={() => close(mobile.current)}>{cta.label}</Link>
-              <PortalLink className="rounded-lg px-2 py-3 text-sm font-semibold text-stone-700 underline" href="/login" locale={locale}>{signIn}</PortalLink>
+              {showSignIn ? <PortalLink className="rounded-lg px-2 py-3 text-sm font-semibold text-stone-700 underline" href="/login" locale={locale}>{signIn}</PortalLink> : null}
               <LanguageSwitcher label={languageLabel} locale={locale} />
             </div>
           </div>

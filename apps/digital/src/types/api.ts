@@ -33,22 +33,26 @@ export type CargoCategory = (typeof cargoCategories)[number];
 /* ------------------------------------------------------------------ */
 
 export interface LoginRequest {
+  turnstileToken: string;
   email: string;
   password: string;
   persistLocalePreference?: boolean;
 }
 
 export interface ForgotPasswordRequest {
+  turnstileToken: string;
   email: string;
   locale: "en" | "de";
 }
 
 export interface ResetPasswordRequest {
+  turnstileToken: string;
   token: string;
   password: string;
 }
 
 export interface RegisterClientRequest {
+  turnstileToken: string;
   companyName: string;
   contactPerson: string;
   email: string;

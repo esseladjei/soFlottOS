@@ -65,13 +65,14 @@ export const legalPagesDe: Pick<MarketingContent["pages"], "legal/privacy" | "le
           {
             title: "Kontaktformulare und Anfragen",
             paragraphs: [
-              "Unsere Anfrage- und Kontaktformulare speichern keine Daten auf dieser Website. Beim Absenden öffnet sich Ihr E-Mail-Programm mit einer vorbereiteten Nachricht. Erst wenn Sie diese E-Mail senden, erhalten wir Ihre Angaben. Wenn Sie uns direkt schreiben oder anrufen, verarbeiten wir die Daten ebenso.",
+              "Beim Absenden eines Anfrage- oder Kontaktformulars werden Ihre Angaben verschlüsselt an unser Backend übertragen und über Resend an unser Team gesendet. In der Website-Datenbank wird keine Anfrage gespeichert. Ihre Nachricht wird in unseren E-Mail-Systemen aufbewahrt, damit wir antworten können. Wenn Sie uns direkt schreiben oder anrufen, verarbeiten wir die Daten ebenso.",
+              "Cloudflare Turnstile schützt diese Formulare vor automatisiertem Missbrauch. Beim Anzeigen eines Formulars verarbeitet Cloudflare technische Browser- und Geräteinformationen einschließlich Ihrer IP-Adresse zur Prüfung der Anfrage. Unser Backend prüft das Sicherheitstoken vor dem Versand. Rechtsgrundlage ist unser berechtigtes Interesse am sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).",
             ],
             items: [
               "Datenkategorien: Name, Firma, E-Mail-Adresse, Telefonnummer, Inhalt Ihrer Anfrage.",
               "Zweck: Beantwortung der Anfrage, Angebotserstellung, Vertragsanbahnung.",
               "Rechtsgrundlage: vorvertragliche Maßnahmen auf Ihre Anfrage (Art. 6 Abs. 1 lit. b DSGVO), sonst berechtigtes Interesse an der Beantwortung von Anfragen (Art. 6 Abs. 1 lit. f DSGVO).",
-              "Empfänger: E-Mail-Dienstleister, soweit wir Ihre Nachricht darüber empfangen und beantworten.",
+              "Empfänger: Backend-Hosting (Render), E-Mail-Versand (Resend), unsere E-Mail-Dienstleister und Cloudflare für die Sicherheitsprüfung.",
               "Speicherdauer: Wir löschen Anfragen, wenn sie erledigt sind und kein Vertrag zustande kommt. Kommt ein Vertrag zustande, gelten die Aufbewahrungsfristen im Abschnitt „Speicherdauer und Löschung“.",
             ],
           },

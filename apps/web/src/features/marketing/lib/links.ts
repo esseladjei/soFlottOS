@@ -17,3 +17,9 @@ export function resolveHref(locale: Locale, link: LinkItem): string {
 
   return link.href ?? localePath(locale);
 }
+
+export function enquiryHref(locale: Locale, division: "express" | "digital" | "corporate" = "express"): string {
+  return division === "digital"
+    ? `https://soflott.com/${locale}/digital/contact#enquiry`
+    : `${localePath(locale, "express/contact")}#enquiry`;
+}

@@ -3,7 +3,6 @@ import type {PageContent} from "@/content/marketing/types";
 import {CtaLink} from "@/features/marketing/components/blocks";
 import {AiGeneratedLabel} from "@/features/marketing/components/ai-generated-label";
 import {Breadcrumb} from "@/features/marketing/components/breadcrumb";
-import {digitalHeroVisuals} from "@/features/marketing/components/digital-visual";
 import {divisionThemes} from "@/features/marketing/lib/theme";
 import type {Locale} from "@/i18n/config";
 import {cn} from "@/lib/utils";
@@ -31,7 +30,7 @@ export function LandingHero({
 }) {
     const isHome = page === "home";
     const theme = divisionThemes[isHome ? "corporate" : "digital"];
-    const visual = isHome ? homeVisuals[locale] : digitalHeroVisuals[locale];
+    const visual = homeVisuals[locale];
 
     return (
         <section
@@ -81,16 +80,18 @@ export function LandingHero({
                     </div>
                 </div>
 
-                <div className="landing-hero-artwork relative mx-auto max-w-[1240px] overflow-hidden rounded-2xl bg-stone-100 shadow-xl shadow-slate-900/10 sm:rounded-3xl">
-                    <Image
-                        alt=""
-                        className="block h-auto w-full"
-                        priority
-                        sizes="(min-width: 1288px) 1240px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-                        src={visual}
-                    />
-                    <AiGeneratedLabel division={isHome ? "corporate" : "digital"} locale={locale}/>
-                </div>
+                {isHome ? (
+                    <div className="landing-hero-artwork relative mx-auto max-w-[1240px] overflow-hidden rounded-2xl bg-stone-100 shadow-xl shadow-slate-900/10 sm:rounded-3xl">
+                        <Image
+                            alt=""
+                            className="block h-auto w-full"
+                            priority
+                            sizes="(min-width: 1288px) 1240px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+                            src={visual}
+                        />
+                        <AiGeneratedLabel division="corporate" locale={locale}/>
+                    </div>
+                ) : null}
 
                 <div className="mx-auto mt-7 max-w-4xl text-center">
                     <p className="text-base leading-7 text-stone-700 sm:text-lg sm:leading-8">{hero.intro}</p>
