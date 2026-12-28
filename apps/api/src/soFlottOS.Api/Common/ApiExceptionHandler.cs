@@ -24,6 +24,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             ValidationException validation => CreateProblem(httpContext, StatusCodes.Status400BadRequest, validation.Message),
             UnauthorizedException unauthorized => CreateProblem(httpContext, StatusCodes.Status401Unauthorized, unauthorized.Message),
             ForbiddenException forbidden => CreateProblem(httpContext, StatusCodes.Status403Forbidden, forbidden.Message),
+            MalformedTurnstileTokenException malformed => CreateProblem(httpContext, StatusCodes.Status403Forbidden, malformed.Message),
             NotFoundException notFound => CreateProblem(httpContext, StatusCodes.Status404NotFound, notFound.Message),
             ConflictException conflict => CreateProblem(httpContext, StatusCodes.Status409Conflict, conflict.Message),
             ExternalServiceException external => CreateProblem(httpContext, StatusCodes.Status502BadGateway, external.Message),
@@ -36,7 +37,12 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : I
             _ => CreateProblem(httpContext, StatusCodes.Status500InternalServerError, "An unexpected server error occurred.")
         };
 
-        if (problemDetails.Status >= StatusCodes.Status500InternalServerError)
+        if (exception is MalformedTurnstileTokenException)
+        {
+            _logger.LogWarning("Turnstile rejected: reason={Reason}; codes={ErrorCodes}; hostname={Hostname}; action={Action}; requestId={RequestId}",
+                "missing_or_malformed_token", string.Empty, (string?)null, (string?)null, httpContext.TraceIdentifier);
+        }
+        else if (problemDetails.Status >= StatusCodes.Status500InternalServerError)
         {
             _logger.LogError(exception, "Request {Path} failed with {StatusCode}.", httpContext.Request.Path, problemDetails.Status);
         }

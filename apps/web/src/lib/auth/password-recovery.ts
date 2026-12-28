@@ -4,12 +4,15 @@ import { z } from "zod";
 import { isStrongPassword } from "@/features/auth/schemas";
 import { BackendError, BackendUnavailableError, recoverPasswordAgainstBackend } from "@/lib/api/backend";
 import { clearSession } from "@/lib/auth/session";
+import { validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
 
 const forgotSchema = z.object({
+  turnstileToken: z.string(),
   email: z.string().trim().max(255).email(),
   locale: z.enum(["en", "de"]).default("de"),
 });
 const resetSchema = z.object({
+  turnstileToken: z.string(),
   token: z.string().length(64).regex(/^[A-F0-9]{64}$/),
   password: z.string().refine(isStrongPassword),
 });
@@ -17,11 +20,12 @@ const resetSchema = z.object({
 export async function handlePasswordRecovery(request: Request, action: "forgot-password" | "reset-password") {
   try {
     const body: unknown = await request.json();
+    if (!validTurnstileToken(body)) return verificationFailure(request);
     const parsed = action === "forgot-password" ? forgotSchema.safeParse(body) : resetSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ title: "Invalid recovery request", status: 400 }, { status: 400 });
     }
-    await recoverPasswordAgainstBackend(action, parsed.data);
+    await recoverPasswordAgainstBackend(action, parsed.data, request);
     if (action === "reset-password") await clearSession();
     return new NextResponse(null, { status: 204, headers: { "cache-control": "no-store" } });
   } catch (error) {

@@ -18,6 +18,7 @@ import { apiFetch, ApiError } from "@/lib/api/client";
 import { siteConfig } from "@/lib/site";
 import type { LoginRequest, Session } from "@/types/api";
 import { createLoginSchema, type LoginFormValues } from "@/features/auth/schemas";
+import { Turnstile, useTurnstileForm, verificationFailureMessage } from "@/components/security/turnstile";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -42,6 +43,7 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
   const content = useAppContent();
   const locale = useLocale();
   const t = content.auth.login;
+  const captcha = useTurnstileForm();
   const schema = useMemo(() => createLoginSchema(content.validation), [content.validation]);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(schema),
@@ -59,9 +61,10 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
       router.refresh();
     },
     onError: (error) => {
-      const message = error instanceof ApiError ? (error.status === 403 ? t.adminOnly : error.message) : t.failed;
+      const message = error instanceof ApiError ? (error.status === 403 && error.problem?.title === "Admin access only" ? t.adminOnly : error.status === 403 ? verificationFailureMessage(locale) : error.message) : t.failed;
       toast.error(message);
     },
+    onSettled: () => captcha.reset(),
   });
 
   const fillDemoAccount = (email: string) => {
@@ -115,11 +118,15 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
       <Card className="p-1 shadow-xl shadow-stone-900/[0.06]">
         <CardHeader><CardTitle>{t.formTitle}</CardTitle><CardDescription>{t.formDescription}</CardDescription></CardHeader>
         <CardContent>
-          <form className="space-y-5" onSubmit={form.handleSubmit((values) => loginMutation.mutate(values))}>
+          <form aria-busy={loginMutation.isPending} className="space-y-5" onSubmit={form.handleSubmit((values) => {
+            const turnstileToken = captcha.takeToken();
+            if (turnstileToken) loginMutation.mutate({ ...values, turnstileToken });
+          })}>
             <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="email">{t.emailLabel}</label><Input autoComplete="email" id="email" placeholder="admin@soflott.local" {...form.register("email")} />{form.formState.errors.email ? <p className="text-sm text-rose-600">{form.formState.errors.email.message}</p> : null}</div>
             <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="password">{t.passwordLabel}</label><Input autoComplete="current-password" id="password" type="password" {...form.register("password")} />{form.formState.errors.password ? <p className="text-sm text-rose-600">{form.formState.errors.password.message}</p> : null}</div>
             <Link className="block text-sm font-bold text-orange-600" href="/forgot-password">{t.forgotPassword}</Link>
-            <Button className="w-full" disabled={loginMutation.isPending} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle className="size-4 animate-spin" />{t.submitting}</> : <>{t.submit}<ArrowRight className="size-4" /></>}</Button>
+            <Turnstile action="login" locale={locale} {...captcha.widgetProps} />
+            <Button className="w-full" disabled={loginMutation.isPending || !captcha.token} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle className="size-4 animate-spin" />{t.submitting}</> : <>{t.submit}<ArrowRight className="size-4" /></>}</Button>
           </form>
         </CardContent>
       </Card>

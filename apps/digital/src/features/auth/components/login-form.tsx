@@ -21,6 +21,7 @@ import type { LoginRequest, Session, UserRole } from "@/types/api";
 import { createLoginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import { AuthNavigation } from "@/features/auth/components/auth-navigation";
 import { localePath } from "@/i18n/routes";
+import { Turnstile, useTurnstileForm, verificationFailureMessage } from "@/components/security/turnstile";
 
 interface LoginFormProps {
   redirectTo?: string;
@@ -51,6 +52,7 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
   const content = useAppContent();
   const locale = useLocale();
   const t = content.auth.login;
+  const captcha = useTurnstileForm();
   const schema = useMemo(() => createLoginSchema(content.validation), [content.validation]);
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(schema),
@@ -68,9 +70,10 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
       router.replace(safeRedirect(redirectTo, session.role));
       router.refresh();
     },
+    onSettled: () => captcha.reset(),
   });
   const loginError = loginMutation.error instanceof ApiError
-    ? (loginMutation.error.status === 403 ? t.adminConsole : loginMutation.error.message)
+    ? (loginMutation.error.status === 403 && loginMutation.error.problem?.title === "Admin console required" ? t.adminConsole : loginMutation.error.status === 403 ? verificationFailureMessage(locale) : loginMutation.error.message)
     : loginMutation.error ? t.failed : null;
 
   const fillDemoAccount = (email: string) => {
@@ -98,12 +101,16 @@ export function LoginForm({ redirectTo, showDemoAccounts = false }: LoginFormPro
       <Card className="p-1 shadow-xl shadow-stone-900/[0.06] lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <CardHeader><AuthNavigation current="login" /><CardTitle>{t.formTitle}</CardTitle><CardDescription>{t.formDescription}</CardDescription></CardHeader>
         <CardContent>
-          <form aria-busy={loginMutation.isPending} className="space-y-5" noValidate onSubmit={form.handleSubmit((values) => loginMutation.mutate(values))}>
+          <form aria-busy={loginMutation.isPending} className="space-y-5" noValidate onSubmit={form.handleSubmit((values) => {
+            const turnstileToken = captcha.takeToken();
+            if (turnstileToken) loginMutation.mutate({ ...values, turnstileToken });
+          })}>
             {loginError ? <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">{loginError}</p> : null}
             <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="email">{t.emailLabel}</label><Input autoComplete="username" aria-describedby={form.formState.errors.email ? "email-error" : undefined} aria-invalid={!!form.formState.errors.email} disabled={loginMutation.isPending} id="email" type="email" {...form.register("email")} />{form.formState.errors.email ? <p id="email-error" className="text-sm text-rose-700">{form.formState.errors.email.message}</p> : null}</div>
             <div className="space-y-2"><label className="text-sm font-bold text-stone-700" htmlFor="password">{t.passwordLabel}</label><Input autoComplete="current-password" aria-describedby={form.formState.errors.password ? "password-error" : undefined} aria-invalid={!!form.formState.errors.password} disabled={loginMutation.isPending} id="password" type="password" {...form.register("password")} />{form.formState.errors.password ? <p id="password-error" className="text-sm text-rose-700">{form.formState.errors.password.message}</p> : null}</div>
             <Link className="block rounded text-sm font-bold text-orange-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href="/forgot-password">{t.forgotPassword}</Link>
-            <Button className="w-full bg-orange-700 hover:bg-orange-800" disabled={loginMutation.isPending} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />{t.submitting}</> : <>{t.submit}<ArrowRight aria-hidden className="size-4" /></>}</Button>
+            <Turnstile action="login" locale={locale} {...captcha.widgetProps} />
+            <Button className="w-full bg-orange-700 hover:bg-orange-800" disabled={loginMutation.isPending || !captcha.token} size="lg" type="submit">{loginMutation.isPending ? <><LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />{t.submitting}</> : <>{t.submit}<ArrowRight aria-hidden className="size-4" /></>}</Button>
           </form>
           <div className="mt-6 border-t border-stone-200 pt-6 text-sm text-stone-600"><p>{content.auth.portal.newCustomer}</p><Link className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-3 h-auto min-h-12 w-full py-3 text-center")} href="/register">{t.createAccount}</Link></div>
           <p className="mt-5 text-sm leading-6 text-stone-600">{content.auth.portal.scopeNote} <Link className="rounded font-semibold text-orange-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={localePath(locale, "express/contact")}>{content.auth.portal.contact}</Link></p>

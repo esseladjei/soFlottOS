@@ -3,6 +3,7 @@ import { z } from "zod";
 export const publicRegistrationSchema = z.object({
   role: z.literal("Client"),
   payload: z.object({
+    turnstileToken: z.string(),
     companyName: z.string(),
     contactPerson: z.string(),
     email: z.string(),

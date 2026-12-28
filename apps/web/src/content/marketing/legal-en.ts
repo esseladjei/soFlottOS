@@ -64,13 +64,14 @@ export const legalPagesEn: Pick<MarketingContent["pages"], "legal/privacy" | "le
           {
             title: "Contact forms and enquiries",
             paragraphs: [
-              "Our enquiry and contact forms do not store data on this website. When you submit a form, your email program opens with a prepared message. We only receive your details once you send that email. We process data the same way if you write or call us directly.",
+              "When you submit an enquiry or contact form, your details are transmitted securely to our backend and sent to our team through Resend. No enquiry record is saved in the website database. Your message is retained in our email systems so we can respond. We process data the same way if you write or call us directly.",
+              "Cloudflare Turnstile protects these forms against automated abuse. When a form is displayed, Cloudflare processes technical browser and device information, including your IP address, to verify the request. Our backend verifies the security token before sending the message. We use this protection for our legitimate interest in secure operation (Art. 6(1)(f) GDPR).",
             ],
             items: [
               "Data categories: name, company, email address, phone number, content of your enquiry.",
               "Purpose: answering the enquiry, preparing offers, initiating a contract.",
               "Legal basis: pre-contractual measures at your request (Art. 6(1)(b) GDPR), otherwise our legitimate interest in answering enquiries (Art. 6(1)(f) GDPR).",
-              "Recipients: email service providers, to the extent we receive and answer your message through them.",
+              "Recipients: backend hosting (Render), email delivery (Resend), our email providers and Cloudflare for security verification.",
               "Retention: we delete enquiries once they are dealt with and no contract is concluded. If a contract is concluded, the retention periods in the section “Retention and deletion” apply.",
             ],
           },

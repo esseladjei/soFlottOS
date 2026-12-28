@@ -1,0 +1,47 @@
+@baseUrl = http://localhost:5235
+@turnstileToken = replace-with-a-fresh-token
+@submissionId = 7cbbf411-4b44-4567-8bc3-806e5e514729
+
+### Express enquiry (new token for each attempt; reuse ID only for identical data)
+POST {{baseUrl}}/api/enquiries
+Content-Type: application/json
+
+{
+  "division": "express",
+  "kind": "express-quote",
+  "values": {
+    "company": "Example Logistics",
+    "name": "Alex",
+    "email": "alex@example.com",
+    "pickup": "Augsburg",
+    "delivery": "Munich",
+    "shipment": "Two parcels"
+  },
+  "consent": true,
+  "turnstileToken": "{{turnstileToken}}",
+  "submissionId": "{{submissionId}}"
+}
+
+### Digital enquiry
+POST {{baseUrl}}/api/enquiries
+Content-Type: application/json
+
+{
+  "division": "digital",
+  "kind": "digital-proposal",
+  "values": {
+    "company": "Example Software",
+    "name": "Alex",
+    "email": "alex@example.com",
+    "message": "We need an API integration."
+  },
+  "consent": true,
+  "turnstileToken": "{{turnstileToken}}",
+  "submissionId": "39a1db20-cb3d-4c50-acf1-68d11bd7ef96"
+}
+
+### Invalid enquiry (400, no message sent)
+POST {{baseUrl}}/api/enquiries
+Content-Type: application/json
+
+{ "division": "express", "kind": "contact", "consent": false }

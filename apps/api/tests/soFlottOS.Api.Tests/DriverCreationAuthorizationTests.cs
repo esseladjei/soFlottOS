@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using soFlottOS.Api.Endpoints;
 using soFlottOS.Api.Services;
 using soFlottOS.Api.Services.Pricing;
+using soFlottOS.Api.Services.Email;
 using soFlottOS.Api.Services.Security;
 using Xunit;
 
@@ -27,6 +28,7 @@ public sealed class DriverCreationAuthorizationTests
         builder.Services.AddScoped<IPricingCalculationService>(_ => null!);
         builder.Services.AddScoped<IPricingAuditService>(_ => null!);
         builder.Services.AddScoped<PasswordResetService>(_ => null!);
+        builder.Services.AddScoped<ITurnstileVerifier>(_ => null!);
         await using var app = builder.Build();
         app.MapAdminEndpoints();
         app.MapAuthEndpoints();

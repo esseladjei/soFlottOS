@@ -70,17 +70,20 @@ export type PricingAuditAction = (typeof pricingAuditActions)[number];
 /* ------------------------------------------------------------------ */
 
 export interface LoginRequest {
+  turnstileToken: string;
   email: string;
   password: string;
   persistLocalePreference?: boolean;
 }
 
 export interface ForgotPasswordRequest {
+  turnstileToken: string;
   email: string;
   locale: "en" | "de";
 }
 
 export interface ResetPasswordRequest {
+  turnstileToken: string;
   token: string;
   password: string;
 }

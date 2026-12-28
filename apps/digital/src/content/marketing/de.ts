@@ -1471,11 +1471,13 @@ export const de: MarketingContent = {
   forms: {
     required: "Pflichtfeld",
     optional: "optional",
-    submit: "E-Mail vorbereiten",
-    submitting: "Wird vorbereitet…",
-    successTitle: "Ihre E-Mail ist bereit zum Senden",
+    submit: "Anfrage senden",
+    submitting: "Wird gesendet…",
+    successTitle: "Ihre Anfrage wurde gesendet",
+    failureTitle: "Ihre Anfrage konnte nicht gesendet werden",
+    captchaLabel: "Sicherheitsprüfung",
     successText:
-      "Ihr E-Mail-Programm sollte jetzt die vorbereitete Nachricht anzeigen. Bitte senden Sie sie ab, um Ihre Anfrage abzuschließen. Falls sich nichts geöffnet hat, schreiben Sie uns direkt an {email}.",
+      "Ihre Anfrage ist unterwegs an {email}. Unser Team antwortet Ihnen an die angegebene E-Mail-Adresse. Vielen Dank für Ihre Nachricht.",
     privacyConsent: "Ich bin einverstanden, dass die soFlott UG meine Angaben zur Beantwortung dieser Anfrage verwendet.",
     privacyLink: "Datenschutzerklärung",
     errors: {
@@ -1483,6 +1485,11 @@ export const de: MarketingContent = {
       email: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       consent: "Bitte bestätigen Sie, damit wir Ihre Anfrage beantworten können.",
       summary: "Bitte prüfen Sie die markierten Felder.",
+      captcha: "Bitte schließen Sie vor dem Senden die Sicherheitsprüfung ab.",
+      captchaUnavailable: "Die Sicherheitsprüfung ist nicht verfügbar. Laden Sie die Seite neu oder versuchen Sie es später erneut.",
+      rateLimited: "Zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es mit einer neuen Sicherheitsprüfung erneut.",
+      rejected: "Bitte prüfen Sie Ihre Angaben und schließen Sie eine neue Sicherheitsprüfung ab. Versuchen Sie es dann erneut.",
+      unavailable: "Der Versand Ihrer Anfrage konnte nicht bestätigt werden. Ihre Angaben bleiben erhalten. Versuchen Sie es später mit einer neuen Sicherheitsprüfung erneut oder kontaktieren Sie uns telefonisch.",
     },
     fields: {
       company: { label: "Unternehmen" },

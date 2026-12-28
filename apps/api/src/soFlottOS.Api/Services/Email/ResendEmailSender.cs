@@ -18,12 +18,12 @@ public sealed class ResendEmailSender(HttpClient httpClient, EmailOptions option
         request.Headers.Add("Idempotency-Key", idempotencyKey);
         request.Content = JsonContent.Create(new
         {
-            from = options.From,
+            from = content.From ?? options.From,
             to = new[] { recipient },
             subject = content.Subject,
             html = content.Html,
             text = content.Text,
-            reply_to = string.IsNullOrWhiteSpace(options.ReplyTo) ? null : options.ReplyTo,
+            reply_to = content.ReplyTo ?? (string.IsNullOrWhiteSpace(options.ReplyTo) ? null : options.ReplyTo),
             attachments = content.Attachments.Count == 0 ? null : content.Attachments.Select(attachment => new
             {
                 filename = attachment.Filename,

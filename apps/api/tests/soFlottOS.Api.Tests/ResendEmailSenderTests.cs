@@ -59,6 +59,25 @@ public sealed class ResendEmailSenderTests
         Assert.DoesNotContain("secret", exception.Message);
     }
 
+    [Fact]
+    public async Task EnquiryOverridesSenderAndReplyToWithoutChangingConfiguredDefaults()
+    {
+        using var handler = new StubHandler(async (request, _) =>
+        {
+            using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            Assert.Equal("digital@soflott.com", payload.RootElement.GetProperty("from").GetString());
+            Assert.Equal("alex@example.com", payload.RootElement.GetProperty("reply_to").GetString());
+            Assert.Equal("info@soflott.de", payload.RootElement.GetProperty("to")[0].GetString());
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"resend-id\"}") };
+        });
+        using var client = Client(handler);
+        var options = EmailSamples.Options();
+        await new ResendEmailSender(client, options).SendAsync(
+            Content with { From = "digital@soflott.com", ReplyTo = "alex@example.com" }, "info@soflott.de", "key");
+        Assert.Equal("soFlott <notifications@example.com>", options.From);
+        Assert.Equal("support@example.com", options.ReplyTo);
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"id\":null}")]

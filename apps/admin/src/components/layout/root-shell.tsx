@@ -4,6 +4,7 @@ import { AppProviders } from "@/components/providers/app-providers";
 import { LocaleProvider } from "@/i18n/locale-provider";
 import type { Locale } from "@/i18n/config";
 import "@/app/globals.css";
+import { TurnstileProvider } from "@/components/security/turnstile";
 
 // ---------------------------------------------------------------------------
 // The outermost HTML of every page.
@@ -33,7 +34,9 @@ export function RootShell({ locale, children }: { locale: Locale; children: Reac
       >
         <AppProviders>
           <LocaleProvider locale={locale}>
-            {children}
+            <TurnstileProvider siteKey={process.env.TURNSTILE_SITEKEY?.trim() ?? ""}>
+              {children}
+            </TurnstileProvider>
           </LocaleProvider>
         </AppProviders>
       </body>

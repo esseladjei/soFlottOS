@@ -1,5 +1,6 @@
 @soFlottOS.Api_HostAddress = http://localhost:5235
 @DevPassword = SET_YOUR_LOCAL_PASSWORD
+@turnstileToken = REPLACE_WITH_A_FRESH_LOGIN_ACTION_TOKEN
 
 ### Login as admin
 POST {{soFlottOS.Api_HostAddress}}/api/auth/login
@@ -7,7 +8,8 @@ Content-Type: application/json
 
 {
   "email": "admin@soflott.local",
-  "password": "{{DevPassword}}"
+  "password": "{{DevPassword}}",
+  "turnstileToken": "{{turnstileToken}}"
 }
 
 ### Get clients

@@ -1,0 +1,82 @@
+name: Turnstile validation
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "apps/digital/**"
+      - "apps/admin/**"
+      - "tests/turnstile/**"
+      - "playwright.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/turnstile.yml"
+  push:
+    branches: [develop, master]
+    paths:
+      - "apps/api/**"
+      - "apps/web/**"
+      - "apps/digital/**"
+      - "apps/admin/**"
+      - "tests/turnstile/**"
+      - "playwright.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/turnstile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test fail-closed verification and protected actions
+        run: dotnet test apps/api/tests/soFlottOS.Api.Tests/soFlottOS.Api.Tests.csproj --configuration Release --filter 'FullyQualifiedName~TurnstileVerifierTests|FullyQualifiedName~AuthTurnstileTests|FullyQualifiedName~EnquiryTests|FullyQualifiedName~PasswordResetTests|FullyQualifiedName~ResendEmailSenderTests' --verbosity minimal
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, digital, admin]
+    env:
+      TURNSTILE_SITEKEY: 1x00000000000000000000AA
+      TURNSTILE_SECRET: ci-only-not-a-real-turnstile-secret
+      TURNSTILE_PROXY_SECRET: ci-only-not-a-real-origin-credential
+      TURNSTILE_E2E_APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm --prefix apps/${{ matrix.app }} ci
+      - run: npm --prefix apps/${{ matrix.app }} run check
+      - name: Verify server-only credentials do not reach browser bundles
+        run: |
+          if grep -R -E 'TURNSTILE_SECRET|TURNSTILE_PROXY_SECRET|ci-only-not-a-real' "apps/${{ matrix.app }}/.next/static"; then
+            echo "Server-only configuration was found in browser bundles."
+            exit 1
+          fi
+      - name: Test frontend guards
+        if: matrix.app == 'web'
+        run: node --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
+      - run: npm exec -- playwright install --with-deps chromium
+      - run: npm exec -- playwright test --project=${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: turnstile-${{ matrix.app }}-traces
+          path: test-results/
+          retention-days: 7

@@ -7,6 +7,7 @@ import { PrivacyFooterLink } from "@/features/privacy/components/privacy-footer-
 import type { Locale } from "@/i18n/config";
 import { localePath, type MarketingPage } from "@/i18n/routes";
 import { siteConfig } from "@/lib/site";
+import { enquiryHref } from "@/features/marketing/lib/links";
 
 const legal: readonly MarketingPage[] = ["legal/imprint", "legal/privacy", "legal/terms", "legal/cookies"];
 const linkClass = "rounded-sm text-slate-700 hover:text-sky-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-700";
@@ -20,7 +21,7 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
             <div aria-hidden className="mb-5 h-1 w-12 rounded-full bg-sky-700" />
             <p className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-slate-950">soFlott Digital</p>
             <p className="mt-3 max-w-xs text-sm leading-6 text-slate-600">{content.common.divisionOf}</p>
-            <a className={`${linkClass} mt-5 inline-block text-sm font-semibold`} href={`mailto:${siteConfig.divisions.digital.email}`}>{siteConfig.divisions.digital.email}</a>
+            <Link className={`${linkClass} mt-5 inline-block text-sm font-semibold`} href={enquiryHref(locale)}>{siteConfig.divisions.digital.email}</Link>
             <LanguageSwitcher className="mt-6 w-fit" label={content.common.languageLabel} locale={locale} />
           </div>
           <div>

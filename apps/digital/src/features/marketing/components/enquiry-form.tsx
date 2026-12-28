@@ -1,18 +1,5 @@
 "use client";
 
-// ---------------------------------------------------------------------------
-// Enquiry forms of the public website (Phase 1).
-//
-//   express-quote     direct delivery quote OR logistics-subcontracting proposal
-//   digital-proposal  IT consulting / software proposal
-//   contact           general contact with a topic selector
-//
-// There is deliberately no backend yet (OWNER DECISION, brief section 14):
-// on submit the form validates, then opens the visitor's email program with a
-// prepared message to the right division inbox. Nothing is stored. Replacing
-// `submitEnquiry` with an API call is the only change needed later.
-// ---------------------------------------------------------------------------
-
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
@@ -22,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { FormKind, FormsContent } from "@/content/marketing/types";
 import { buttonBase, type DivisionTheme } from "@/features/marketing/lib/theme";
 import { cn } from "@/lib/utils";
+import type { Locale } from "@/i18n/config";
+import { Turnstile, useTurnstileForm } from "@/components/security/turnstile";
 
 type FieldKey = keyof FormsContent["fields"];
 type Values = Partial<Record<FieldKey, string>>;
@@ -94,15 +83,10 @@ function fieldsFor(kind: FormKind, forms: FormsContent, expressType: ExpressType
   return [...contactFields, { key: "message", required: true, type: "textarea", wide: true }];
 }
 
-/** Phase 1 delivery: open a prepared email. Swap for an API call later. */
-function submitEnquiry(to: string, subject: string, body: string) {
-  window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
 export function EnquiryForm({
   kind,
   forms,
-  emails,
+  locale,
   privacyHref,
   theme,
   title,
@@ -111,8 +95,7 @@ export function EnquiryForm({
 }: {
   kind: FormKind;
   forms: FormsContent;
-  /** Receiving inboxes. `general` is the company address. */
-  emails: Record<Topic, string>;
+  locale: Locale;
   privacyHref: string;
   theme: DivisionTheme;
   title: string;
@@ -131,6 +114,14 @@ export function EnquiryForm({
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<FieldKey | "consent", string>>>({});
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const submission = useRef<{ body: string; id: string } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const captcha = useTurnstileForm();
+  const captchaToken = captcha.token;
+  const [captchaError, setCaptchaError] = useState(false);
+  const failureRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
 
@@ -139,8 +130,6 @@ export function EnquiryForm({
   }, [sentTo]);
 
   const fields = fieldsFor(kind, forms, expressType);
-  const recipient =
-    kind === "express-quote" ? emails.express : kind === "digital-proposal" ? emails.digital : emails[topic];
 
   function validate() {
     const next: typeof errors = {};
@@ -153,33 +142,55 @@ export function EnquiryForm({
     return next;
   }
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending.current || sentTo) return;
+    setFailure(null);
     const found = validate();
     setErrors(found);
+    setCaptchaError(!captchaToken);
 
-    if (Object.keys(found).length > 0) {
+    if (Object.keys(found).length > 0 || !captchaToken) {
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
+    const token = captcha.takeToken();
+    if (!token) return;
 
-    const subject =
-      kind === "express-quote"
-        ? forms.expressQuote.subject[expressType]
-        : kind === "digital-proposal"
-          ? forms.digitalProposal.subject
-          : `${forms.contact.subject}: ${forms.contact.topicOptions[topic]}`;
-
-    const lines: string[] = [];
-    if (kind === "express-quote") lines.push(`${forms.expressQuote.typeLegend} ${forms.expressQuote.types[expressType]}`);
-    if (kind === "contact") lines.push(`${forms.fields.topic.label}: ${forms.contact.topicOptions[topic]}`);
+    const submittedValues: Values = {};
     for (const field of fields) {
       const value = values[field.key]?.trim();
-      if (value) lines.push(field.type === "textarea" ? `\n${forms.fields[field.key].label}:\n${value}` : `${forms.fields[field.key].label}: ${value}`);
+      if (value) submittedValues[field.key] = value;
     }
-
-    submitEnquiry(recipient, subject, lines.join("\n"));
-    setSentTo(recipient);
+    const payload = { kind, topic, expressType, values: submittedValues, consent };
+    const body = JSON.stringify(payload);
+    if (submission.current?.body !== body) submission.current = { body, id: crypto.randomUUID() };
+    sending.current = true;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST", headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(40000),
+        body: JSON.stringify({ ...payload, turnstileToken: token, submissionId: submission.current.id }),
+      });
+      if (!response.ok) {
+        setFailure(response.status === 429 ? forms.errors.rateLimited : response.status === 403 ? forms.errors.captcha : response.status === 400 ? forms.errors.rejected : forms.errors.unavailable);
+        return;
+      }
+      const result: unknown = await response.json();
+      if (!result || typeof result !== "object" || !("recipient" in result) || typeof result.recipient !== "string" || !emailPattern.test(result.recipient)) {
+        throw new Error("Invalid enquiry confirmation");
+      }
+      setSentTo(result.recipient);
+    } catch (error) {
+      console.error("Enquiry submission failed.", error);
+      setFailure(forms.errors.unavailable);
+    } finally {
+      captcha.reset();
+      sending.current = false;
+      setBusy(false);
+      requestAnimationFrame(() => failureRef.current?.focus());
+    }
   }
 
   const update = (key: FieldKey, value: string) => {
@@ -212,17 +223,20 @@ export function EnquiryForm({
             {forms.successTitle}
           </p>
           <p className="mt-2 text-sm leading-6">
-            {forms.successText.split("{email}")[0]}
-            <a className="font-semibold underline" href={`mailto:${sentTo}`}>
-              {sentTo}
-            </a>
-            {forms.successText.split("{email}")[1] ?? ""}
+            {forms.successText.replace("{email}", sentTo)}
           </p>
         </div>
       ) : null}
 
-      <form aria-labelledby={headingId} className="mt-6" noValidate onSubmit={onSubmit}>
-        {errorList.length > 0 ? (
+      {!sentTo ? <form aria-busy={busy} aria-labelledby={headingId} className="mt-6" noValidate onSubmit={onSubmit}>
+        {failure ? (
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 focus:outline-none" ref={failureRef} role="alert" tabIndex={-1}>
+            <p className="flex items-center gap-2 font-bold"><AlertTriangle aria-hidden className="size-4" />{forms.failureTitle}</p>
+            <p className="mt-2">{failure}</p>
+          </div>
+        ) : null}
+        <fieldset className="min-w-0" disabled={busy}>
+        {errorList.length > 0 || (captchaError && !captchaToken) ? (
           <div
             className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 focus:outline-none"
             ref={summaryRef}
@@ -234,6 +248,7 @@ export function EnquiryForm({
               {forms.errors.summary}
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-6">
+              {captchaError && !captchaToken ? <li><a className="underline" href={`#${id("captcha")}`}>{forms.captchaLabel}: {forms.errors.captcha}</a></li> : null}
               {errorList.map(([key, message]) => (
                 <li key={key}>
                   <a className="underline" href={`#${id(key)}`}>
@@ -317,7 +332,7 @@ export function EnquiryForm({
                 wide={field.wide}
               >
                 {field.type === "textarea" ? (
-                  <Textarea {...common} onChange={(event) => update(field.key, event.target.value)} rows={4} />
+                  <Textarea {...common} maxLength={5000} onChange={(event) => update(field.key, event.target.value)} rows={4} />
                 ) : field.type === "select" ? (
                   <Select {...common} onChange={(event) => update(field.key, event.target.value)}>
                     <option value="">-</option>
@@ -331,6 +346,7 @@ export function EnquiryForm({
                   <Input
                     {...common}
                     autoComplete={field.autoComplete}
+                    maxLength={5000}
                     onChange={(event) => update(field.key, event.target.value)}
                     type={field.type ?? "text"}
                   />
@@ -368,10 +384,19 @@ export function EnquiryForm({
           ) : null}
         </div>
 
-        <button className={cn(buttonBase, theme.button, theme.ring, "mt-6 w-full sm:w-auto")} type="submit">
-          {forms.submit}
+        <div className="mt-6" id={id("captcha")}>
+          <Turnstile action="contact" locale={locale} {...captcha.widgetProps} />
+          {captchaToken === null ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">{forms.errors.captchaUnavailable}</p>
+          ) : captchaError && !captchaToken ? (
+            <p className="mt-2 text-sm text-red-700">{forms.errors.captcha}</p>
+          ) : null}
+        </div>
+        <button className={cn(buttonBase, theme.button, theme.ring, "mt-6 w-full disabled:cursor-wait disabled:opacity-60 sm:w-auto")} disabled={busy || !captchaToken} type="submit">
+          {busy ? forms.submitting : forms.submit}
         </button>
-      </form>
+        </fieldset>
+      </form> : null}
     </div>
   );
 }
