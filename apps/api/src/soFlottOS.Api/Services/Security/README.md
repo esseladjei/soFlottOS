@@ -49,29 +49,50 @@ There is no test-key, no-JS or outage bypass.
 | `TURNSTILE_SECRET` | API secret manager only | Existing widget's matching secret |
 | `TURNSTILE_EXPECTED_HOSTNAMES` | API | `soflott.de,soflott.com` plus actual `www`/admin hostnames if served |
 | `TURNSTILE_EXPECTED_ACTIONS` | API | `login,signup,contact,password_reset` |
-| `TURNSTILE_PROXY_SECRET` | API, frontend servers and Cloudflare origin rule only | Shared random credential of at least 32 characters |
+| `TURNSTILE_PROXY_SECRET` | API, frontend servers and Cloudflare origin rule only | Random edge-to-origin credential of at least 32 characters |
+| `TURNSTILE_ADAPTER_SECRET` | API and frontend servers only | Different random adapter-to-API credential of at least 32 characters |
+| `Proxy__KnownProxies__0`, `__1`, ... | API | Verified immediate ingress IP addresses only |
 
 The actions are `contact` for both divisions' enquiries, `login` for all logins,
 `signup` for B2B registration and `password_reset` for both recovery steps.
-Production startup refuses local/loopback hostname allowlists. Empty hostname
-or action configuration and a missing secret produce startup warnings and
-fail closed on requests. Removed `Enquiries:*` and
+Production startup refuses local/loopback hostname allowlists and fails before
+listening if the secret, hostname allowlist, or any of the four actions is
+missing. Consequently `/healthz` cannot succeed for an unconfigured revision.
+Development retains fail-closed request verification. Removed `Enquiries:*` and
 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` settings no longer configure verification.
 Existing sessions and business actions are unchanged.
 
 ### Trusted visitor IP and rate limiting
 
-At the Cloudflare edge, overwrite `X-Soflott-Proxy-Key` with the shared
-`TURNSTILE_PROXY_SECRET` using an origin request-header rule. Do not expose this
-credential to browsers, logs or bundles. Cloudflare supplies `CF-Connecting-IP`.
-The Next.js adapter accepts that IP only when the origin credential matches,
-then sends the authenticated `X-Soflott-Client-IP` to the API. The API compares
-the credential in constant time, validates a single IP and applies it before
-rate limiting and Siteverify. For an API directly proxied by Cloudflare,
-authenticated `CF-Connecting-IP` takes precedence over visitor-supplied headers.
-Unauthenticated or malformed forwarding headers cannot override the connecting
-IP. Configure `Proxy:KnownProxies` only with verified ingress addresses; the
-API no longer trusts arbitrary `X-Forwarded-For` headers.
+Generate two distinct strong random credentials (minimum 32 characters); never
+use the edge credential as the adapter credential. Provision the edge credential
+as `TURNSTILE_PROXY_SECRET` on the API and all frontend servers, and configure
+Cloudflare to overwrite `X-Soflott-Proxy-Key` with it on requests to each
+frontend and to the API. Cloudflare must also overwrite `CF-Connecting-IP`.
+Provision the separate `TURNSTILE_ADAPTER_SECRET` only to the API and frontend
+servers, never to the edge rule or browsers. Protect both from logs and bundles.
+The adapters verify the edge credential and a single valid Cloudflare IP, then
+send that IP in `X-Soflott-Client-IP` with `X-Soflott-Adapter-Key`. The API
+prioritizes this authenticated adapter IP, including when Cloudflare's API edge
+also adds its own IP for the adapter. Otherwise, a valid edge credential permits
+only `CF-Connecting-IP`, never the adapter IP header. Malformed or missing
+credentials and IPs cannot assert a visitor address; the connection address
+remains the fallback. Portal proxy and public privacy routes use the same flow.
+Both credentials are compared in constant time; identical configured values
+are rejected at API startup and disabled by the adapters.
+
+Render's blueprint declares the configuration inputs but does not provision
+these secrets, Cloudflare rules, or ingress addresses. Before enabling traffic,
+obtain the **actual immediate Render ingress addresses** from the provider and
+set `Proxy__KnownProxies__0`, `Proxy__KnownProxies__1`, etc. to verified IPs.
+Confirm the ingress overwrites/sanitizes `X-Forwarded-For` and
+`X-Forwarded-Proto`, and update the list when its addresses change. Do not
+guess IPs or trust entire unverified networks. No proxies, including loopback,
+are trusted by default; invalid configured IPs prevent startup. If stable,
+verifiable ingress addresses or header sanitization are unavailable, leave
+forwarded headers untrusted and do not roll out IP-dependent rate limits as
+visitor-specific. A missing edge or adapter credential disables that leg of
+visitor forwarding; monitor the startup warning and complete provisioning.
 
 The API permits 10 enquiries/minute and 5 auth requests/minute per client IP.
 Set a Cloudflare WAF rate-limiting rule for POSTs to `/api/enquiries`,
@@ -128,7 +149,7 @@ responses for browser lifecycle, retries and token propagation:
 
 ```bash
 node scripts/dotnetw.mjs test apps/api/tests/soFlottOS.Api.Tests/soFlottOS.Api.Tests.csproj --filter 'FullyQualifiedName~TurnstileVerifierTests|FullyQualifiedName~AuthTurnstileTests|FullyQualifiedName~EnquiryTests'
-node --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
+node --experimental-transform-types --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
 # Build all three frontends with TURNSTILE_SITEKEY=1x00000000000000000000AA first.
 npm exec -- playwright test
 ```

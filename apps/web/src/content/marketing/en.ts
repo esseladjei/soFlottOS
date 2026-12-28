@@ -1472,8 +1472,11 @@ export const en: MarketingContent = {
       summary: "Please check the highlighted fields.",
       captcha: "Please complete the security verification before sending.",
       captchaUnavailable: "Security verification is unavailable. Reload this page or try again later.",
+      emailTooLong: "Please use an email address with no more than 254 characters.",
+      fieldsTooLong: "Your enquiry is too long. Shorten the details to a total of 20,000 characters or fewer.",
       rateLimited: "Too many enquiries. Wait a minute, complete a new security verification and try again.",
       rejected: "Please check your details and complete a new security verification, then try again.",
+      tooLarge: "Your enquiry is too long to send. Shorten your message and try again.",
       unavailable: "We could not confirm sending your enquiry. Your details are still here. Complete a new security verification and try again later, or contact us by phone.",
     },
     fields: {

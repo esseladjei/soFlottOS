@@ -200,6 +200,7 @@ export async function proxyRequestToBackend(request: NextRequest, segments: stri
     authorization: `Bearer ${session.token}`,
   });
 
+  for (const [name, value] of Object.entries(trustedProxyHeaders(request))) headers.set(name, value);
   const contentType = request.headers.get("content-type");
   if (contentType) {
     headers.set("content-type", contentType);

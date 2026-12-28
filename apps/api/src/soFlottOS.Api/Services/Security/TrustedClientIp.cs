@@ -9,17 +9,21 @@ public static class TrustedClientIp
 {
     public static void Apply(HttpContext context, TurnstileOptions options)
     {
-        if (string.IsNullOrEmpty(options.ProxySecret)) return;
-        var suppliedKey = context.Request.Headers["X-Soflott-Proxy-Key"].ToString();
-        if (!CryptographicOperations.FixedTimeEquals(
-                SHA256.HashData(Encoding.UTF8.GetBytes(suppliedKey)),
-                SHA256.HashData(Encoding.UTF8.GetBytes(options.ProxySecret))))
+        var headers = context.Request.Headers;
+        if (Matches(headers["X-Soflott-Adapter-Key"].ToString(), options.AdapterSecret) &&
+            IPAddress.TryParse(headers["X-Soflott-Client-IP"].ToString(), out var adapterAddress))
+        {
+            context.Connection.RemoteIpAddress = adapterAddress;
             return;
+        }
 
-        var value = context.Request.Headers["CF-Connecting-IP"].ToString();
-        if (string.IsNullOrEmpty(value))
-            value = context.Request.Headers["X-Soflott-Client-IP"].ToString();
-        if (IPAddress.TryParse(value, out var address))
+        if (Matches(headers["X-Soflott-Proxy-Key"].ToString(), options.ProxySecret) &&
+            IPAddress.TryParse(headers["CF-Connecting-IP"].ToString(), out var address))
             context.Connection.RemoteIpAddress = address;
     }
+
+    private static bool Matches(string supplied, string expected) =>
+        !string.IsNullOrEmpty(expected) && CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(supplied)),
+            SHA256.HashData(Encoding.UTF8.GetBytes(expected)));
 }

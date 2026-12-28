@@ -11,6 +11,13 @@ import { buttonBase, type DivisionTheme } from "@/features/marketing/lib/theme";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/i18n/config";
 import { Turnstile, useTurnstileForm } from "@/components/security/turnstile";
+import {
+  areEnquiryFieldLengthsValid,
+  ENQUIRY_BROWSER_TIMEOUT_MS,
+  ENQUIRY_MAX_EMAIL_LENGTH,
+  isEnquiryBodyWithinLimit,
+  isEnquiryEmailLengthValid,
+} from "@/features/marketing/lib/enquiry-limits";
 
 type FieldKey = keyof FormsContent["fields"];
 type Values = Partial<Record<FieldKey, string>>;
@@ -136,6 +143,7 @@ export function EnquiryForm({
     for (const field of fields) {
       const value = values[field.key]?.trim() ?? "";
       if (field.required && !value) next[field.key] = forms.errors.required;
+      else if (field.type === "email" && !isEnquiryEmailLengthValid(value)) next[field.key] = forms.errors.emailTooLong;
       else if (field.type === "email" && value && !emailPattern.test(value)) next[field.key] = forms.errors.email;
     }
     if (!consent) next.consent = forms.errors.consent;
@@ -154,27 +162,39 @@ export function EnquiryForm({
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
-    const token = captcha.takeToken();
-    if (!token) return;
-
     const submittedValues: Values = {};
     for (const field of fields) {
       const value = values[field.key]?.trim();
       if (value) submittedValues[field.key] = value;
     }
+    if (!areEnquiryFieldLengthsValid(submittedValues)) {
+      setFailure(forms.errors.fieldsTooLong);
+      requestAnimationFrame(() => failureRef.current?.focus());
+      return;
+    }
     const payload = { kind, topic, expressType, values: submittedValues, consent };
     const body = JSON.stringify(payload);
     if (submission.current?.body !== body) submission.current = { body, id: crypto.randomUUID() };
+    const requestBodyPreflight = JSON.stringify({ ...payload, turnstileToken: captchaToken, submissionId: submission.current.id });
+    if (!isEnquiryBodyWithinLimit(requestBodyPreflight)) {
+      setFailure(forms.errors.tooLarge);
+      requestAnimationFrame(() => failureRef.current?.focus());
+      return;
+    }
+
+    const token = captcha.takeToken();
+    if (!token) return;
+    const requestBody = JSON.stringify({ ...payload, turnstileToken: token, submissionId: submission.current.id });
     sending.current = true;
     setBusy(true);
     try {
       const response = await fetch("/api/enquiries", {
         method: "POST", headers: { "content-type": "application/json" },
-        signal: AbortSignal.timeout(40000),
-        body: JSON.stringify({ ...payload, turnstileToken: token, submissionId: submission.current.id }),
+        signal: AbortSignal.timeout(ENQUIRY_BROWSER_TIMEOUT_MS),
+        body: requestBody,
       });
       if (!response.ok) {
-        setFailure(response.status === 429 ? forms.errors.rateLimited : response.status === 403 ? forms.errors.captcha : response.status === 400 ? forms.errors.rejected : forms.errors.unavailable);
+        setFailure(response.status === 413 ? forms.errors.tooLarge : response.status === 429 ? forms.errors.rateLimited : response.status === 403 ? forms.errors.captcha : response.status === 400 ? forms.errors.rejected : forms.errors.unavailable);
         return;
       }
       const result: unknown = await response.json();
@@ -346,7 +366,7 @@ export function EnquiryForm({
                   <Input
                     {...common}
                     autoComplete={field.autoComplete}
-                    maxLength={5000}
+                    maxLength={field.type === "email" ? ENQUIRY_MAX_EMAIL_LENGTH : 5000}
                     onChange={(event) => update(field.key, event.target.value)}
                     type={field.type ?? "text"}
                   />

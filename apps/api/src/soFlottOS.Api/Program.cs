@@ -291,18 +291,15 @@ builder.Services.AddHealthChecks()
 
 // Only explicitly trusted ingress proxies may supply X-Forwarded-*.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    foreach (var value in builder.Configuration.GetSection("Proxy:KnownProxies").Get<string[]>() ?? [])
-        options.KnownProxies.Add(System.Net.IPAddress.Parse(value));
-});
+    TrustedProxyConfiguration.Configure(options, builder.Configuration));
 
 var app = builder.Build();
 if (turnstileOptions.ExpectedHostnames.Length == 0 || turnstileOptions.ExpectedActions.Length == 0 ||
     string.IsNullOrEmpty(turnstileOptions.Secret))
     app.Logger.LogWarning("Turnstile configuration is incomplete; protected actions will return 403.");
-if (!app.Environment.IsDevelopment() && string.IsNullOrEmpty(turnstileOptions.ProxySecret))
-    app.Logger.LogWarning("TURNSTILE_PROXY_SECRET is not configured; visitor IP forwarding is disabled.");
+if (!app.Environment.IsDevelopment() && (string.IsNullOrEmpty(turnstileOptions.ProxySecret) ||
+        string.IsNullOrEmpty(turnstileOptions.AdapterSecret)))
+    app.Logger.LogWarning("Visitor IP forwarding is incomplete; configure distinct edge and adapter credentials before rollout.");
 
 if (seedDemo)
 {

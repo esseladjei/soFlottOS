@@ -199,8 +199,11 @@ export interface FormsContent {
     summary: string;
     captcha: string;
     captchaUnavailable: string;
+    emailTooLong: string;
+    fieldsTooLong: string;
     rateLimited: string;
     rejected: string;
+    tooLarge: string;
     unavailable: string;
   };
   fields: {

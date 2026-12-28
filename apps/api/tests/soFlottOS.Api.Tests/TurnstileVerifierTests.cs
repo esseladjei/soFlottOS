@@ -130,6 +130,32 @@ public sealed class TurnstileVerifierTests
             new TurnstileOptions { ExpectedHostnames = ["https://soflott.com"] }.Validate(isDevelopment: false));
     }
 
+    [Fact]
+    public void ProductionReadinessRequiresSecretHostsAndEveryAction()
+    {
+        var actions = new[] { "login", "signup", "contact", "password_reset" };
+        new TurnstileOptions { Secret = "secret", ExpectedHostnames = ["soflott.de"], ExpectedActions = actions }.Validate(false);
+        Assert.Throws<InvalidOperationException>(() => new TurnstileOptions { ExpectedHostnames = ["soflott.de"], ExpectedActions = actions }.Validate(false));
+        Assert.Throws<InvalidOperationException>(() => new TurnstileOptions { Secret = "secret", ExpectedActions = actions }.Validate(false));
+        foreach (var missing in actions)
+            Assert.Throws<InvalidOperationException>(() => new TurnstileOptions
+            {
+                Secret = "secret", ExpectedHostnames = ["soflott.de"],
+                ExpectedActions = actions.Where(action => action != missing).ToArray()
+            }.Validate(false));
+        new TurnstileOptions().Validate(true);
+    }
+
+    [Fact]
+    public void ForwardingCredentialsMustBeDistinctAndLongEnough()
+    {
+        var credential = new string('a', 32);
+        Assert.Throws<InvalidOperationException>(() => new TurnstileOptions
+            { ProxySecret = credential, AdapterSecret = credential }.Validate(true));
+        Assert.Throws<InvalidOperationException>(() => new TurnstileOptions { AdapterSecret = "short" }.Validate(true));
+        new TurnstileOptions { ProxySecret = credential, AdapterSecret = new string('b', 32) }.Validate(true);
+    }
+
     [Theory]
     [InlineData("timeout")]
     [InlineData("http")]
