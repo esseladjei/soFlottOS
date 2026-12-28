@@ -61,15 +61,19 @@ export function ServiceAreaMap({ locale, isServiceAreaPage }: { locale: Locale; 
               <path d="M400 222 C444 202 474 178 487 145" />
             </g>
             <text fill="#78716c" fontSize="16" fontWeight="600" x="30" y="285">{t.bavaria}</text>
-            <g aria-hidden="true" fill="#ea580c" fillOpacity="0.35">
-              <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-duration:2.5s] [transform-box:fill-box]" cx="92" cy="68" r="13" />
-              <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-delay:0.4s] [animation-duration:2.5s] [transform-box:fill-box]" cx="130" cy="138" r="13" />
-              <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-delay:0.8s] [animation-duration:2.5s] [transform-box:fill-box]" cx="400" cy="222" r="13" />
-            </g>
-            <g fill="#c2410c" stroke="#fff" strokeWidth="5">
-              <circle cx="92" cy="68" r="10" />
-              <circle cx="130" cy="138" r="10" />
-              <circle cx="400" cy="222" r="10" />
+            <g aria-hidden="true">
+              <g className="service-area-marker">
+                <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-duration:2.5s] [animation-fill-mode:forwards] [animation-iteration-count:1] [transform-box:fill-box]" cx="92" cy="68" fill="#ea580c" fillOpacity="0.35" r="13" />
+                <circle cx="92" cy="68" fill="#c2410c" r="10" stroke="#fff" strokeWidth="5" />
+              </g>
+              <g className="service-area-marker">
+                <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-delay:0.4s] [animation-duration:2.5s] [animation-fill-mode:forwards] [animation-iteration-count:1] [transform-box:fill-box]" cx="130" cy="138" fill="#ea580c" fillOpacity="0.35" r="13" />
+                <circle cx="130" cy="138" fill="#c2410c" r="10" stroke="#fff" strokeWidth="5" />
+              </g>
+              <g className="service-area-marker">
+                <circle className="origin-center motion-safe:animate-ping motion-reduce:hidden [animation-delay:0.8s] [animation-duration:2.5s] [animation-fill-mode:forwards] [animation-iteration-count:1] [transform-box:fill-box]" cx="400" cy="222" fill="#ea580c" fillOpacity="0.35" r="13" />
+                <circle cx="400" cy="222" fill="#c2410c" r="10" stroke="#fff" strokeWidth="5" />
+              </g>
             </g>
             <g fill="#292524" fontFamily="sans-serif" fontSize="21" fontWeight="700">
               <text x="112" y="75">Augsburg</text>

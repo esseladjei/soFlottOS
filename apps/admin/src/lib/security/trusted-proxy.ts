@@ -3,7 +3,8 @@ import { isIP } from "node:net";
 
 export function trustedProxyHeaders(request: Request): Record<string, string> {
   const secret = process.env.TURNSTILE_PROXY_SECRET;
-  if (!secret) return {};
+  const adapterSecret = process.env.TURNSTILE_ADAPTER_SECRET;
+  if (!secret || !adapterSecret || secret.length < 32 || adapterSecret.length < 32 || secret === adapterSecret) return {};
   const supplied = request.headers.get("x-soflott-proxy-key") ?? "";
   const hash = (value: string) => createHash("sha256").update(value).digest();
   if (!timingSafeEqual(hash(secret), hash(supplied))) {
@@ -15,7 +16,7 @@ export function trustedProxyHeaders(request: Request): Record<string, string> {
     console.warn("Trusted visitor-IP forwarding rejected: malformed client IP.");
     return {};
   }
-  return { "X-Soflott-Proxy-Key": secret, "X-Soflott-Client-IP": address };
+  return { "X-Soflott-Adapter-Key": adapterSecret, "X-Soflott-Client-IP": address };
 }
 
 export function validTurnstileToken(value: unknown): value is { turnstileToken: string } {

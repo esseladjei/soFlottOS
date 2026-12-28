@@ -1,24 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { originAllowed, readLimitedText, trustedProxyHeaders, validTurnstileToken } from "./trusted-proxy.ts";
+import { originAllowed, readLimitedText, trustedProxyHeaders as webHeaders, validTurnstileToken } from "./trusted-proxy.ts";
+import { trustedProxyHeaders as digitalHeaders } from "../../../../digital/src/lib/security/trusted-proxy.ts";
+import { trustedProxyHeaders as adminHeaders } from "../../../../admin/src/lib/security/trusted-proxy.ts";
 
-test("visitor IP forwarding requires the origin credential and a single valid IP", () => {
+test("all adapters require distinct credentials and a valid edge visitor IP", () => {
   const previous = process.env.TURNSTILE_PROXY_SECRET;
-  process.env.TURNSTILE_PROXY_SECRET = "test-only-origin-credential";
+  const previousAdapter = process.env.TURNSTILE_ADAPTER_SECRET;
+  const edge = "edge-credential-".repeat(3);
+  const adapter = "adapter-credential-".repeat(3);
+  process.env.TURNSTILE_PROXY_SECRET = edge;
+  process.env.TURNSTILE_ADAPTER_SECRET = adapter;
   try {
     const request = (key, ip) => new Request("https://soflott.de/api/enquiries", {
-      headers: { "x-soflott-proxy-key": key, "cf-connecting-ip": ip, "x-forwarded-for": "spoofed" },
+      headers: { "x-soflott-proxy-key": key, "cf-connecting-ip": ip, "x-soflott-adapter-key": "spoofed", "x-forwarded-for": "spoofed" },
     });
-    assert.deepEqual(trustedProxyHeaders(request("wrong", "203.0.113.5")), {});
-    assert.deepEqual(trustedProxyHeaders(request("test-only-origin-credential", "203.0.113.5,198.51.100.1")), {});
-    assert.deepEqual(trustedProxyHeaders(request("test-only-origin-credential", "203.0.113.5")), {
-      "X-Soflott-Proxy-Key": "test-only-origin-credential", "X-Soflott-Client-IP": "203.0.113.5",
-    });
-    delete process.env.TURNSTILE_PROXY_SECRET;
-    assert.deepEqual(trustedProxyHeaders(request("test-only-origin-credential", "203.0.113.5")), {});
+    for (const trustedProxyHeaders of [webHeaders, digitalHeaders, adminHeaders]) {
+      assert.deepEqual(trustedProxyHeaders(request("wrong", "203.0.113.5")), {});
+      assert.deepEqual(trustedProxyHeaders(request("", "203.0.113.5")), {});
+      assert.deepEqual(trustedProxyHeaders(request(edge, "")), {});
+      assert.deepEqual(trustedProxyHeaders(request(edge, "203.0.113.5,198.51.100.1")), {});
+      assert.deepEqual(trustedProxyHeaders(request(edge, "203.0.113.5")), {
+        "X-Soflott-Adapter-Key": adapter, "X-Soflott-Client-IP": "203.0.113.5",
+      });
+      delete process.env.TURNSTILE_ADAPTER_SECRET;
+      assert.deepEqual(trustedProxyHeaders(request(edge, "203.0.113.5")), {});
+      process.env.TURNSTILE_ADAPTER_SECRET = edge;
+      assert.deepEqual(trustedProxyHeaders(request(edge, "203.0.113.5")), {});
+      process.env.TURNSTILE_ADAPTER_SECRET = adapter;
+      delete process.env.TURNSTILE_PROXY_SECRET;
+      assert.deepEqual(trustedProxyHeaders(request(edge, "203.0.113.5")), {});
+      process.env.TURNSTILE_PROXY_SECRET = edge;
+    }
   } finally {
     if (previous === undefined) delete process.env.TURNSTILE_PROXY_SECRET;
     else process.env.TURNSTILE_PROXY_SECRET = previous;
+    if (previousAdapter === undefined) delete process.env.TURNSTILE_ADAPTER_SECRET;
+    else process.env.TURNSTILE_ADAPTER_SECRET = previousAdapter;
   }
 });
 

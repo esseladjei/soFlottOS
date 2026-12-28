@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { forwardPublicPrivacyCall } from "@/lib/api/backend";
 import { originAllowed, readLimitedText, trustedProxyHeaders, validTurnstileToken, verificationFailure } from "@/lib/security/trusted-proxy";
+import { ENQUIRY_BACKEND_TIMEOUT_MS, ENQUIRY_MAX_BODY_BYTES } from "@/features/marketing/lib/enquiry-limits";
 
 const schema = z.object({
   kind: z.enum(["contact", "express-quote"]),
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   if (!originAllowed(request, origin)) {
     return NextResponse.json({ title: "Cross-origin enquiry rejected", status: 403 }, { status: 403, headers });
   }
-  const body = await readLimitedText(request, 65536);
+  const body = await readLimitedText(request, ENQUIRY_MAX_BODY_BYTES);
   if (body === null) {
     return NextResponse.json({ title: "Enquiry is too large", status: 413 }, { status: 413, headers });
   }
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   }
   return forwardPublicPrivacyCall("/api/enquiries", {
     method: "POST",
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(ENQUIRY_BACKEND_TIMEOUT_MS),
     headers: trustedProxyHeaders(request),
     body: JSON.stringify({ ...payload.data, division: "express" }),
   });

@@ -9,6 +9,7 @@ on:
       - "apps/admin/**"
       - "tests/turnstile/**"
       - "playwright.config.ts"
+      - "render.yaml"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/turnstile.yml"
@@ -21,6 +22,7 @@ on:
       - "apps/admin/**"
       - "tests/turnstile/**"
       - "playwright.config.ts"
+      - "render.yaml"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/turnstile.yml"
@@ -50,6 +52,7 @@ jobs:
       TURNSTILE_SITEKEY: 1x00000000000000000000AA
       TURNSTILE_SECRET: ci-only-not-a-real-turnstile-secret
       TURNSTILE_PROXY_SECRET: ci-only-not-a-real-origin-credential
+      TURNSTILE_ADAPTER_SECRET: ci-only-not-a-real-adapter-credential
       TURNSTILE_E2E_APP: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
@@ -65,13 +68,20 @@ jobs:
       - run: npm --prefix apps/${{ matrix.app }} run check
       - name: Verify server-only credentials do not reach browser bundles
         run: |
-          if grep -R -E 'TURNSTILE_SECRET|TURNSTILE_PROXY_SECRET|ci-only-not-a-real' "apps/${{ matrix.app }}/.next/static"; then
+          if grep -R -E 'TURNSTILE_SECRET|TURNSTILE_PROXY_SECRET|TURNSTILE_ADAPTER_SECRET|ci-only-not-a-real' "apps/${{ matrix.app }}/.next/static"; then
             echo "Server-only configuration was found in browser bundles."
             exit 1
           fi
       - name: Test frontend guards
         if: matrix.app == 'web'
-        run: node --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
+        run: node --experimental-transform-types --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
+      - name: Test enquiry adapters and validation
+        if: matrix.app == 'web' || matrix.app == 'digital'
+        working-directory: apps/${{ matrix.app }}
+        run: >-
+          node --experimental-transform-types --test
+          src/app/api/enquiries/route.test.mjs
+          src/features/marketing/lib/enquiry-limits.test.mjs
       - run: npm exec -- playwright install --with-deps chromium
       - run: npm exec -- playwright test --project=${{ matrix.app }}
       - uses: actions/upload-artifact@v4

@@ -5,9 +5,12 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using soFlottOS.Api.Common;
 using soFlottOS.Api.Dtos;
 using soFlottOS.Api.Endpoints;
@@ -117,18 +120,51 @@ public sealed class AuthTurnstileTests
     }
 
     [Theory]
-    [InlineData("correct", "198.51.100.7", true)]
-    [InlineData("spoofed", "198.51.100.7", false)]
-    [InlineData("", "198.51.100.7", false)]
-    [InlineData("correct", "198.51.100.7,203.0.113.1", false)]
-    public void VisitorIpRequiresAuthenticatedForwarding(string credential, string address, bool trusted)
+    [InlineData("adapter", "198.51.100.7", "edge", "203.0.113.1", "198.51.100.7")]
+    [InlineData("edge", "198.51.100.7", "edge", "203.0.113.1", "203.0.113.1")]
+    [InlineData("", "198.51.100.7", "edge", "203.0.113.1", "203.0.113.1")]
+    [InlineData("wrong", "198.51.100.7", "edge", "203.0.113.1", "203.0.113.1")]
+    [InlineData("adapter", "bad", "edge", "203.0.113.1", "203.0.113.1")]
+    [InlineData("adapter", "198.51.100.7,203.0.113.1", "", "", "127.0.0.1")]
+    [InlineData("", "198.51.100.7", "wrong", "203.0.113.1", "127.0.0.1")]
+    [InlineData("", "198.51.100.7", "edge", "bad", "127.0.0.1")]
+    public void VisitorIpRequiresAuthenticatedForwarding(string adapterKey, string visitorIp, string edgeKey, string edgeIp, string expected)
     {
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Loopback;
-        context.Request.Headers["X-Soflott-Proxy-Key"] = credential;
-        context.Request.Headers["X-Soflott-Client-IP"] = address;
-        TrustedClientIp.Apply(context, new TurnstileOptions { ProxySecret = "correct" });
-        Assert.Equal(trusted ? IPAddress.Parse(address) : IPAddress.Loopback, context.Connection.RemoteIpAddress);
+        context.Request.Headers["X-Soflott-Adapter-Key"] = adapterKey;
+        context.Request.Headers["X-Soflott-Proxy-Key"] = edgeKey;
+        context.Request.Headers["X-Soflott-Client-IP"] = visitorIp;
+        context.Request.Headers["CF-Connecting-IP"] = edgeIp;
+        TrustedClientIp.Apply(context, new TurnstileOptions { ProxySecret = "edge", AdapterSecret = "adapter" });
+        Assert.Equal(IPAddress.Parse(expected), context.Connection.RemoteIpAddress);
+    }
+
+    [Theory]
+    [InlineData(null, "127.0.0.1", "127.0.0.1")]
+    [InlineData("192.0.2.10", "192.0.2.11", "192.0.2.11")]
+    [InlineData("192.0.2.10", "192.0.2.10", "198.51.100.7")]
+    public async Task ForwardedHeadersRequireExplicitlyConfiguredIngress(string? knownProxy, string remote, string expected)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(knownProxy is null
+            ? new Dictionary<string, string?>()
+            : new Dictionary<string, string?> { ["Proxy:KnownProxies:0"] = knownProxy }).Build();
+        var options = new ForwardedHeadersOptions();
+        TrustedProxyConfiguration.Configure(options, config);
+        var middleware = new ForwardedHeadersMiddleware(_ => Task.CompletedTask, NullLoggerFactory.Instance, Options.Create(options));
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+        context.Request.Headers["X-Forwarded-For"] = "198.51.100.7";
+        await middleware.Invoke(context);
+        Assert.Equal(IPAddress.Parse(expected), context.Connection.RemoteIpAddress);
+    }
+
+    [Fact]
+    public void InvalidIngressAddressFailsConfiguration()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Proxy:KnownProxies:0"] = "not-an-address" }).Build();
+        Assert.Throws<FormatException>(() => TrustedProxyConfiguration.Configure(new ForwardedHeadersOptions(), config));
     }
 
     private static Dictionary<string, object?> Payload() => new()

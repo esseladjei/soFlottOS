@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { privacyRequestSchema } from "@/features/privacy/lib/schemas";
 import { forwardPublicPrivacyCall } from "@/lib/api/backend";
+import { trustedProxyHeaders } from "@/lib/security/trusted-proxy";
 
 export async function POST(request: Request) {
   const payload = privacyRequestSchema.safeParse(await request.json().catch(() => null));
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
 
   return forwardPublicPrivacyCall("/api/privacy/data-request", {
     method: "POST",
+    headers: trustedProxyHeaders(request),
     body: JSON.stringify(payload.data),
   });
 }

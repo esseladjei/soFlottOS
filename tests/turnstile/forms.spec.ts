@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 interface MockWidget {
   action: string;
+  language: string;
   size: string;
   callback: (token: string) => void;
   "error-callback": (code: string) => void;
@@ -118,6 +119,38 @@ test("login submits a single-use token and keeps credentials on failure", async 
   expect(payloads[0].turnstileToken).toBe("login-token");
 });
 
+test("changing login locale clears its solved token until the new widget is solved", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "digital");
+  const payloads: { turnstileToken: string }[] = [];
+  await page.route("**/api/auth/login", async route => {
+    payloads.push(route.request().postDataJSON());
+    await route.fulfill({ status: 403, contentType: "application/json", body: '{"title":"Forbidden","status":403}' });
+  });
+  await page.goto("/login");
+  await page.locator("#email").fill("alex@example.com");
+  await page.locator("#password").fill("ValidPassword123!");
+
+  const button = page.locator('form button[type="submit"]');
+  await expect(page.locator('[data-action="login"][data-widget-id]')).toHaveCount(1);
+  await solve(page, "login", "old-token");
+  await expect(button).toBeEnabled();
+
+  await page.getByTitle("Deutsch").click();
+  await expect(page.getByTitle("Deutsch")).toHaveAttribute("aria-current", "true");
+  await expect(button).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => (window as TestWindow).mockTurnstile.renders)).toBe(2);
+  await expect.poll(() => page.evaluate(() =>
+    Object.keys((window as TestWindow).mockTurnstile.widgets).length)).toBe(1);
+  await expect.poll(() => page.evaluate(() =>
+    Object.values((window as TestWindow).mockTurnstile.widgets)[0]?.language)).toBe("de");
+
+  await solve(page, "login", "new-token");
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect.poll(() => payloads.length).toBe(1);
+  expect(payloads[0].turnstileToken).toBe("new-token");
+});
+
 test("B2B account creation includes a signup token inside the client payload", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "web");
   let submitted: { payload: { turnstileToken: string } } | undefined;
@@ -175,3 +208,29 @@ for (const action of ["forgot-password", "reset-password"] as const) {
     await expect(page.locator('form p[role="alert"]')).toContainText("Please complete a new security verification");
   });
 }
+
+test("service area map shows one finite pulse per marker", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "web");
+  await page.goto("/en/express/service-areas");
+
+  const markers = page.locator("svg[role=img] g.service-area-marker");
+  await expect(markers).toHaveCount(3);
+  for (const marker of await markers.all()) {
+    await expect(marker.locator("circle")).toHaveCount(2);
+    await expect(marker.locator('circle[class~="motion-safe:animate-ping"]')).toHaveCount(1);
+  }
+  const pulseCircles = markers.locator('circle[class~="motion-safe:animate-ping"]');
+  const iterationCounts = await pulseCircles.evaluateAll(circles =>
+    circles.map(circle => getComputedStyle(circle).animationIterationCount));
+  expect(iterationCounts).toEqual(["1", "1", "1"]);
+  const animations = await pulseCircles.evaluateAll(circles =>
+    circles.map(circle => {
+      const style = getComputedStyle(circle);
+      return { delay: style.animationDelay, fillMode: style.animationFillMode };
+    }));
+  expect(animations).toEqual([
+    { delay: "0s", fillMode: "forwards" },
+    { delay: "0.4s", fillMode: "forwards" },
+    { delay: "0.8s", fillMode: "forwards" },
+  ]);
+});

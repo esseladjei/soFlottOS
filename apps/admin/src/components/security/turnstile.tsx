@@ -89,7 +89,11 @@ export function Turnstile({ action, locale, onChange, ref }: {
       },
     });
     widgetId.current = widget;
-    return () => { api.remove(widget); widgetId.current = null; };
+    return () => {
+      onChange("");
+      api.remove(widget);
+      widgetId.current = null;
+    };
   }, [siteKey, ready, action, locale, onChange]);
 
   return (
