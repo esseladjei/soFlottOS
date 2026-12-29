@@ -28,15 +28,6 @@ export class BackendUnavailableError extends Error {
   }
 }
 
-function isSelfSignedCertificateError(error: unknown) {
-  if (!(error instanceof Error)) {
-    return false;
-  }
-
-  const cause = error.cause as { code?: string } | undefined;
-  return cause?.code === "DEPTH_ZERO_SELF_SIGNED_CERT";
-}
-
 function buildBackendUrl(path: string, search?: URLSearchParams) {
   const url = new URL(path, serverEnv.SOFLOTT_API_BASE_URL);
   if (search) {
@@ -46,20 +37,10 @@ function buildBackendUrl(path: string, search?: URLSearchParams) {
   return url;
 }
 
-function createBackendUnavailableProblem(error?: unknown): ApiProblemDetails {
-  if (isSelfSignedCertificateError(error)) {
-    return {
-      title: "soFlottOS API HTTPS certificate is not trusted",
-      detail:
-        `The frontend reached ${serverEnv.SOFLOTT_API_BASE_URL} over HTTPS, but Node.js does not trust the ASP.NET development certificate. ` +
-        "Use http://localhost:5235 locally, or trust the ASP.NET development certificate.",
-      status: 503,
-    };
-  }
-
+function createBackendUnavailableProblem(): ApiProblemDetails {
   return {
-    title: "soFlottOS API unavailable",
-    detail: `The frontend could not reach the backend API at ${serverEnv.SOFLOTT_API_BASE_URL}. Start the ASP.NET API or update SOFLOTT_API_BASE_URL.`,
+    title: "Service unavailable",
+    detail: "Service temporarily unavailable. Please try again later.",
     status: 503,
   };
 }
@@ -79,7 +60,7 @@ async function fetchFromBackend(path: string, init: RequestInit, search?: URLSea
     console.error(`Unable to reach backend endpoint ${url.toString()}.`, error);
     throw new BackendUnavailableError(
       "Unable to reach the soFlottOS API.",
-      createBackendUnavailableProblem(error),
+      createBackendUnavailableProblem(),
       error,
     );
   }
