@@ -84,8 +84,9 @@ Use your real canonical URL and remove origins that do not serve the site.
 Values are comma-separated full origins, including `https://` and any
 non-default port. The adapter accepts the configured `NEXT_PUBLIC_SITE_URL`
 and `SOFLOTT_ALLOWED_ORIGINS`; it does not trust incoming forwarded host
-headers. Without either setting it falls back to the request URL, which may be
-an internal proxy URL. Invalid configured URLs are logged and ignored.
+headers. In production, requests with an Origin header are rejected if neither
+setting contains a valid origin. Outside production, the request URL is used
+as a fallback. Invalid configured URLs are logged and ignored.
 
 On the API, `TURNSTILE_EXPECTED_HOSTNAMES` must include the actual hostnames
 serving protected forms (without scheme or port), including `www` and admin

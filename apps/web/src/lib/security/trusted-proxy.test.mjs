@@ -50,8 +50,10 @@ test("missing, non-string and oversized tokens are rejected without weakening th
 test("public origins come from configuration, not the internal proxied request URL", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL;
   const previousAllowed = process.env.SOFLOTT_ALLOWED_ORIGINS;
+  const previousEnvironment = process.env.NODE_ENV;
   const request = new Request("http://app.internal:3000/api/enquiries");
   try {
+    process.env.NODE_ENV = "development";
     delete process.env.SOFLOTT_ALLOWED_ORIGINS;
     process.env.NEXT_PUBLIC_SITE_URL = "https://soflott.de";
     assert.equal(originAllowed(request, "https://soflott.de"), true);
@@ -65,6 +67,8 @@ test("public origins come from configuration, not the internal proxied request U
     else process.env.NEXT_PUBLIC_SITE_URL = previous;
     if (previousAllowed === undefined) delete process.env.SOFLOTT_ALLOWED_ORIGINS;
     else process.env.SOFLOTT_ALLOWED_ORIGINS = previousAllowed;
+    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnvironment;
   }
 });
 
@@ -100,24 +104,43 @@ test("both sites diagnose invalid and rejected origins without logging request d
   }
 });
 
-test("both sites warn when production origin configuration is missing", () => {
+test("both sites fail closed on missing or invalid production origins and allow local fallback", () => {
   const previousSite = process.env.NEXT_PUBLIC_SITE_URL;
   const previousAllowed = process.env.SOFLOTT_ALLOWED_ORIGINS;
   const previousEnvironment = process.env.NODE_ENV;
   const warn = console.warn;
+  const error = console.error;
   const warnings = [];
   console.warn = (...args) => warnings.push(args);
+  console.error = () => {};
   try {
     delete process.env.NEXT_PUBLIC_SITE_URL;
     delete process.env.SOFLOTT_ALLOWED_ORIGINS;
     process.env.NODE_ENV = "production";
     const request = new Request("http://app.internal:3000/api/enquiries");
     for (const check of [originAllowed, digitalOriginAllowed]) {
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+      assert.equal(check(request, "http://app.internal:3000"), false);
+      assert.equal(check(request, "https://soflott.de"), false);
+      assert.equal(check(request, null), true);
+      process.env.NEXT_PUBLIC_SITE_URL = "not-a-url";
+      process.env.SOFLOTT_ALLOWED_ORIGINS = "ftp://invalid.example";
+      assert.equal(check(request, "http://app.internal:3000"), false);
+      process.env.SOFLOTT_ALLOWED_ORIGINS = "ftp://invalid.example,https://soflott.de";
+      assert.equal(check(request, "https://soflott.de"), true);
+      assert.equal(check(request, "http://app.internal:3000"), false);
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+      process.env.NODE_ENV = "development";
       assert.equal(check(request, "http://app.internal:3000"), true);
+      assert.equal(check(request, "https://soflott.de"), false);
+      process.env.NODE_ENV = "production";
     }
-    assert.equal(warnings.filter((entry) => entry[0].includes("configuration is missing or invalid")).length, 2);
+    assert.equal(warnings.filter((entry) => entry[0].includes("configuration is missing or invalid")).length, 6);
   } finally {
     console.warn = warn;
+    console.error = error;
     if (previousSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = previousSite;
     if (previousAllowed === undefined) delete process.env.SOFLOTT_ALLOWED_ORIGINS;

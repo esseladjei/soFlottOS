@@ -47,9 +47,9 @@ export function originAllowed(request: Request, origin: string | null): boolean 
       }
     }
   }
-  const allowed = configured.length > 0 ? configured : [new URL(request.url).origin];
+  const allowed = configured.length > 0 || process.env.NODE_ENV === "production" ? configured : [new URL(request.url).origin];
   if (configured.length === 0 && process.env.NODE_ENV === "production") {
-    console.warn("Enquiry origin configuration is missing or invalid; falling back to the request URL. Set NEXT_PUBLIC_SITE_URL and SOFLOTT_ALLOWED_ORIGINS to public origins.");
+    console.warn("Enquiry origin configuration is missing or invalid; rejecting requests with an Origin header. Set NEXT_PUBLIC_SITE_URL and SOFLOTT_ALLOWED_ORIGINS to public origins.");
   }
   if (allowed.includes(origin)) return true;
   let receivedOrigin = "invalid";
