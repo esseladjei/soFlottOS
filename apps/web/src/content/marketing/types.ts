@@ -198,6 +198,7 @@ export interface FormsContent {
     consent: string;
     summary: string;
     captcha: string;
+    origin: string;
     captchaUnavailable: string;
     emailTooLong: string;
     fieldsTooLong: string;

@@ -194,7 +194,20 @@ export function EnquiryForm({
         body: requestBody,
       });
       if (!response.ok) {
-        setFailure(response.status === 413 ? forms.errors.tooLarge : response.status === 429 ? forms.errors.rateLimited : response.status === 403 ? forms.errors.captcha : response.status === 400 ? forms.errors.rejected : forms.errors.unavailable);
+        let failure = response.status === 413 ? forms.errors.tooLarge : response.status === 429 ? forms.errors.rateLimited : response.status === 400 ? forms.errors.rejected : forms.errors.unavailable;
+        if (response.status === 403 && response.headers.get("content-type")?.includes("json")) {
+          try {
+            const problem: unknown = await response.json();
+            if (problem && typeof problem === "object") {
+              if ("code" in problem && problem.code === "ENQUIRY_ORIGIN_REJECTED") failure = forms.errors.origin;
+              else if ("detail" in problem && problem.detail === "Security verification failed. Please complete a new challenge.") failure = forms.errors.captcha;
+            }
+          } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+            console.warn("Enquiry rejection returned invalid JSON.");
+          }
+        }
+        setFailure(failure);
         return;
       }
       const result: unknown = await response.json();
