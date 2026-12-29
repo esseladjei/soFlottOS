@@ -32,14 +32,37 @@ export function verificationFailure(request: Request) {
 
 export function originAllowed(request: Request, origin: string | null): boolean {
   if (!origin) return true;
-  const configured = [process.env.SOFLOTT_ALLOWED_ORIGINS, process.env.NEXT_PUBLIC_SITE_URL]
-    .flatMap((value) => (value ?? "").split(","))
-    .map((value) => value.trim())
-    .filter(Boolean)
-    .flatMap((value) => {
-      try { return [new URL(value).origin]; } catch { return []; }
-    });
-  return (configured.length > 0 ? configured : [new URL(request.url).origin]).includes(origin);
+  const configured: string[] = [];
+  for (const [name, value] of [
+    ["SOFLOTT_ALLOWED_ORIGINS", process.env.SOFLOTT_ALLOWED_ORIGINS],
+    ["NEXT_PUBLIC_SITE_URL", process.env.NEXT_PUBLIC_SITE_URL],
+  ] as const) {
+    for (const entry of (value ?? "").split(",").map((item) => item.trim()).filter(Boolean)) {
+      try {
+        const url = new URL(entry);
+        if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid origin protocol");
+        configured.push(url.origin);
+      } catch {
+        console.error("Enquiry origin configuration contains an invalid URL.", { setting: name });
+      }
+    }
+  }
+  const allowed = configured.length > 0 ? configured : [new URL(request.url).origin];
+  if (configured.length === 0 && process.env.NODE_ENV === "production") {
+    console.warn("Enquiry origin configuration is missing or invalid; falling back to the request URL. Set NEXT_PUBLIC_SITE_URL and SOFLOTT_ALLOWED_ORIGINS to public origins.");
+  }
+  if (allowed.includes(origin)) return true;
+  let receivedOrigin = "invalid";
+  try {
+    const url = new URL(origin);
+    if (origin.length <= 2048 && ["http:", "https:"].includes(url.protocol)) receivedOrigin = url.origin;
+  } catch {
+    // Do not log untrusted malformed headers.
+  }
+  console.warn("Enquiry origin rejected: add the public origin to SOFLOTT_ALLOWED_ORIGINS or correct NEXT_PUBLIC_SITE_URL.", {
+    receivedOrigin, allowedOrigins: allowed,
+  });
+  return false;
 }
 
 export async function readLimitedText(request: Request, maxBytes: number): Promise<string | null> {

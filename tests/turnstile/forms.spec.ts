@@ -62,6 +62,16 @@ test("missing and malformed frontend tokens return 403", async ({ request }, tes
   }
 });
 
+test("cross-origin enquiries are rejected with a distinct error", async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name === "admin");
+  const response = await request.post("/api/enquiries", {
+    headers: { origin: "https://unrelated.example" },
+    data: {},
+  });
+  expect(response.status()).toBe(403);
+  expect(await response.json()).toMatchObject({ code: "ENQUIRY_ORIGIN_REJECTED", status: 403 });
+});
+
 test("enquiry failure retains data, resets the same widget and retries with a new token", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "admin");
   const path = testInfo.project.name === "digital" ? "/en/digital/contact" : "/en/express/contact";
@@ -69,7 +79,7 @@ test("enquiry failure retains data, resets the same widget and retries with a ne
   await page.route("**/api/enquiries", async route => {
     payloads.push(route.request().postDataJSON());
     await route.fulfill({ status: payloads.length === 1 ? 403 : 200, contentType: "application/json",
-      body: JSON.stringify(payloads.length === 1 ? { title: "Forbidden", status: 403 } : { recipient: "info@soflott.de" }) });
+      body: JSON.stringify(payloads.length === 1 ? { title: "Forbidden", detail: "Security verification failed. Please complete a new challenge.", status: 403 } : { recipient: "info@soflott.de" }) });
   });
   await page.goto(path);
   await page.getByRole("button", { name: "Necessary only" }).click();
@@ -84,6 +94,7 @@ test("enquiry failure retains data, resets the same widget and retries with a ne
   await expect(form.locator('[data-widget-id]')).toHaveAttribute("data-sitekey", process.env.TURNSTILE_SITEKEY ?? "1x00000000000000000000AA");
   await solve(page, "contact", "first-token");
   await button.click();
+  await expect(form.getByRole("alert")).toContainText("Please complete the security verification before sending.");
   await expect(form.getByLabel(/^Email/)).toHaveValue("alex@example.com");
   await expect(button).toBeDisabled();
   await expect.poll(() => page.evaluate(() => (window as TestWindow).mockTurnstile.resets)).toBe(1);
@@ -94,6 +105,43 @@ test("enquiry failure retains data, resets the same widget and retries with a ne
   expect(payloads[0].submissionId).toBe(payloads[1].submissionId);
   expect(await page.evaluate(() => (window as TestWindow).mockTurnstile.renders)).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("origin rejection reports a site issue instead of a captcha failure", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "admin");
+  await page.route("**/api/enquiries", route => route.fulfill({
+    status: 403, contentType: "application/json",
+    body: JSON.stringify({ code: "ENQUIRY_ORIGIN_REJECTED", status: 403 }),
+  }));
+  await page.goto(testInfo.project.name === "digital" ? "/en/digital/contact" : "/en/express/contact");
+  await page.getByRole("button", { name: "Necessary only" }).click();
+  const form = page.locator("form").filter({ has: page.getByLabel(/^Your name/) });
+  await form.getByLabel(/^Your name/).fill("Alex");
+  await form.getByLabel(/^Email/).fill("alex@example.com");
+  await form.getByLabel(/^Message/).fill("Please discuss our project.");
+  await form.getByRole("checkbox").check();
+  await solve(page, "contact", "test-token");
+  await form.locator('button[type="submit"]').click();
+  await expect(form.getByRole("alert")).toContainText("website configuration issue");
+  await expect(form.getByLabel(/^Email/)).toHaveValue("alex@example.com");
+  await expect.poll(() => page.evaluate(() => (window as TestWindow).mockTurnstile.resets)).toBe(1);
+});
+
+test("an unrecognized 403 does not blame the security verification", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "admin");
+  await page.route("**/api/enquiries", route => route.fulfill({
+    status: 403, contentType: "text/html", body: "Forbidden",
+  }));
+  await page.goto(testInfo.project.name === "digital" ? "/en/digital/contact" : "/en/express/contact");
+  await page.getByRole("button", { name: "Necessary only" }).click();
+  const form = page.locator("form").filter({ has: page.getByLabel(/^Your name/) });
+  await form.getByLabel(/^Your name/).fill("Alex");
+  await form.getByLabel(/^Email/).fill("alex@example.com");
+  await form.getByLabel(/^Message/).fill("Please discuss our project.");
+  await form.getByRole("checkbox").check();
+  await solve(page, "contact", "test-token");
+  await form.locator('button[type="submit"]').click();
+  await expect(form.getByRole("alert")).toContainText("We could not confirm sending your enquiry.");
 });
 
 test("login submits a single-use token and keeps credentials on failure", async ({ page }, testInfo) => {

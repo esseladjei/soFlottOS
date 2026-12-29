@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { originAllowed, readLimitedText, trustedProxyHeaders as webHeaders, validTurnstileToken } from "./trusted-proxy.ts";
 import { trustedProxyHeaders as digitalHeaders } from "../../../../digital/src/lib/security/trusted-proxy.ts";
+import { originAllowed as digitalOriginAllowed } from "../../../../digital/src/lib/security/trusted-proxy.ts";
 import { trustedProxyHeaders as adminHeaders } from "../../../../admin/src/lib/security/trusted-proxy.ts";
 
 test("all adapters require distinct credentials and a valid edge visitor IP", () => {
@@ -48,8 +49,10 @@ test("missing, non-string and oversized tokens are rejected without weakening th
 
 test("public origins come from configuration, not the internal proxied request URL", () => {
   const previous = process.env.NEXT_PUBLIC_SITE_URL;
+  const previousAllowed = process.env.SOFLOTT_ALLOWED_ORIGINS;
   const request = new Request("http://app.internal:3000/api/enquiries");
   try {
+    delete process.env.SOFLOTT_ALLOWED_ORIGINS;
     process.env.NEXT_PUBLIC_SITE_URL = "https://soflott.de";
     assert.equal(originAllowed(request, "https://soflott.de"), true);
     assert.equal(originAllowed(request, "http://app.internal:3000"), false);
@@ -60,6 +63,67 @@ test("public origins come from configuration, not the internal proxied request U
   } finally {
     if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
     else process.env.NEXT_PUBLIC_SITE_URL = previous;
+    if (previousAllowed === undefined) delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+    else process.env.SOFLOTT_ALLOWED_ORIGINS = previousAllowed;
+  }
+});
+
+test("both sites diagnose invalid and rejected origins without logging request data", () => {
+  const previousSite = process.env.NEXT_PUBLIC_SITE_URL;
+  const previousAllowed = process.env.SOFLOTT_ALLOWED_ORIGINS;
+  const warn = console.warn;
+  const error = console.error;
+  const warnings = [];
+  const errors = [];
+  console.warn = (...args) => warnings.push(args);
+  console.error = (...args) => errors.push(args);
+  try {
+    process.env.NEXT_PUBLIC_SITE_URL = "https://soflott.de";
+    process.env.SOFLOTT_ALLOWED_ORIGINS = "https://www.soflott.de,not-a-url";
+    const request = new Request("http://app.internal:3000/api/enquiries");
+    for (const check of [originAllowed, digitalOriginAllowed]) {
+      assert.equal(check(request, "https://www.soflott.de"), true);
+      assert.equal(check(request, "https://soflott.de"), true);
+      assert.equal(check(request, "https://evil.example/?private=secret"), false);
+    }
+    assert.ok(errors.some((entry) => entry[1]?.setting === "SOFLOTT_ALLOWED_ORIGINS"));
+    assert.ok(warnings.some((entry) => entry[1]?.receivedOrigin === "https://evil.example"));
+    assert.equal(JSON.stringify(warnings).includes("private=secret"), false);
+    assert.equal(JSON.stringify(errors).includes("not-a-url"), false);
+  } finally {
+    console.warn = warn;
+    console.error = error;
+    if (previousSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = previousSite;
+    if (previousAllowed === undefined) delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+    else process.env.SOFLOTT_ALLOWED_ORIGINS = previousAllowed;
+  }
+});
+
+test("both sites warn when production origin configuration is missing", () => {
+  const previousSite = process.env.NEXT_PUBLIC_SITE_URL;
+  const previousAllowed = process.env.SOFLOTT_ALLOWED_ORIGINS;
+  const previousEnvironment = process.env.NODE_ENV;
+  const warn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+    process.env.NODE_ENV = "production";
+    const request = new Request("http://app.internal:3000/api/enquiries");
+    for (const check of [originAllowed, digitalOriginAllowed]) {
+      assert.equal(check(request, "http://app.internal:3000"), true);
+    }
+    assert.equal(warnings.filter((entry) => entry[0].includes("configuration is missing or invalid")).length, 2);
+  } finally {
+    console.warn = warn;
+    if (previousSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = previousSite;
+    if (previousAllowed === undefined) delete process.env.SOFLOTT_ALLOWED_ORIGINS;
+    else process.env.SOFLOTT_ALLOWED_ORIGINS = previousAllowed;
+    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnvironment;
   }
 });
 

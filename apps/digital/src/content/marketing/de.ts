@@ -1486,6 +1486,7 @@ export const de: MarketingContent = {
       consent: "Bitte bestätigen Sie, damit wir Ihre Anfrage beantworten können.",
       summary: "Bitte prüfen Sie die markierten Felder.",
       captcha: "Bitte schließen Sie vor dem Senden die Sicherheitsprüfung ab.",
+      origin: "Ihre Anfrage konnte aufgrund eines Konfigurationsproblems der Website nicht gesendet werden. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns telefonisch.",
       captchaUnavailable: "Die Sicherheitsprüfung ist nicht verfügbar. Laden Sie die Seite neu oder versuchen Sie es später erneut.",
       emailTooLong: "Bitte verwenden Sie eine E-Mail-Adresse mit höchstens 254 Zeichen.",
       fieldsTooLong: "Ihre Anfrage ist zu lang. Kürzen Sie Ihre Angaben auf insgesamt höchstens 20.000 Zeichen.",

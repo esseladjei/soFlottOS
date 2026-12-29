@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const headers = { "cache-control": "no-store" };
   const origin = request.headers.get("origin");
   if (!originAllowed(request, origin)) {
-    return NextResponse.json({ title: "Cross-origin enquiry rejected", status: 403 }, { status: 403, headers });
+    return NextResponse.json({ title: "Cross-origin enquiry rejected", code: "ENQUIRY_ORIGIN_REJECTED", status: 403 }, { status: 403, headers });
   }
   const body = await readLimitedText(request, ENQUIRY_MAX_BODY_BYTES);
   if (body === null) {

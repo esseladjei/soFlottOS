@@ -69,6 +69,42 @@ The existing division themes, typography and layout are preserved; sending
 feedback uses accessible status/alert panels and prevents duplicate clicks.
 `/express/request-a-quote?type=subcontracting` preselects the subcontracting form.
 
+### Production enquiry origin setup
+
+On the Express frontend deployment, set the canonical public URL and list every
+origin that actually serves the form. `www` and the apex domain are distinct:
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=https://www.soflott.de
+SOFLOTT_ALLOWED_ORIGINS=https://soflott.de,https://www.soflott.de
+SOFLOTT_API_BASE_URL=https://api.soflott.de
+```
+
+Use your real canonical URL and remove origins that do not serve the site.
+Values are comma-separated full origins, including `https://` and any
+non-default port. The adapter accepts the configured `NEXT_PUBLIC_SITE_URL`
+and `SOFLOTT_ALLOWED_ORIGINS`; it does not trust incoming forwarded host
+headers. Without either setting it falls back to the request URL, which may be
+an internal proxy URL. Invalid configured URLs are logged and ignored.
+
+On the API, `TURNSTILE_EXPECTED_HOSTNAMES` must include the actual hostnames
+serving protected forms (without scheme or port), including `www` and admin
+hosts where applicable. Add the same serving hosts to the Cloudflare widget.
+See the [security deployment guide](../../../../api/src/soFlottOS.Api/Services/Security/README.md)
+for secrets, visitor-IP forwarding and rollout. Set `TURNSTILE_SITEKEY` on
+the frontend and `TURNSTILE_SECRET` and `TURNSTILE_EXPECTED_ACTIONS` on the API
+as described there; do not put secrets in frontend public variables.
+
+Rebuild/redeploy the frontend after changing environment variables, restart the
+API if its settings changed, refresh the page, and test a real enquiry and inbox
+delivery. If `POST /api/enquiries` returns `403` with code
+`ENQUIRY_ORIGIN_REJECTED`, inspect the **frontend server logs** for
+`Enquiry origin rejected` and compare the received and allowed origins. This
+rejection occurs before the request reaches the API. A green Turnstile widget
+or a healthy API does not prove that the origin check or email delivery works.
+For other 403 responses, check the API's Turnstile rejection logs. Do not log
+or share tokens, secrets, or form contents while troubleshooting.
+
 ## Legal pages
 
 The imprint is filled from `siteConfig` (`NEXT_PUBLIC_LEGAL_*`,
