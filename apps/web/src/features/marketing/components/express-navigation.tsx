@@ -30,7 +30,7 @@ function ServiceCards({ services, onNavigate }: { services: ServiceLink[]; onNav
 }
 
 export function ExpressNavigation({
-  locale, languageLabel, menuLabel, navLabel, servicesLabel, services, links, cta, signIn,
+  locale, languageLabel, menuLabel, navLabel, servicesLabel, services, links, companyLabel, companyLinks, cta, signIn,
 }: {
   locale: Locale;
   languageLabel: string;
@@ -39,17 +39,20 @@ export function ExpressNavigation({
   servicesLabel: string;
   services: ServiceLink[];
   links: NavLink[];
+  companyLabel: string;
+  companyLinks: NavLink[];
   cta: NavLink;
   signIn: string;
 }) {
   const desktop = useRef<HTMLDetailsElement>(null);
+  const company = useRef<HTMLDetailsElement>(null);
   const mobile = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname();
   const showSignIn = pathname?.replace(/\/$/, "") === localePath(locale, "express/direct-b2b-delivery");
 
   useEffect(() => {
     function dismiss(event: PointerEvent) {
-      for (const menu of [desktop.current, mobile.current]) {
+      for (const menu of [desktop.current, company.current, mobile.current]) {
         if (menu && !menu.contains(event.target as Node)) menu.open = false;
       }
     }
@@ -66,7 +69,7 @@ export function ExpressNavigation({
   return (
     <>
       <nav aria-label={navLabel} className="hidden items-center rounded-full border border-stone-200 p-1 font-[family-name:var(--font-display)] shadow-sm xl:flex">
-        <details ref={desktop} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(desktop.current, true); } }}>
+        <details ref={desktop} onToggle={(event) => { if (event.currentTarget.open) close(company.current); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(desktop.current, true); } }}>
           <summary className={`${navLink} flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden`}>
             {servicesLabel}<ChevronDown aria-hidden="true" className="size-4" />
           </summary>
@@ -75,6 +78,14 @@ export function ExpressNavigation({
             <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 px-2 pt-3">
               {links.slice(0, 2).map((link) => <Link className={navLink} href={link.href} key={link.href} onClick={() => close(desktop.current)}>{link.label}</Link>)}
             </div>
+          </div>
+        </details>
+        <details className="relative" ref={company} onToggle={(event) => { if (event.currentTarget.open) close(desktop.current); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(company.current, true); } }}>
+          <summary className={`${navLink} flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden`}>
+            {companyLabel}<ChevronDown aria-hidden="true" className="size-4" />
+          </summary>
+          <div className="absolute left-0 top-full grid min-w-48 rounded-2xl border border-stone-200 bg-white p-2 shadow-xl">
+            {companyLinks.map((link) => <Link className={navLink} href={link.href} key={link.href} onClick={() => close(company.current)}>{link.label}</Link>)}
           </div>
         </details>
         {links.slice(2).map((link) => <Link className={navLink} href={link.href} key={link.href}>{link.label}</Link>)}
@@ -90,7 +101,10 @@ export function ExpressNavigation({
               <p className="px-4 pb-1 text-sm font-bold text-stone-900">{servicesLabel}</p>
               <div><ServiceCards services={services} onNavigate={() => close(mobile.current)} /></div>
               <div className="mt-2 grid border-t border-stone-100 pt-2">
-                {links.map((link) => <Link className="rounded-xl px-4 py-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
+                {links.slice(0, 2).map((link) => <Link className="rounded-xl px-4 py-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
+                <p className="px-4 pb-1 pt-3 text-sm font-bold text-stone-900">{companyLabel}</p>
+                {companyLinks.map((link) => <Link className="rounded-xl px-4 py-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
+                {links.slice(2).map((link) => <Link className="rounded-xl px-4 py-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700" href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
               </div>
             </nav>
             <div className="mt-3 flex flex-wrap items-center gap-3 px-4">

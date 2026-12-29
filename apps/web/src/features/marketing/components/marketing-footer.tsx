@@ -56,6 +56,8 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
         <div className="border-t border-stone-200 py-6">
           <ul className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-medium">
             {legalPages.map((page) => <li key={page}><Link className={linkClass} href={localePath(locale, page)}>{pages[page].label}</Link></li>)}
+            <li><Link className={linkClass} href={localePath(locale, "about")}>{pages.about.label}</Link></li>
+            <li><Link className={linkClass} href={localePath(locale, "careers")}>{pages.careers.label}</Link></li>
             <li><PrivacyFooterLink className={linkClass} label={getPrivacyContent(locale).settings.open} /></li>
           </ul>
           <div className="mt-6 flex flex-col gap-3 text-xs leading-5 text-stone-600 lg:flex-row lg:items-center lg:justify-between">

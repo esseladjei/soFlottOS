@@ -38,10 +38,13 @@ export function MarketingNav({ locale, content }: { locale: Locale; content: Mar
           navLabel={content.nav.ariaLabel}
           servicesLabel={locale === "de" ? "Leistungen" : "Services"}
           services={servicePages.map((page) => ({ href: localePath(locale, page), label: content.pages[page].label }))}
-          links={[
+          companyLabel={locale === "de" ? "Unternehmen" : "Company"}
+          companyLinks={[
             { href: `${localePath(locale)}#approach`, label: locale === "de" ? "Arbeitsweise" : "Our approach" },
             { href: `${localePath(locale)}#engagement`, label: locale === "de" ? "Zusammenarbeit" : "Work with us" },
             { href: localePath(locale, "digital/testimonials"), label: content.pages["digital/testimonials"].label },
+            { href: localePath(locale, "about"), label: content.pages.about.label },
+            { href: localePath(locale, "careers"), label: content.pages.careers.label },
           ]}
           contact={{ href: localePath(locale, "digital/contact"), label: content.pages["digital/contact"].label }}
           cta={{ href: localePath(locale, "digital/request-a-proposal"), label: locale === "de" ? "Projekt besprechen" : "Discuss your project" }}

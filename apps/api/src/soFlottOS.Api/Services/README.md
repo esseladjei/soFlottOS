@@ -1,10 +1,12 @@
 # Services — "the business rules"
 
-The layer that decides *what may happen*. Minimal API endpoint handlers call these; these call repositories.
+The layer that decides *what may happen*. Endpoints and controllers call these;
+services use repositories or `AppDbContext` as appropriate.
 
 * `AuthService` — login and self-service signup.
 * `ClientService` — the CRM (customer records and negotiated rates).
-* `OrderService` — quoting, booking (which also creates the invoice), dispatching, cancelling.
+* `OrderService` — quoting, booking, dispatching and cancelling. Booking creates
+  a legacy invoice unless completed-work billing is enabled.
 * `DriverService` — availability state machine, start transit, proof of delivery.
 * `InvoiceService` — consecutive invoice numbers, status changes, printable detail.
 * `ConsentService` — minimal cookie-consent evidence (idempotent) and its decision history.
@@ -18,3 +20,6 @@ The layer that decides *what may happen*. Minimal API endpoint handlers call the
 * `Notifications/` — outbox queue, sender and the background worker that drains it.
 * `Email/` — typed transactional templates, recipient policy, durable email outbox,
   Resend transport and retrying worker. See its README for configuration and extensions.
+* `BillingDocuments/` — validated invoice document generation and delivery.
+* Express and Digital contract services, billing services and `Pricing/` —
+  commercial agreements, completed work and pricing. See the [API guide](../../../README.md#shared-billing).

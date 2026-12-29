@@ -10,7 +10,7 @@ type NavLink = { href: string; label: string };
 const linkStyle = "rounded-lg px-3 py-3 text-sm font-semibold text-slate-700 hover:text-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700";
 
 export function DigitalNavigation({
-  locale, languageLabel, menuLabel, navLabel, servicesLabel, services, links, contact, cta,
+  locale, languageLabel, menuLabel, navLabel, servicesLabel, services, companyLabel, companyLinks, contact, cta,
 }: {
   locale: Locale;
   languageLabel: string;
@@ -18,16 +18,18 @@ export function DigitalNavigation({
   navLabel: string;
   servicesLabel: string;
   services: NavLink[];
-  links: NavLink[];
+  companyLabel: string;
+  companyLinks: NavLink[];
   contact: NavLink;
   cta: NavLink;
 }) {
   const desktop = useRef<HTMLDetailsElement>(null);
+  const company = useRef<HTMLDetailsElement>(null);
   const mobile = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     function dismiss(event: PointerEvent) {
-      for (const menu of [desktop.current, mobile.current]) {
+      for (const menu of [desktop.current, company.current, mobile.current]) {
         if (menu && !menu.contains(event.target as Node)) menu.open = false;
       }
     }
@@ -44,7 +46,7 @@ export function DigitalNavigation({
   return (
     <>
       <nav aria-label={navLabel} className="hidden items-center gap-1 font-[family-name:var(--font-display)] xl:flex">
-        <details className="relative" ref={desktop} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(desktop.current, true); } }}>
+        <details className="relative" ref={desktop} onToggle={(event) => { if (event.currentTarget.open) close(company.current); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(desktop.current, true); } }}>
           <summary className={`${linkStyle} flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden`}>
             {servicesLabel}<ChevronDown aria-hidden="true" className="size-4" />
           </summary>
@@ -55,7 +57,14 @@ export function DigitalNavigation({
             </div>
           </div>
         </details>
-        {links.map((link) => <Link className={linkStyle} href={link.href} key={link.href}>{link.label}</Link>)}
+        <details className="relative" ref={company} onToggle={(event) => { if (event.currentTarget.open) close(desktop.current); }} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); close(company.current, true); } }}>
+          <summary className={`${linkStyle} flex cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden`}>
+            {companyLabel}<ChevronDown aria-hidden="true" className="size-4" />
+          </summary>
+          <div className="absolute left-0 top-full grid min-w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+            {companyLinks.map((link) => <Link className={`${linkStyle} hover:bg-sky-50`} href={link.href} key={link.href} onClick={() => close(company.current)}>{link.label}</Link>)}
+          </div>
+        </details>
         <Link className={linkStyle} href={contact.href}>{contact.label}</Link>
       </nav>
       <div className="flex items-center gap-3">
@@ -68,7 +77,8 @@ export function DigitalNavigation({
               <p className="px-3 text-sm font-bold text-stone-950">{servicesLabel}</p>
               <div className="mt-2 grid">
                 {services.map((link) => <Link className={linkStyle} href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
-                {links.map((link) => <Link className={`${linkStyle} border-t border-slate-100`} href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
+                <p className="border-t border-slate-100 px-3 pb-1 pt-4 text-sm font-bold text-stone-950">{companyLabel}</p>
+                {companyLinks.map((link) => <Link className={linkStyle} href={link.href} key={link.href} onClick={() => close(mobile.current)}>{link.label}</Link>)}
                 <Link className={`${linkStyle} border-t border-stone-100`} href={contact.href} onClick={() => close(mobile.current)}>{contact.label}</Link>
               </div>
             </nav>

@@ -68,9 +68,10 @@ export Email__ReplyTo='info@soflott.de'
 export Email__FrontendBaseUrl='https://your-app.example'
 ```
 
-Password-recovery emails use this outbox as well. Data Protection keys are persisted in the database, so no extra configuration is
-needed for production, because reset email payloads are encrypted at rest. See
-`../Security/README.md` for account recovery and key-management requirements.
+Password-recovery emails use this outbox as well. Reset email payloads use
+Data Protection encryption, with keys configured for database storage. Review
+the [migration and key-management requirements](../Security/README.md#deployment)
+before relying on password recovery.
 Existing lifecycle templates are unchanged.
 
 Use a verified Resend sending domain and a key with permission to send email.

@@ -13,6 +13,7 @@
 
 import {CheckCircle2, Info} from "lucide-react";
 import type {MarketingContent} from "@/content/marketing/types";
+import {AboutPage} from "@/features/marketing/components/about-page";
 import {ContentBlocks, CtaLink} from "@/features/marketing/components/blocks";
 import {Breadcrumb} from "@/features/marketing/components/breadcrumb";
 import {ExpressVisual, getExpressVisual} from "@/features/marketing/components/express-visual";
@@ -64,6 +65,15 @@ export function MarketingPageView({
     const showLegalDraft = page.startsWith("legal/") && !siteConfig.legal.reviewed;
     const hasExpressVisual = division === "express" && getExpressVisual(locale, page) !== null;
     const hasHeroVisual = hasExpressVisual;
+
+    if (page === "about") {
+        return (
+            <>
+                <AboutPage locale={locale}/>
+                <BreadcrumbJsonLd items={trail} locale={locale}/>
+            </>
+        );
+    }
 
     return (
         <>

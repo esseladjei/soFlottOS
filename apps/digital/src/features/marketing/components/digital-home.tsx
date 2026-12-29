@@ -33,6 +33,10 @@ const copy = {
     experienceText: "We have built software for soFlott's own courier operation, including web applications, an API, driver workflows and invoicing. That experience informs how we think about software used in day-to-day business.",
     engagementTitle: "Work together in a way that fits.",
     engagementIntro: "We work with businesses and independent contractors on technical questions, defined projects and engineering capacity. Scope, delivery and commercial terms are agreed for each engagement.",
+    pricingTitle: "Pricing shaped around your work",
+    pricingIntro: "Your requirements, project scope and the way we work together determine the final price. We discuss the details before agreeing on an engagement.",
+    pricingVat: "Prices exclude VAT, which will be added where applicable. VAT treatment depends on your location and circumstances.",
+    pricingCta: "Discuss your project",
     marketsTitle: "Working across borders",
     marketsText: "Based in Germany, soFlott Digital welcomes enquiries from businesses in the United States, Ireland, the United Arab Emirates, including Dubai and Abu Dhabi, the UK and other countries. International projects can be delivered remotely in English.",
     faqTitle: "Working with soFlott Digital",
@@ -42,9 +46,9 @@ const copy = {
       { question: "How do we start a software project?", answer: "Send us an enquiry describing your goals, existing systems and the support you need. We will discuss the scope and a suitable engagement before work begins." },
     ],
     engagements: [
-      { title: "Advice & direction", text: "Architecture reviews, technical decisions and project planning." },
-      { title: "Project delivery", text: "Defined work delivered by scope, time and materials, or agreed milestones." },
-      { title: "Ongoing support", text: "Engineering capacity and maintenance for work that continues beyond launch." },
+      { title: "Hourly engagement", price: "Typical rate: €100 / hour", text: "For consulting, technical support and smaller development tasks. Rates are agreed based on your requirements and the scope of work. Small, well-defined tasks can also be quoted individually." },
+      { title: "Project-based engagement", price: "Custom quotation", text: "For defined software development, integration and modernisation projects." },
+      { title: "Long-term contracts", price: "Individual agreement", text: "For ongoing engineering support, maintenance and dedicated development capacity. Terms are agreed for each engagement." },
     ],
     finalTitle: "Have a project in mind?",
     finalText: "Tell us what you are working on and where you need support. We will discuss the next steps with you.",
@@ -68,6 +72,10 @@ const copy = {
     experienceText: "Für den eigenen Kurierbetrieb hat soFlott Software entwickelt: Webanwendungen, eine API, Fahrerabläufe und Rechnungsstellung. Diese Erfahrung prägt unseren Blick auf Software im Unternehmensalltag.",
     engagementTitle: "Zusammenarbeit, die zu Ihrem Vorhaben passt.",
     engagementIntro: "Wir unterstützen Unternehmen und selbstständige Auftragnehmer bei technischen Fragen, konkreten Projekten und zusätzlichem Engineering-Bedarf. Umfang und Konditionen vereinbaren wir für jeden Einsatz.",
+    pricingTitle: "Preise passend zu Ihrem Vorhaben",
+    pricingIntro: "Ihre Anforderungen, der Projektumfang und die Art der Zusammenarbeit bestimmen den endgültigen Preis. Die Einzelheiten besprechen wir vor einer Vereinbarung.",
+    pricingVat: "Die Preise verstehen sich zuzüglich Umsatzsteuer, sofern diese anfällt. Die steuerliche Behandlung hängt von Ihrem Standort und Ihren Umständen ab.",
+    pricingCta: "Projekt besprechen",
     marketsTitle: "Zusammenarbeit über Grenzen hinweg",
     marketsText: "Von Deutschland aus freut sich soFlott Digital über Anfragen aus den USA, Irland, den Vereinigten Arabischen Emiraten, darunter Dubai und Abu Dhabi, Großbritannien und anderen Ländern. Internationale Projekte können wir remote auf Englisch betreuen.",
     faqTitle: "Zusammenarbeit mit soFlott Digital",
@@ -77,9 +85,9 @@ const copy = {
       { question: "Wie beginnen wir ein Softwareprojekt?", answer: "Senden Sie uns eine Anfrage mit Ihren Zielen, bestehenden Systemen und dem gewünschten Unterstützungsbedarf. Vor Beginn besprechen wir den Umfang und eine passende Zusammenarbeit." },
     ],
     engagements: [
-      { title: "Beratung & Orientierung", text: "Architektur-Reviews, technische Entscheidungen und Projektplanung." },
-      { title: "Projektumsetzung", text: "Definierte Leistungen nach Umfang, Aufwand oder vereinbarten Meilensteinen." },
-      { title: "Laufende Unterstützung", text: "Engineering-Kapazität und Wartung über den Projektstart hinaus." },
+      { title: "Stundenbasierte Zusammenarbeit", price: "Üblicher Stundensatz: 100 € / Stunde", text: "Für Beratung, technischen Support und kleinere Entwicklungsaufgaben. Den Stundensatz vereinbaren wir anhand Ihrer Anforderungen und des Arbeitsumfangs. Kleine, klar definierte Aufgaben können wir auch individuell anbieten." },
+      { title: "Projektbasierte Zusammenarbeit", price: "Individuelles Angebot", text: "Für klar definierte Projekte in Softwareentwicklung, Integration und Modernisierung." },
+      { title: "Langfristige Zusammenarbeit", price: "Individuelle Vereinbarung", text: "Für laufende Engineering-Unterstützung, Wartung und feste Entwicklungskapazitäten. Die Konditionen vereinbaren wir für jeden Einsatz." },
     ],
     finalTitle: "Sie haben ein Projekt vor Augen?",
     finalText: "Erzählen Sie uns, woran Sie arbeiten und wobei Sie Unterstützung brauchen. Wir besprechen gemeinsam die nächsten Schritte.",
@@ -90,7 +98,9 @@ const copy = {
   servicesTitle: string; servicesIntro: string; serviceLink: string; featuredTitle: string;
   approachTitle: string; approachIntro: string; steps: { title: string; text: string }[];
   experienceTitle: string; experienceText: string;
-  engagementTitle: string; engagementIntro: string; marketsTitle: string; marketsText: string; engagements: { title: string; text: string }[];
+  engagementTitle: string; engagementIntro: string;
+  pricingTitle: string; pricingIntro: string; pricingVat: string; pricingCta: string;
+  marketsTitle: string; marketsText: string; engagements: { title: string; price: string; text: string }[];
   faqTitle: string; faqs: { question: string; answer: string }[];
   finalTitle: string; finalText: string;
 }>;
@@ -187,7 +197,25 @@ export function DigitalHome({ locale, content }: { locale: Locale; content: Mark
       <section id="engagement" aria-labelledby="engagement-title" className="scroll-mt-24 bg-sky-50 py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="max-w-2xl"><h2 id="engagement-title" className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{t.engagementTitle}</h2><p className="mt-5 text-base leading-7 text-slate-600">{t.engagementIntro}</p></div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">{t.engagements.map((item) => <article className="rounded-2xl bg-white p-7" key={item.title}><h3 className="text-lg font-bold text-slate-950">{item.title}</h3><p className="mt-3 text-sm leading-7 text-slate-600">{item.text}</p></article>)}</div>
+          <div className="mt-12 overflow-hidden rounded-3xl border border-sky-100 bg-white">
+            <div className="grid gap-4 border-b border-slate-200 px-6 py-8 sm:px-8 lg:grid-cols-2 lg:gap-16">
+              <h3 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-slate-950">{t.pricingTitle}</h3>
+              <p className="max-w-xl text-sm leading-7 text-slate-600">{t.pricingIntro}</p>
+            </div>
+            <div className="grid md:grid-cols-3">
+              {t.engagements.map((item, index) => (
+                <article className={`border-b border-slate-200 px-6 py-8 sm:px-8 md:border-b-0 ${index > 0 ? "md:border-l" : ""}`} key={item.title}>
+                  <h4 className="text-sm font-bold text-slate-600">{item.title}</h4>
+                  <p className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-slate-950">{item.price}</p>
+                  <p className="mt-4 max-w-sm text-sm leading-7 text-slate-600">{item.text}</p>
+                </article>
+              ))}
+            </div>
+            <div className="flex flex-col gap-5 border-t border-slate-200 bg-slate-50 px-6 py-6 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
+              <p className="max-w-2xl text-sm leading-6 text-slate-600">{t.pricingVat}</p>
+              <Link className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-lg bg-sky-700 px-5 text-sm font-bold text-white hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-2" href={localePath(locale, "digital/request-a-proposal")}>{t.pricingCta}<ArrowRight aria-hidden className="size-4" /></Link>
+            </div>
+          </div>
           <div className="mt-10 flex max-w-3xl items-start gap-4 border-t border-sky-200 pt-8">
             <Globe2 aria-hidden className="mt-0.5 size-5 shrink-0 text-sky-700" />
             <div><h3 className="font-bold text-slate-950">{t.marketsTitle}</h3><p className="mt-2 text-sm leading-7 text-slate-600">{t.marketsText}</p></div>

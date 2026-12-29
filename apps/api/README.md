@@ -1,12 +1,13 @@
 # soFlottOS API (ASP.NET Core)
 
-One project, four folder layers. Requests flow **downwards** and never jump back up:
+One ASP.NET Core project organized into folders. A typical request flows through
+an endpoint or controller, then a service and the data layer:
 
 ```
 HTTP request
    |
    v
-Endpoints/     route mapping + role check only
+Endpoints/     Minimal API routes             Controllers/ MVC routes
    |
    v
 Services/      the business rules (pricing, VAT, dispatch, invoicing)
@@ -18,16 +19,14 @@ Data/          EF Core repositories + AppDbContext
 Domain/        plain entities = the PostgreSQL tables
 ```
 
-`Dtos/` holds the JSON shapes that cross the wire, `Common/` holds configuration,
-errors and role constants. Every folder has its own `README.md`, and every file
-starts with a comment explaining what it does.
+`Dtos/` holds the JSON shapes that cross the wire; `Common/` holds configuration,
+errors and role constants. Some services use `AppDbContext` directly rather than
+a repository. Folder boundaries are conventions, not compiler-enforced layers.
 
 ## Why one project instead of four?
 
-A solo developer gains nothing from four assemblies that must be kept in sync.
-Folders give you the same separation of concerns with far less ceremony, and the
-compiler still stops you from putting SQL in a route handler as long as you
-follow the arrow above.
+A single assembly keeps deployment and project management simple while folders
+group related responsibilities. Reviews and tests enforce the intended boundaries.
 
 ## Layout
 
@@ -35,12 +34,13 @@ follow the arrow above.
 |---|---|
 | `src/soFlottOS.Api/Program.cs` | startup: configuration, DI, HTTP pipeline, migrate + seed |
 | `src/soFlottOS.Api/Endpoints/` | Minimal API route groups for auth, clients, orders, driver, invoices, admin, pricing and privacy |
+| `src/soFlottOS.Api/Controllers/` | MVC controllers, currently including Express contracts |
 | `src/soFlottOS.Api/Services/` | business rules, pricing/VAT, routing, security, notifications |
 | `src/soFlottOS.Api/Data/` | `AppDbContext`, repositories, seeder, EF migrations |
 | `src/soFlottOS.Api/Domain/` | entities and enums |
 | `src/soFlottOS.Api/Dtos/` | request/response records (the public contract) |
 | `src/soFlottOS.Api/Common/` | options, exceptions, problem-details handler, roles |
-| `tests/soFlottOS.Api.Tests/` | unit tests for pricing and auth, no database needed |
+| `tests/soFlottOS.Api.Tests/` | unit and integration tests for API behavior, including auth, billing, enquiries, pricing and persistence |
 | `.config/dotnet-tools.json` | local `dotnet-ef` CLI manifest |
 
 ## Commands
@@ -53,6 +53,12 @@ npm run dev:api      # run the API on http://localhost:5235
 npm run build:api
 npm run test:api
 ```
+
+Follow the [root quick start](../../README.md#getting-started) for prerequisites,
+database and API settings. Local protected forms additionally need a separate
+development Turnstile widget; see the [security guide](src/soFlottOS.Api/Services/Security/README.md#turnstile).
+Some integration tests use SQLite; PostgreSQL and external document-engine
+tests require dedicated configuration. See the [test guide](../../README.md#testing).
 
 For VS Code debugging, open the repository root, install the .NET 10 SDK and
 the C# Dev Kit extension, start PostgreSQL with `npm run db:up`, and select
@@ -69,6 +75,14 @@ dotnet ef database update --project src/soFlottOS.Api
 ```
 
 Migrations are applied automatically at startup when `Database:ApplyMigrationsOnStartup` is `true`.
+Before running a migration, confirm which database the API process or EF tool
+will use, test against staging and back up live data. The new
+`RestoreDataProtectionKeys` migration creates the missing key table or preserves
+an existing compatible table. It fails on an incompatible table rather than
+changing it; rollback deliberately leaves existing keys in place. See the
+[security guide](src/soFlottOS.Api/Services/Security/README.md#deployment).
+For separate local, test and live connections, see
+[database configuration](../../README.md#separate-test-and-live-databases).
 
 ## Configuration (`src/soFlottOS.Api/appsettings.json`)
 
@@ -77,7 +91,7 @@ Migrations are applied automatically at startup when `Database:ApplyMigrationsOn
 | `ConnectionStrings:Postgres` | database connection |
 | `Jwt` | token issuer, audience, signing key, lifetime |
 | `Pricing` | base fee, rate per km, minimum charge, `VatRate` (0.19) |
-| `Routing` | distance + geocoding: `OpenRouteService` (default — real `driving-car` distance, needs `ApiKey`) or `GeoDistance` (offline Haversine straight line, development only — it understates billable distance and draws a straight line on the map). Addresses are geocoded automatically — ORS Pelias when an `ApiKey` is set, otherwise key-less Nominatim (`GeocodingUrl`, `CountryCode`, `UserAgent`) |
+| `Routing` | distance + geocoding: `OpenRouteService` (base default; real `driving-car` distance, needs `ApiKey`) or `GeoDistance` (development default; offline Haversine distance underestimates road distance). Address geocoding uses ORS Pelias when an `ApiKey` is set, otherwise key-less Nominatim (`GeocodingUrl`, `CountryCode`, `UserAgent`). |
 | `Notifications` | `None` (log only) or `Twilio` |
 | `Email` | Resend sender, frontend links, delivery retries and background polling; disabled by default |
 | `Invoicing` | invoice number prefix, payment terms, and the seller details printed on every German invoice |
@@ -109,6 +123,16 @@ See [`src/soFlottOS.Api/Services/Email/README.md`](src/soFlottOS.Api/Services/Em
 for required configuration, recipient policy, supported events, and extension points.
 Tests use the operating system SQLite library (no bundled native SQLite dependency);
 Linux test runners need `libsqlite3`.
+
+## Documentation index
+
+- [API contract](../../docs/API-CONTRACT.md) and development OpenAPI at
+  `http://localhost:5235/openapi/v1.json`.
+- [Services](src/soFlottOS.Api/Services/README.md) and
+  [data and migrations](src/soFlottOS.Api/Data/README.md).
+- [Security and Turnstile](src/soFlottOS.Api/Services/Security/README.md),
+  [email](src/soFlottOS.Api/Services/Email/README.md), and
+  [billing documents and integration tests](src/soFlottOS.Api/Services/BillingDocuments/README.md).
 
 ## Shared billing
 
