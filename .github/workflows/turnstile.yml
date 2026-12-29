@@ -74,7 +74,7 @@ jobs:
           fi
       - name: Test frontend guards
         if: matrix.app == 'web'
-        run: node --experimental-transform-types --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs
+        run: node --experimental-transform-types --test apps/web/src/features/auth/*.test.mjs apps/web/src/lib/security/*.test.mjs apps/web/src/lib/api/backend-unavailable.test.mjs
       - name: Test enquiry adapters and validation
         if: matrix.app == 'web' || matrix.app == 'digital'
         working-directory: apps/${{ matrix.app }}
