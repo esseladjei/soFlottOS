@@ -6,6 +6,13 @@ available on its deployment during the public-site split. It uses the App
 Router, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod, sonner
 toasts, and a small PWA shell.
 
+The bilingual company About page is published at `/de/about` and `/en/about`
+on both sites. Its content and component are mirrored in each app because the
+sites deploy independently; update both copies together.
+The Careers page at `/de/careers` and `/en/careers` follows the same pattern:
+keep the mirrored `src/content/marketing/careers.ts` files in sync and update
+the current openings message when hiring begins.
+
 ## Folder structure
 
 - `src/app` — routes. Route groups keep public marketing pages, auth pages, and the client/driver workspaces separate:

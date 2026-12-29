@@ -32,6 +32,8 @@ export function MarketingFooter({ locale, content }: { locale: Locale; content: 
               <li><Link className={linkClass} href={`${localePath(locale)}#approach`}>{locale === "de" ? "Arbeitsweise" : "Our approach"}</Link></li>
               <li><Link className={linkClass} href={`${localePath(locale)}#engagement`}>{locale === "de" ? "Zusammenarbeit" : "Work with us"}</Link></li>
               <li><Link className={linkClass} href={localePath(locale, "digital/testimonials")}>{content.pages["digital/testimonials"].label}</Link></li>
+              <li><Link className={linkClass} href={localePath(locale, "about")}>{content.pages.about.label}</Link></li>
+              <li><Link className={linkClass} href={localePath(locale, "careers")}>{content.pages.careers.label}</Link></li>
               <li><Link className={linkClass} href={localePath(locale, "digital/contact")}>{content.pages["digital/contact"].label}</Link></li>
             </ul>
           </div>

@@ -13,6 +13,7 @@
 
 import {CheckCircle2, Info} from "lucide-react";
 import type {MarketingContent} from "@/content/marketing/types";
+import {AboutPage} from "@/features/marketing/components/about-page";
 import {ContentBlocks, CtaLink} from "@/features/marketing/components/blocks";
 import {Breadcrumb} from "@/features/marketing/components/breadcrumb";
 import {DigitalHome} from "@/features/marketing/components/digital-home";
@@ -60,6 +61,14 @@ export function MarketingPageView({
     const trail = pageTrail(page).map((key) => ({page: key, label: navLabel(content, key)}));
     const faqs = data.blocks.flatMap((block) => (block.kind === "faq" ? block.items : []));
     const showLegalDraft = page.startsWith("legal/") && !siteConfig.legal.reviewed;
+    if (page === "about") {
+        return (
+            <>
+                <AboutPage locale={locale}/>
+                <BreadcrumbJsonLd items={trail} locale={locale}/>
+            </>
+        );
+    }
     if (page === "digital") {
         return <DigitalHome content={content} locale={locale}/>;
     }

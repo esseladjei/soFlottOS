@@ -5,6 +5,13 @@ pages are at `/en` and `/de`; service URLs retain the `/digital/` prefix.
 It has no customer or driver portal, manifest, or service worker. Express
 and its portal remain in `apps/web`.
 
+The bilingual company About page is published at `/de/about` and `/en/about`
+on both sites. Its content and component are mirrored in each app because the
+sites deploy independently; update both copies together.
+The Careers page at `/de/careers` and `/en/careers` follows the same pattern:
+keep the mirrored `src/content/marketing/careers.ts` files in sync and update
+the current openings message when hiring begins.
+
 ```sh
 npm install
 cp .env.example .env.local

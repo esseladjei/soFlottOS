@@ -45,6 +45,7 @@ export const digitalPages = [
 export const corporatePages = [
   "home",
   "about",
+  "careers",
   "contact",
   "legal/imprint",
   "legal/privacy",
@@ -57,7 +58,7 @@ export const marketingPages = [...corporatePages, ...expressPages, ...digitalPag
 
 export type MarketingPage = (typeof marketingPages)[number];
 export const publishedPages: readonly MarketingPage[] = [
-  ...expressPages, "about", "legal/imprint", "legal/privacy", "legal/terms", "legal/cookies",
+  ...expressPages, "about", "careers", "legal/imprint", "legal/privacy", "legal/terms", "legal/cookies",
 ];
 export type ExpressPage = (typeof expressPages)[number];
 export type DigitalPage = (typeof digitalPages)[number];

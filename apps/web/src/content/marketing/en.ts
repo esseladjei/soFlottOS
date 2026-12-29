@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { legalPagesEn } from "@/content/marketing/legal-en";
+import { careersContent } from "@/content/marketing/careers";
 import type { MarketingContent } from "@/content/marketing/types";
 
 export const en: MarketingContent = {
@@ -69,6 +70,7 @@ export const en: MarketingContent = {
   },
 
   pages: {
+    careers: careersContent.en,
     // ----------------------------------------------------------------------
     // Corporate
     // ----------------------------------------------------------------------
