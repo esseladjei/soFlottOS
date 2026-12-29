@@ -7,6 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import { legalPagesDe } from "@/content/marketing/legal-de";
+import { careersContent } from "@/content/marketing/careers";
 import type { MarketingContent } from "@/content/marketing/types";
 
 export const de: MarketingContent = {
@@ -67,6 +68,7 @@ export const de: MarketingContent = {
   },
 
   pages: {
+    careers: careersContent.de,
     // ----------------------------------------------------------------------
     // Unternehmen
     // ----------------------------------------------------------------------
@@ -1216,7 +1218,7 @@ export const de: MarketingContent = {
       meta: {
         title: "Modernisierung von Altanwendungen",
         description:
-          "Modernisierung von Legacy-Anwendungen durch soFlott Digital: Analyse, schrittweise Migration und Neuentwicklung alternder Geschäftssoftware ohne Unterbrechung des Tagesgeschäfts.",
+          "Modernisierung von Legacy-Anwendungen durch soFlott Digital: Analyse, schrittweise Migration und Neuentwicklung alternder Geschäftssoftware mit Blick auf einen möglichst unterbrechungsarmen Betrieb.",
         keywords: ["Legacy-Modernisierung", "Softwaremodernisierung", ".NET-Migration"],
       },
       hero: {
@@ -1407,7 +1409,7 @@ export const de: MarketingContent = {
             {
               title: "Technologie",
               paragraphs: [
-                "Eine ASP.NET-Core-REST-API mit MySQL-Datenbank sowie Next.js-/React-Webanwendungen für die öffentliche Website, das Kunden- und Fahrerportal und die Verwaltungskonsole.",
+                "Eine ASP.NET-Core-REST-API mit PostgreSQL-Datenbank sowie Next.js-/React-Webanwendungen für die öffentliche Website, das Kunden- und Fahrerportal und die Verwaltungskonsole.",
               ],
             },
           ],
@@ -1486,6 +1488,7 @@ export const de: MarketingContent = {
       consent: "Bitte bestätigen Sie, damit wir Ihre Anfrage beantworten können.",
       summary: "Bitte prüfen Sie die markierten Felder.",
       captcha: "Bitte schließen Sie vor dem Senden die Sicherheitsprüfung ab.",
+      origin: "Ihre Anfrage konnte aufgrund eines Konfigurationsproblems der Website nicht gesendet werden. Bitte versuchen Sie es später erneut oder kontaktieren Sie uns telefonisch.",
       captchaUnavailable: "Die Sicherheitsprüfung ist nicht verfügbar. Laden Sie die Seite neu oder versuchen Sie es später erneut.",
       emailTooLong: "Bitte verwenden Sie eine E-Mail-Adresse mit höchstens 254 Zeichen.",
       fieldsTooLong: "Ihre Anfrage ist zu lang. Kürzen Sie Ihre Angaben auf insgesamt höchstens 20.000 Zeichen.",

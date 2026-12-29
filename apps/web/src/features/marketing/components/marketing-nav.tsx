@@ -49,7 +49,12 @@ export function MarketingNav({ locale, content }: { locale: Locale; content: Mar
             label: content.pages[page].label,
             description: descriptions[index],
           }))}
-          links={(["express/service-areas", "express/how-it-works", "about", "express/contact"] as const).map((page) => ({
+          links={(["express/service-areas", "express/how-it-works", "express/contact"] as const).map((page) => ({
+            href: localePath(locale, page),
+            label: content.pages[page].label,
+          }))}
+          companyLabel={locale === "de" ? "Unternehmen" : "Company"}
+          companyLinks={(["about", "careers"] as const).map((page) => ({
             href: localePath(locale, page),
             label: content.pages[page].label,
           }))}

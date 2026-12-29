@@ -1,0 +1,65 @@
+# About soFlott -Who the company is
+
+## Practical Solutions. Reliable Execution. Forward Thinking.
+
+soFlott UG is a Germany-based company focused on delivering practical services and solutions in logistics, mobility and digital technology.
+
+We believe that good business is built on reliability, clear communication and the ability to turn ideas and requirements into effective solutions. Whether coordinating the movement of goods, supporting business operations or developing digital solutions, our approach remains the same: understand the task, find the right solution and deliver with care.
+
+Through our two business divisions, **soFlott Express** and **soFlott Digital**, we serve different business needs while maintaining one shared commitment to quality, efficiency and dependable service.
+
+## What We Do
+
+### soFlott Express – Logistics & Mobility
+
+We provide courier, delivery and vehicle transfer services designed to support businesses with their transportation and mobility requirements.
+
+Our focus is on dependable delivery coordination, flexible transport solutions and professional execution. We aim to make the movement of goods and vehicles simpler, more efficient and reliable for our customers and business partners.
+
+### soFlott Digital – IT & Digital Solutions
+
+We help businesses address their technology needs through software engineering, IT consulting, system integration and digital modernisation.
+
+From developing tailored software solutions and connecting business systems to maintaining existing applications and supporting digital transformation, we focus on technology that solves real business problems and creates lasting value.
+
+## Our Approach - How we work with customers and partners
+
+We believe successful business relationships go beyond simply providing a service. They require trust, accountability and a genuine understanding of customer needs.
+
+That is why we emphasise:
+
+- **Reliability:** Taking responsibility for the services and solutions we provide.
+- **Practicality:** Focusing on solutions that address real business requirements.
+- **Transparency:** Maintaining clear communication and straightforward business relationships.
+- **Flexibility:** Adapting our services to different operational and technological needs.
+- **Continuous Improvement:** Building on experience, embracing innovation and improving how we work.
+
+### Mission-Why we exist
+To connect people, businesses and technology through reliable services and innovative solutions that make everyday business operations easier and more efficient.
+
+## Our Vision-What we aspire to become
+
+To build a trusted and sustainable business recognised for reliability, practical innovation and delivering solutions that create lasting value for businesses and their customers.
+
+
+Our Business Divisions	soFlott Express and soFlott Digital
+
+**soFlott UG – When tomorrow is too late.**
+
+
+
+Our Values -What guides our work
+- Reliability
+- Integrity
+- Customer commitment
+- Practical innovation
+- Continuous improvement
+
+One additional recommendation
+ keep the About page focused on the parent company and its overall philosophy. Then create separate sections , detailed About/Services pages for Express and Digital.
+
+This give you three SEO opportunities:
+- soflott.de/about – Company identity and overall positioning.
+- soflott.de/express – Courier, logistics and vehicle transfer.
+- soflott.de/digital – Software engineering, IT consulting and digital solutions.
+My preferred positioning: soFlott should look like a practical, reliable German business services company with two specialised divisions, not a courier company that happens to offer software development or a software company that happens to deliver parcels.
