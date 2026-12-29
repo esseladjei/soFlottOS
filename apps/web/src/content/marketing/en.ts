@@ -1394,7 +1394,7 @@ export const en: MarketingContent = {
             {
               title: "Technology",
               paragraphs: [
-                "An ASP.NET Core REST API with a MySQL database, and Next.js / React web applications for the public website, the customer and driver portal, and the administration console.",
+                "An ASP.NET Core REST API with a PostgreSQL database, and Next.js / React web applications for the public website, the customer and driver portal, and the administration console.",
               ],
             },
           ],
