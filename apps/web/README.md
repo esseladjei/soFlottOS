@@ -16,11 +16,11 @@ the current openings message when hiring begins.
 ## Folder structure
 
 - `src/app` — routes. Route groups keep public marketing pages, auth pages, and the client/driver workspaces separate:
-  - `(marketing)` for `/`, `/platform`, `/operations`, `/security`
-  - `(auth)` for `/login` and `/register`
-  - `(client)` for booking, orders, and invoices
-  - `(driver)` for mobile-first driver PWA jobs and proof of delivery
-  - `api` for Next.js route handlers (`auth`, `session`, and `proxy`)
+  - `(marketing)` for localized Express pages at `/de` and `/en`, About, Careers and legal pages
+  - `(app)/(auth)` for login, registration and recovery
+  - `(app)/(client)` for booking, orders and invoices
+  - `(app)/(driver)` for mobile-first driver PWA jobs and proof of delivery
+  - `api` for auth, session, proxy, enquiry and privacy route handlers
 - `src/features/<area>` — area-specific API calls, React Query hooks, Zod schemas, and components.
 - `src/components/ui` — small reusable UI primitives.
 - `src/components/layout` — role shells, page headers, and loading/empty/error states.
@@ -29,7 +29,7 @@ the current openings message when hiring begins.
 - `src/lib/format.ts` — German date and EUR formatting.
 - `src/types/api.ts` — frozen frontend copy of the backend contract. Do not edit casually.
 
-Each feature/route folder has a short README or header comment to explain its purpose for new Next.js users.
+Some feature and route folders have their own READMEs. Start with the index below.
 
 ## Auth, session, and proxy flow
 
@@ -49,6 +49,9 @@ Copy `.env.example` to `.env.local` if you need local overrides.
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public site origin used by metadata and SEO routes | `http://localhost:3000` |
 | `SOFLOTT_API_BASE_URL` | ASP.NET backend base URL used only by Next.js server route handlers | `http://localhost:5235` |
+| `TURNSTILE_SITEKEY` | Public widget key injected by the frontend server | Set a separate development widget key locally |
+| `TURNSTILE_PROXY_SECRET`, `TURNSTILE_ADAPTER_SECRET` | Server-only trusted forwarding credentials | unset |
+| `SOFLOTT_ALLOWED_ORIGINS` | Additional accepted frontend origins for enquiry submissions | unset |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | GA4 ID; loaded only after Analytics consent | unset (off) |
 | `NEXT_PUBLIC_GOOGLE_ADS_ID` | Google Ads ID; loaded only after Marketing consent | unset (off) |
 | `NEXT_PUBLIC_META_PIXEL_ID` | Meta pixel ID; loaded only after Marketing consent | unset (off) |
@@ -90,19 +93,25 @@ Run the consent tests with `node --test src/features/privacy/lib/consent.test.mj
 From `apps/web`:
 
 ```bash
-npm install
+npm ci
+test -e .env.local || cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`. The backend should run separately for interactive data, but `npm run build` does not fetch backend data.
+Open `http://localhost:3000`. The backend should run separately for interactive
+data, but `npm run build` does not fetch backend data. Follow the
+[root quick start](../../README.md#getting-started) for API configuration and
+the [security guide](../api/src/soFlottOS.Api/Services/Security/README.md#turnstile)
+for the separate development widget needed for login and enquiries.
 
 ## Client booking
 
-Get quote validates only the four route coordinates (latitude -90 to 90,
-longitude -180 to 180). Coordinates are required; addresses alone are not
-geocoded. Validation and API errors appear in the form. Confirm order becomes
-available after a successful quote for the current coordinates and validates
-the remaining shipment details. Changing coordinates requires a new quote.
+Get quote validates pickup and drop-off street, house number, postal code and
+city, then sends the composed addresses to the API for geocoding and pricing.
+Booking requires a successful quote for the current addresses and the remaining
+shipment and contact details. Changing an address requires a new quote; booking
+availability is checked before quoting and again before submission. The UI
+shows validation and API errors.
 
 ## Checks
 
@@ -111,3 +120,15 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+See the [repository test guide](../../README.md#testing) for frontend unit and
+browser tests.
+
+## Documentation index
+
+- [Marketing routes](src/app/(marketing)/README.md) and
+  [marketing components and enquiry setup](src/features/marketing/README.md).
+- [Content and translations](src/content/README.md),
+  [client feature](src/features/client/README.md), and
+  [driver feature](src/features/driver/README.md).
+- [API contract](../../docs/API-CONTRACT.md) and [API setup](../api/README.md).

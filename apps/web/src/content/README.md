@@ -1,8 +1,8 @@
 # content
 
-All visible text lives here, separated from the React components that display
-it. There are two dictionaries, because the public website and the signed-in
-console are translated independently.
+Much of the visible text lives here. The public website and the signed-in
+portal use separate dictionaries; some specialized marketing components also
+contain localized copy.
 
 ```
 content/marketing/        public website (/de/..., /en/...)
@@ -30,7 +30,18 @@ Dates, prices and distances come from `useFormatters()` (client) or
 
 ## Changing the wording
 
-Edit `de.ts` and `en.ts`. You do not need to open a component.
+Locate the content before editing:
+
+- Express services and general page content: `marketing/de.ts` and `en.ts`.
+- Legal pages: `marketing/legal-de.ts` and `legal-en.ts`.
+- About and Careers: `marketing/about.ts` and `careers.ts`. These are mirrored
+  in `apps/digital`; keep both sites aligned.
+- Portal text: `app/de.ts` and `app/en.ts`.
+- Some specialized sections keep their bilingual copy in their component;
+  inspect `src/features/marketing/components` when it is not in a dictionary.
+
+Keep both languages in sync. For page publication and links, see the
+[marketing route guide](../app/(marketing)/README.md).
 
 ## Adding a new section
 

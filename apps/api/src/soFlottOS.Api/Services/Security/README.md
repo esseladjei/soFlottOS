@@ -185,31 +185,33 @@ on their next request.
 
 ## Deployment
 
-Generate one consolidated EF migration after coordinating the pending account
-and Order coordinate changes. The account entity/context changes are prepared,
-but no standalone password-recovery migration is included. The migration must
-add `Users.PasswordResetExpiresAt` (nullable), `PasswordResetTokenHash` (nullable,
-64 characters, unique index), and `PasswordVersion` (non-null integer, default
-zero). Apply the consolidated migration before using password recovery. Use the
-existing `Email` configuration, including a verified sender and an HTTPS
+The existing initial EF migration includes the password-recovery fields and
+`Users.PreferredLocale`; apply the repository's existing migrations before using
+password recovery. Do not generate a duplicate migration for these fields. Use
+the existing `Email` configuration, including a verified sender and an HTTPS
 `Email:FrontendBaseUrl` in production.
 
-Message localization additionally requires `Users.PreferredLocale` (required,
-maximum two characters, default `de`) in that consolidated migration. Login and
-authenticated requests carrying `X-App-Locale: en` or `de` remember the selected
+Login and authenticated requests carrying `X-App-Locale: en` or `de` remember the selected
 app language. The Next.js backend adapter forwards the app locale cookie for
 authentication and proxy requests. Emails/SMS for linked customers and drivers
 use the recipient's saved locale, not the admin/driver initiating the action.
 Manual CRM contacts use the request locale, defaulting to German. Localized
-outbox payloads remain immutable across retries; no migration is generated here.
+outbox payloads remain immutable across retries.
 
-Data Protection keys are stored in the `DataProtectionKeys` table of the API
-database (migration `AddDataProtectionKeys`), so reset tokens and queued reset
-emails survive restarts and are shared by every API/worker replica using the
+Data Protection is configured to store keys in the `DataProtectionKeys` table of
+the API database, so reset tokens and queued reset emails survive restarts and
+are shared by every API/worker replica using the
 `soFlottOS` application name. No filesystem path or disk is required. Restrict
 database access and back it up: anyone who can read this table can forge
 tokens, and losing it makes queued reset emails undecryptable; these are
 explicitly marked failed by the worker, and users must request a new link.
+
+`RestoreDataProtectionKeys` creates the missing table on fresh databases and
+preserves an existing table with a compatible schema and its keys. An
+incompatible table causes the migration to fail: inspect and reconcile it
+before retrying, without deleting keys. Its rollback intentionally retains the
+table and keys. Test the migration on staging and back up live data first; see
+the [database configuration guide](../../../../../../README.md#separate-test-and-live-databases).
 
 Focused checks:
 

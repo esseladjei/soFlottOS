@@ -1,20 +1,19 @@
 # Marketing feature
 
-Components that render the public website. Copy lives in
-`src/content/marketing`; these files only decide the look.
+Components that render the public website. Most page copy lives in
+`src/content/marketing`; some specialized components also contain localized text.
 
 | File | Purpose |
 | --- | --- |
-| `components/marketing-page.tsx` | Renders any page: division sub-nav, hero, blocks, closing CTA, JSON-LD |
-| `components/landing-hero.tsx` | Wide corporate landing hero with localized artwork and division-specific CTAs |
+| `components/marketing-page.tsx` | Renders published marketing pages using page-specific components and content blocks |
+| `components/landing-hero.tsx` | Landing hero with localized artwork and CTAs |
 | `components/express-visual.tsx` | Localized Express artwork; static image dimensions and automatic height preserve the full image without cropping or stretching |
 | `components/marketing-visual.tsx` | Shared responsive image renderer with a localized AI-generated disclosure |
 | `components/service-area-map.tsx` | Localized schematic of the Express focus region, without external map requests or fixed coverage boundaries |
 | `components/ai-generated-label.tsx` | Branded AI-generated disclosure for public marketing artwork |
 | `components/blocks.tsx` | One renderer per content block kind (`cards`, `links`, `divisions`, `steps`, `compare`, `checklist`, `text`, `notice`, `faq`, `form`, `contact`, `imprint`) |
-| `components/enquiry-form.tsx` | Express quote / subcontracting, Digital proposal and contact forms |
-| `components/marketing-nav.tsx`, `marketing-menu.tsx` | Corporate top navigation + mobile menu |
-| `components/division-subnav.tsx` | Second nav bar inside soFlott Express / soFlott Digital |
+| `components/enquiry-form.tsx` | Express quote / subcontracting and contact forms |
+| `components/marketing-nav.tsx`, `express-navigation.tsx` | Express navigation, including the responsive menu |
 | `components/marketing-footer.tsx` | Express footer with courier links, contact details and a small cross-link to Digital |
 | `components/structured-data.tsx` | Organization, WebSite, Service, FAQPage, BreadcrumbList JSON-LD |
 | `lib/theme.ts` | Colours per division (Express orange, Digital sky, corporate stone) |
@@ -33,11 +32,6 @@ Express pages use localized Open Graph and Twitter images at
 colour. Digital has its own image routes in `apps/digital`, using sky-700.
 Set each application's own production origin.
 
-The corporate overview hero displays wide, uncropped artwork below the localized
-headline and action links. Static image imports provide intrinsic dimensions and
-the hero image loads with priority. Corporate artwork is capped at 1240px wide;
-the Express overview artwork is capped at 36rem. Original proportions are
-preserved to reduce height without cropping embedded labels.
 The Express overview uses its localized delivery artwork in an orange-gradient
 frame. The content-and-artwork entrance is disabled for reduced-motion
 preferences; there is no automatic rotation.

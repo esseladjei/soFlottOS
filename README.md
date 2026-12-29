@@ -5,7 +5,7 @@ deliveries, admins manage contracts and prices, drivers capture delivery evidenc
 and approved completed work feeds shared invoicing. It is not a bookkeeping,
 annual-accounts or tax-filing application.
 
-Three applications, one repository, one shared PostgreSQL database:
+Four applications, one repository, one shared PostgreSQL database:
 
 | Folder | What it is | Local URL |
 |---|---|---|
@@ -20,14 +20,14 @@ Three applications, one repository, one shared PostgreSQL database:
 ## How the apps talk
 
 ```
-customer/driver ──► apps/web   (Next.js route handlers) ──┐
-                                                          ├──► ASP.NET Core API ──► PostgreSQL
-admin ───────────► apps/admin (Next.js route handlers) ──┘
-                   (/api/auth/*, /api/proxy/*)
+customer/driver ──► apps/web     ──┐
+admin ───────────► apps/admin   ──┼──► ASP.NET Core API ──► PostgreSQL
+visitor ─────────► apps/digital ──┘
 ```
 
-Both frontends use the same API, so they always see the same data. They are
-deliberately separate deployments: `apps/admin` only accepts `Admin` accounts
+The applications are deliberately separate deployments. Express and admin use
+the same API for portal data; Digital uses it for enquiries and privacy requests.
+`apps/admin` only accepts `Admin` accounts
 (session cookie `soflott_admin_session`, `noindex`, no public links) and should
 live on a private hostname such as `admin.soflott.de`, ideally behind VPN/IP
 allow-listing or SSO. `apps/web` rejects `Admin` logins with `403`.
@@ -47,32 +47,124 @@ same-origin and keeps the token out of reach of JavaScript.
 
 ## Getting started
 
-In Rider, open `soFlottOS.sln` and select `soFlottOS.Api: http` to run the API.
-This is the repository's only solution file. If Rider shows "No loaded projects",
-close the solution and reopen `soFlottOS.sln`.
+### Prerequisites
 
-Before starting the API, configure `Jwt:SigningKey` (at least 32 random
-characters) and `ConnectionStrings:Postgres` in .NET User Secrets or environment
-variables. Development uses offline `GeoDistance` routing by default; set
-`Routing:Provider=OpenRouteService` and configure `Routing:ApiKey` to use live
-routing. Do not put credentials in configuration files.
+- Node.js 24 and npm (the version used in CI; Next.js requires Node 20.9 or
+  newer, while some TypeScript-based tests require Node 22.18+ or 24+).
+- .NET 10 SDK.
+- Docker with Compose for the local PostgreSQL instance; Linux API tests also
+  require the system `libsqlite3` library.
+- A Chromium installation managed by Playwright for browser tests. Some billing
+  integration tests additionally require dedicated services and tools; see the
+  [billing document guide](apps/api/src/soFlottOS.Api/Services/BillingDocuments/README.md#verification).
+
+### Start the applications
+
+From the repository root, start the database and install the dependencies for
+the apps you need. `npm ci` uses the committed lockfiles:
 
 ```bash
-npm run db:up                 # 1. start PostgreSQL in Docker
-npm run dev:api               # 2. backend on http://localhost:5235
-
-cp apps/web/.env.example apps/web/.env.local
-npm run install:web           # 3. frontend dependencies
-npm run dev:web               # 4. portal on http://localhost:3000
-
-cp apps/admin/.env.example apps/admin/.env.local
-npm run install:admin         # 5. admin console dependencies
-npm run dev:admin             # 6. admin console on http://localhost:3001
-
-cp apps/digital/.env.example apps/digital/.env.local
-npm run install:digital
-npm run dev:digital           # Digital website on http://localhost:3002
+npm run db:up
+npm ci
+npm --prefix apps/web ci
+npm --prefix apps/digital ci
+npm --prefix apps/admin ci
+test -e apps/web/.env.local || cp apps/web/.env.example apps/web/.env.local
+test -e apps/digital/.env.local || cp apps/digital/.env.example apps/digital/.env.local
+test -e apps/admin/.env.local || cp apps/admin/.env.example apps/admin/.env.local
 ```
+
+The copy commands leave existing local files untouched. Before starting the API,
+configure `ConnectionStrings:Postgres` and a
+unique `Jwt:SigningKey` of at least 32 random characters in .NET User Secrets
+or environment variables. For the Docker database, use the local database name,
+user, password and port from [compose.yml](compose.yml); never use those local
+credentials in production.
+
+For example, in a **Bash API terminal**, enter the connection string in Npgsql
+format (`Host=localhost;Port=5432;Database=...;Username=...;Password=...`)
+and the signing key at the hidden prompts:
+
+```bash
+read -r -s -p 'Local PostgreSQL connection string: ' ConnectionStrings__Postgres; printf '\n'
+read -r -s -p 'Local JWT signing key: ' Jwt__SigningKey; printf '\n'
+export ConnectionStrings__Postgres Jwt__SigningKey
+npm run dev:api
+```
+
+These variables belong to this terminal and are inherited by the API process;
+configure them again for a new terminal or use User Secrets instead. Do not paste
+credentials into source files, command arguments, screenshots or shared logs.
+Development uses `GeoDistance` routing by default, but address geocoding can
+still call an external service. For OpenRouteService, set `Routing:Provider`
+and `Routing:ApiKey` on the API.
+Once started, `curl -fsS http://localhost:5235/healthz` checks the API and its
+database connection; it does not verify protected forms or email delivery.
+
+In separate terminals, start the frontends you need:
+
+```bash
+npm run dev:web       # http://localhost:3000
+npm run dev:digital   # http://localhost:3002
+npm run dev:admin     # http://localhost:3001
+```
+
+The marketing pages can be viewed without a login. To exercise protected login,
+registration, recovery or enquiry forms, configure a **separate development
+Turnstile widget** and the API's matching secret, hostnames and actions; copying
+the example environment files alone is not sufficient. Verification fails
+closed. Follow the [Turnstile guide](apps/api/src/soFlottOS.Api/Services/Security/README.md#turnstile)
+and the app-specific enquiry guides. Email delivery also needs configured API
+email services. See [development accounts](#creating-development-accounts) or
+[demo data](#trying-the-application-with-local-demo-data) for portal access.
+
+### Separate test and live databases
+
+Use separate PostgreSQL instances or databases **and separate credentials**.
+The API reads one `ConnectionStrings__Postgres` value per running process; it
+does not switch databases based on a request.
+
+| Environment | Where to configure it | Intended use |
+|---|---|---|
+| Local development | .NET User Secrets or `ConnectionStrings__Postgres` in the API terminal | Local Docker database and synthetic data |
+| Test/staging | A separate API deployment's secret settings, pointing to its own database | Deployment checks with synthetic data |
+| Live | Production API deployment's secret settings, pointing only to the live database | Real customer data |
+| Automated PostgreSQL tests | `BILLING_TEST_POSTGRES` in the test process | Disposable database named `billing_test_*`; never use live data |
+
+The existing [Render blueprint](render.yaml) connects the production API to
+`soflott-db`. A staging environment needs its **own** API service, database and
+secrets; changing `ASPNETCORE_ENVIRONMENT` alone does not create or select a
+database. Set each deployment's `ConnectionStrings__Postgres` in its hosting
+secret manager, not in source control. Keep JWT, email, Turnstile and other
+service credentials separate too; test email must not reach real customers.
+Restrict database access and use least-privilege accounts.
+
+For PostgreSQL integration tests, provide `BILLING_TEST_POSTGRES` separately
+from the API connection. For example, enter the connection string for an
+already provisioned, **disposable local** database at this Bash prompt:
+
+```bash
+read -r -s -p 'Disposable local billing_test_* connection string: ' BILLING_TEST_POSTGRES; printf '\n'
+export BILLING_TEST_POSTGRES
+node ./scripts/dotnetw.mjs test apps/api/tests/soFlottOS.Api.Tests/soFlottOS.Api.Tests.csproj --filter 'FullyQualifiedName~DataProtectionMigrationTests'
+unset BILLING_TEST_POSTGRES
+```
+
+These migration tests require a loopback host and create and remove isolated
+schemas in the test database. Other billing tests also write to their configured
+`billing_test_*` database. Never point either setting or demo seed commands at
+live data. The [billing verification guide](apps/api/src/soFlottOS.Api/Services/BillingDocuments/README.md#verification)
+describes the other integration-test dependencies.
+
+Before deploying a migration, back up live data, test the same migration on a
+separate staging database, and confirm the target connection. Startup applies
+migrations automatically when `Database:ApplyMigrationsOnStartup` is enabled;
+do not enable multiple independent migration runners without coordinating them.
+See the [API migration guide](apps/api/README.md#commands).
+
+In Rider, open `soFlottOS.sln` and select `soFlottOS.Api: http`; configure the
+same API settings for that process. If Rider shows "No loaded projects", close
+and reopen the solution.
 
 ### Public website deployments
 
@@ -87,10 +179,13 @@ Deploy and verify Digital before deploying Express's permanent redirects from
 the old `/de/digital/*` and `/en/digital/*` URLs. The former division landing
 URLs redirect directly to the respective language homepage; service URLs
 retain their paths and query strings. The portal remains on Express.
-Enquiries currently open the visitor's email application; secure server-side
-enquiry delivery, abuse protection, conversion verification, domain-specific
-legal review, analytics setup and production SEO/accessibility/performance
-checks remain launch work. See `docs/division-split-audit.md`.
+Enquiries submit through each site's server-side adapter to the API, which
+validates them and sends email through Resend. Production Turnstile, trusted
+proxy, origin and email configuration and real inbox verification are required;
+see the [Express](apps/web/src/features/marketing/README.md#enquiry-forms) and
+[Digital](apps/digital/src/features/marketing/README.md) guides. Legal review,
+analytics setup and production SEO/accessibility/performance checks also remain
+launch work. See `docs/division-split-audit.md`.
 
 ### Google Analytics and cookie consent
 
@@ -230,6 +325,42 @@ It defaults to API port 5235 and admin port 3001. Override local addresses with
 | `npm run check:demo` | check the running local demo, Help and account access without writes |
 | `npm run dev:web` / `dev:admin` | run the portal / admin console |
 | `npm run check:web` / `check:admin` | lint + typecheck + build the portal / admin console |
+| `npm run dev:digital` / `check:digital` | run / check the Digital site |
+
+## Testing
+
+Run commands from the repository root. Start with the checks relevant to your
+change:
+
+```bash
+npm run test:api
+npm run check:web
+npm run check:digital
+node --test apps/web/src/features/privacy/lib/consent.test.mjs apps/digital/src/features/privacy/lib/consent.test.mjs
+```
+
+The API suite includes unit and integration tests; PostgreSQL and external
+document-engine tests require explicit disposable test configuration and are
+otherwise skipped. See the [billing verification guide](apps/api/src/soFlottOS.Api/Services/BillingDocuments/README.md#verification).
+For frontend adapter and security unit tests, see the commands in the
+[Turnstile guide](apps/api/src/soFlottOS.Api/Services/Security/README.md#observability-and-validation).
+
+For browser tests, install root and relevant frontend dependencies, install
+Chromium with `npm exec -- playwright install chromium`, and build the apps
+before running the commands below. These configurations start their own
+production servers and require the indicated ports to be free:
+
+```bash
+npm run build:web
+npm run build:digital
+npm exec -- playwright test --config tests/about/playwright.config.ts   # 3200, 3202
+npm exec -- playwright test --config tests/digital/playwright.config.ts # 3212
+```
+
+The default `playwright.config.ts` runs the Turnstile tests on ports 3100–3102
+and requires all three frontend builds with the public test site key. Follow the
+[Turnstile test instructions](apps/api/src/soFlottOS.Api/Services/Security/README.md#observability-and-validation);
+mocked checks do not replace real staging verification.
 
 ## The business flow end to end
 
@@ -301,4 +432,5 @@ See [email configuration and extension guide](apps/api/src/soFlottOS.Api/Service
 * [`docs/API-CONTRACT.md`](docs/API-CONTRACT.md) — every endpoint, role and enum.
 * [`apps/api/README.md`](apps/api/README.md) — backend layers and configuration.
 * [`apps/web/README.md`](apps/web/README.md) — portal structure and conventions.
+* [`apps/digital/README.md`](apps/digital/README.md) — Digital site structure and conventions.
 * [`apps/admin/README.md`](apps/admin/README.md) — admin console, access control and deployment.

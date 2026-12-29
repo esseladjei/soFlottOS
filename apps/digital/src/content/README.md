@@ -1,8 +1,8 @@
 # content
 
-All visible text lives here, separated from the React components that display
-it. There are two dictionaries, because the public website and the signed-in
-console are translated independently.
+Much of the public website text lives here. Some specialized marketing
+components also contain localized copy. Digital is a standalone marketing
+site; customer and driver portals run in `apps/web`.
 
 ```
 content/marketing/        public website (/de/..., /en/...)
@@ -11,26 +11,29 @@ content/marketing/        public website (/de/..., /en/...)
   en.ts      English copy
   index.ts   getMarketingContent(locale) -> the right file
 
-content/app/              login, register and the client/driver portal
-  types.ts   the shape every translation must have, incl. enum and form labels
-  de.ts      German copy - the default language
-  en.ts      English copy
-  index.ts   getAppContent(locale) -> the right file
+content/app/              shared application text retained in this deployment
 ```
 
 ## Reading a translation
 
-| Where | Marketing | Application |
-| --- | --- | --- |
-| Server component | `getMarketingContent(locale)` (locale comes from the URL) | `getAppContent(await getRequestLocale())` |
-| Client component | passed down as a prop | `useAppContent()` |
-
-Dates, prices and distances come from `useFormatters()` (client) or
-`lib/format.ts` (server), so they follow the same language.
+| Where | Marketing |
+| --- | --- |
+| Server component | `getMarketingContent(locale)` (locale comes from the URL) |
+| Client component | passed down as a prop or defined in a specialized component |
 
 ## Changing the wording
 
-Edit `de.ts` and `en.ts`. You do not need to open a component.
+Locate the content before editing:
+
+- Service pages and case studies: `marketing/de.ts` and `en.ts`.
+- Legal pages: `marketing/legal-de.ts` and `legal-en.ts`.
+- About and Careers: `marketing/about.ts` and `careers.ts`. These are mirrored
+  in `apps/web`; keep both sites aligned.
+- Homepage approach, engagement and pricing: `src/features/marketing/components/digital-home.tsx`;
+  capabilities and testimonials have their own components in the same folder.
+
+Keep both languages in sync. For page publication and links, see the
+[marketing route guide](../app/(marketing)/README.md).
 
 ## Adding a new section
 
@@ -41,6 +44,5 @@ Edit `de.ts` and `en.ts`. You do not need to open a component.
 
 ## Before going live
 
-The marketing copy is tailored to the initial Augsburg, Mering and Munich
-service area. Keep both language files aligned when changing regional details.
-Phone number, e-mail address and company details come from `src/lib/site.ts`.
+Keep both language versions and claims aligned. Phone number, e-mail address
+and company details come from `src/lib/site.ts`.
